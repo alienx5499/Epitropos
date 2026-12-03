@@ -1,3 +1,4 @@
+export * from "./ens/ens-resolver.ts";
 export * from "./hedera/client.ts";
 export * from "./hedera/hedera-balance.ts";
 export * from "./hedera/hedera-hcs.ts";

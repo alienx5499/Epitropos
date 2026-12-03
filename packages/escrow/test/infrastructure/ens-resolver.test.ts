@@ -1,0 +1,95 @@
+import { describe, expect, test } from "bun:test";
+import { FixedClock, must } from "@epitropos/testing";
+import { EnsResolver, PROMISE_KEYS } from "../../src/infrastructure/ens/ens-resolver.ts";
+
+const PROMISE = JSON.stringify({
+  v: 1,
+  payTo: "0.0.7001",
+  asset: "0.0.0",
+  price: "500000000",
+  fields: ["hbarUsd", "asOf"],
+  freshField: "asOf",
+  maxAgeSec: 60,
+  maxLatencyMs: 2000,
+  refundAfterSec: 180,
+});
+
+const records: Record<string, string> = {
+  "agent-context": "HBAR/USD rate",
+  "agent-endpoint[web]": "https://rates.example/rate",
+  "eth.epitropos.promise": PROMISE,
+};
+
+const setup = (delayMs = 0, fail = false) => {
+  const reads: string[] = [];
+  const clock = new FixedClock(new Date("2026-12-05T09:00:00Z"));
+  const read = async (name: string, key: string) => {
+    reads.push(`${name}|${key}`);
+    if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
+    if (fail) throw new Error("rpc down");
+    return name.endsWith("epitropos.eth") ? (records[key] ?? null) : null;
+  };
+  return { reads, clock, resolver: new EnsResolver(read, clock) };
+};
+
+describe("EnsResolver", () => {
+  test("reads the three promise records and parses them", async () => {
+    const { resolver, reads } = setup();
+    const out = must((await resolver.lookup(["rates.epitropos.eth"])).get("rates.epitropos.eth"));
+    expect(out.ok).toBe(true);
+    expect(reads.map((r) => r.split("|")[1]).sort()).toEqual([...PROMISE_KEYS].sort());
+  });
+
+  test("a second lookup inside 60 s reads nothing, after 61 s reads again", async () => {
+    const { resolver, reads, clock } = setup();
+    await resolver.lookup(["rates.epitropos.eth"]);
+    await resolver.lookup(["rates.epitropos.eth"]);
+    expect(reads).toHaveLength(3);
+    clock.advance(61_000);
+    await resolver.lookup(["rates.epitropos.eth"]);
+    expect(reads).toHaveLength(6);
+  });
+
+  test("two concurrent lookups share one read", async () => {
+    const { resolver, reads } = setup(20);
+    await Promise.all([
+      resolver.lookup(["rates.epitropos.eth"]),
+      resolver.lookup(["rates.epitropos.eth"]),
+    ]);
+    expect(reads).toHaveLength(3);
+  });
+
+  test("two names are read concurrently", async () => {
+    const { resolver, reads } = setup(30);
+    const t = performance.now();
+    const out = await resolver.lookup(["a.epitropos.eth", "b.epitropos.eth"]);
+    expect(performance.now() - t).toBeLessThan(55);
+    expect(reads).toHaveLength(6);
+    expect(out.size).toBe(2);
+  });
+
+  test("a read error gives missing_record and is not cached", async () => {
+    const { resolver, reads } = setup(0, true);
+    const out = must((await resolver.lookup(["rates.epitropos.eth"])).get("rates.epitropos.eth"));
+    expect(out).toMatchObject({ ok: false, reason: "missing_record" });
+    await resolver.lookup(["rates.epitropos.eth"]);
+    expect(reads).toHaveLength(6);
+  });
+
+  test("names are normalised so case does not split the cache", async () => {
+    const { resolver, reads } = setup();
+    await resolver.lookup(["Rates.Epitropos.eth"]);
+    const out = await resolver.lookup(["rates.epitropos.eth"]);
+    expect(reads).toHaveLength(3);
+    expect(out.has("rates.epitropos.eth")).toBe(true);
+  });
+
+  test("the cache holds at most 256 names, dropping the oldest", async () => {
+    const { resolver, reads } = setup();
+    for (let i = 0; i < 257; i++) await resolver.lookup([`n${i}.epitropos.eth`]);
+    reads.length = 0;
+    await resolver.lookup(["n0.epitropos.eth"]);
+    await resolver.lookup(["n256.epitropos.eth"]);
+    expect(reads).toHaveLength(3);
+  });
+});

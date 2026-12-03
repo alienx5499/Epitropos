@@ -2,9 +2,10 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "outDir": "dist/tests",
-    "rootDir": "."
+    "rootDir": ".",
+    "resolveJsonModule": true
   },
-  "include": ["packages/*/test", "scripts"],
+  "include": ["packages/*/test", "scripts", "scripts/promises/*.json"],
   "references": [
     {
       "path": "packages/shared-kernel"

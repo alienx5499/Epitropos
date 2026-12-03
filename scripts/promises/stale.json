@@ -1,0 +1,15 @@
+{
+  "label": "stale",
+  "path": "/rate-cached",
+  "context": "HBAR to USD rate served from a cached snapshot, so its asOf is minutes old. Same promise as weather.epitropos.eth; it exists to show the refund firing on its own.",
+  "promise": {
+    "v": 1,
+    "asset": "0.0.0",
+    "price": "1500000000",
+    "fields": ["hbarUsd", "asOf"],
+    "freshField": "asOf",
+    "maxAgeSec": 60,
+    "maxLatencyMs": 3000,
+    "refundAfterSec": 180
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "label": "weather",
+  "path": "/rate",
+  "context": "Live HBAR to USD rate from the Hedera mirror node. Returns {hbarUsd, asOf}. Paid per call through Epitropos escrow: refunded automatically if the answer is stale, incomplete or slow.",
+  "promise": {
+    "v": 1,
+    "asset": "0.0.0",
+    "price": "1500000000",
+    "fields": ["hbarUsd", "asOf"],
+    "freshField": "asOf",
+    "maxAgeSec": 60,
+    "maxLatencyMs": 3000,
+    "refundAfterSec": 180
+  }
+}

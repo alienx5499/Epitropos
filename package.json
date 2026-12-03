@@ -15,12 +15,13 @@
     "bench": "bun scripts/bench-check.ts"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.6",
     "@epitropos/escrow": "workspace:*",
     "@epitropos/shared-kernel": "workspace:*",
     "@epitropos/testing": "workspace:*",
-    "@biomejs/biome": "2.6.6",
     "@types/bun": "1.4.4",
     "@types/node": "26.6.6",
+    "@x402/fetch": "2.32.0",
     "typescript": "7.0.2"
   }
 }

@@ -10,3 +10,10 @@ export class UnknownEscrow extends Error {
     super(`no escrow for payment ${paymentId}`);
   }
 }
+
+// The buyer's payment did not verify or settle; the route answers 402 with the reason.
+export class PaymentRejected extends Error {
+  constructor(readonly reason: string) {
+    super(`payment rejected: ${reason}`);
+  }
+}

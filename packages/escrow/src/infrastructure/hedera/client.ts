@@ -9,7 +9,13 @@ import {
   type TransactionId,
 } from "@hiero-ledger/sdk";
 
-export type Submitted = { status: string; scheduleId: string | null; txId: string };
+export type Submitted = {
+  status: string;
+  scheduleId: string | null;
+  txId: string;
+  sequence?: number;
+  topicId?: string;
+};
 
 // The seam between the adapters and the network, so status mapping is testable offline.
 export interface HederaRunner {

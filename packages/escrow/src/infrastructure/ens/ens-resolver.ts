@@ -3,7 +3,7 @@ import { createPublicClient, http } from "viem";
 import { sepolia } from "viem/chains";
 import { normalize } from "viem/ens";
 import type { PromiseDirectory } from "../../application/ports.ts";
-import { type PromiseParse, parsePromise } from "../../domain/promise.ts";
+import { type ParseOptions, type PromiseParse, parsePromise } from "../../domain/promise.ts";
 
 export const PROMISE_KEYS = [
   "agent-context",
@@ -39,6 +39,7 @@ export class EnsResolver implements PromiseDirectory {
   constructor(
     private readonly read: TextReader,
     private readonly clock: Clock,
+    private readonly options: ParseOptions = {},
   ) {}
 
   async lookup(names: readonly string[]): Promise<Map<string, PromiseParse>> {
@@ -72,11 +73,11 @@ export class EnsResolver implements PromiseDirectory {
       return { ok: false, reason: "missing_record", detail };
     }
     const [context, endpoint, promise] = values;
-    const value = parsePromise(name, {
-      context: context ?? null,
-      endpoint: endpoint ?? null,
-      promise: promise ?? null,
-    });
+    const value = parsePromise(
+      name,
+      { context: context ?? null, endpoint: endpoint ?? null, promise: promise ?? null },
+      this.options,
+    );
     this.remember(name, value);
     return value;
   }

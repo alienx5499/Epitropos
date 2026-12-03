@@ -110,8 +110,19 @@ describe("parsePromise", () => {
     badField(records({}, "not a url"));
   });
 
-  test("http is allowed for localhost", () => {
-    expect(parsePromise("a.eth", records({}, "http://localhost:8787/rate")).ok).toBe(true);
+  test("http://localhost is bad_field unless local endpoints are allowed", () => {
+    badField(records({}, "http://localhost:8787/rate"));
+    const local = parsePromise("a.eth", records({}, "http://localhost:8787/rate"), {
+      allowLocal: true,
+    });
+    expect(local.ok).toBe(true);
+  });
+
+  test("allowLocal still refuses plain http to any other host", () => {
+    const out = parsePromise("a.eth", records({}, "http://rates.example/rate"), {
+      allowLocal: true,
+    });
+    expect(out.ok).toBe(false);
   });
 
   test("an unknown version is bad_field", () => {

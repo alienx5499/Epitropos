@@ -92,4 +92,16 @@ describe("EnsResolver", () => {
     await resolver.lookup(["n256.epitropos.eth"]);
     expect(reads).toHaveLength(3);
   });
+
+  test("a localhost endpoint is refused unless the resolver allows local sellers", async () => {
+    const read = async (_n: string, key: string) =>
+      key === "agent-endpoint[web]" ? "http://localhost:8787/rate" : (records[key] ?? null);
+    const clock = new FixedClock(new Date("2026-12-05T09:00:00Z"));
+    const strict = await new EnsResolver(read, clock).lookup(["rates.epitropos.eth"]);
+    expect(strict.get("rates.epitropos.eth")?.ok).toBe(false);
+    const local = await new EnsResolver(read, clock, { allowLocal: true }).lookup([
+      "rates.epitropos.eth",
+    ]);
+    expect(local.get("rates.epitropos.eth")?.ok).toBe(true);
+  });
 });

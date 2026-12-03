@@ -49,14 +49,17 @@ const wholeNumber = (v: unknown, name: string, min: number, max = Number.MAX_SAF
   return v as number;
 };
 
-const parseEndpoint = (raw: string): URL => {
+// Local endpoints exist only for the demo seller on a laptop; a deployed escrow never allows them.
+export type ParseOptions = { readonly allowLocal?: boolean };
+
+const parseEndpoint = (raw: string, o: ParseOptions): URL => {
   let url: URL;
   try {
     url = new URL(raw);
   } catch {
     throw new BadField("endpoint is not a URL");
   }
-  const local = url.protocol === "http:" && url.hostname === "localhost";
+  const local = o.allowLocal === true && url.protocol === "http:" && url.hostname === "localhost";
   need(url.protocol === "https:" || local, "endpoint must be https");
   return url;
 };
@@ -66,7 +69,12 @@ const parseAsset = (v: unknown): Asset => {
   return v === HBAR_TOKEN_ID ? "HBAR" : { hts: v as string, decimals: 6 };
 };
 
-const build = (name: string, endpoint: string, body: Record<string, unknown>): SellerPromise => {
+const build = (
+  name: string,
+  endpoint: string,
+  body: Record<string, unknown>,
+  o: ParseOptions,
+): SellerPromise => {
   need(body.v === 1, "unknown promise version");
   const asset = parseAsset(body.asset);
   need(typeof body.price === "string", "price must be a string of minor units");
@@ -80,7 +88,7 @@ const build = (name: string, endpoint: string, body: Record<string, unknown>): S
   need(body.freshField === undefined || typeof body.freshField === "string", "bad freshField");
   return {
     name: name.trim().toLowerCase(),
-    endpoint: parseEndpoint(endpoint),
+    endpoint: parseEndpoint(endpoint, o),
     payTo: parseAccountId(body.payTo as string),
     price,
     fields: body.fields as string[],
@@ -96,7 +104,11 @@ const build = (name: string, endpoint: string, body: Record<string, unknown>): S
   };
 };
 
-export const parsePromise = (name: string, r: PromiseRecords): PromiseParse => {
+export const parsePromise = (
+  name: string,
+  r: PromiseRecords,
+  o: ParseOptions = {},
+): PromiseParse => {
   if (r.promise === null || r.endpoint === null) {
     return { ok: false, reason: "missing_record", detail: "promise or endpoint record is empty" };
   }
@@ -110,7 +122,7 @@ export const parsePromise = (name: string, r: PromiseRecords): PromiseParse => {
     return { ok: false, reason: "bad_json", detail: "promise record is not a JSON object" };
   }
   try {
-    return { ok: true, promise: build(name, r.endpoint, body) };
+    return { ok: true, promise: build(name, r.endpoint, body, o) };
   } catch (e) {
     if (e instanceof BadField || e instanceof RangeError) {
       return { ok: false, reason: "bad_field", detail: e.message };

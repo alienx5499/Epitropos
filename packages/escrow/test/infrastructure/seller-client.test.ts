@@ -1,5 +1,9 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { SellerClient } from "../../src/infrastructure/seller/seller-client.ts";
+import {
+  isPublicAddress,
+  SellerClient,
+  type Transport,
+} from "../../src/infrastructure/seller/seller-client.ts";
 
 const server = Bun.serve({
   port: 0,
@@ -17,10 +21,11 @@ const server = Bun.serve({
 });
 afterAll(() => server.stop(true));
 
-const url = (path: string) => new URL(`http://127.0.0.1:${server.port}${path}`);
-const client = new SellerClient();
+// The local demo seller path: plain http to localhost, allowed only when asked for.
+const url = (path: string) => new URL(`http://localhost:${server.port}${path}`);
+const client = new SellerClient({ allowLocal: true });
 
-describe("SellerClient", () => {
+describe("SellerClient on the local demo path", () => {
   test("a 200 JSON answer is parsed and timed", async () => {
     const r = await client.call(url("/ok"), 2500);
     expect(r.status).toBe(200);
@@ -48,7 +53,128 @@ describe("SellerClient", () => {
   });
 
   test("a refused connection is a failed call, not a throw", async () => {
-    const r = await client.call(new URL("http://127.0.0.1:1/x"), 500);
+    const r = await client.call(new URL("http://localhost:1/x"), 500);
     expect(r.status).toBe(0);
+  });
+});
+
+describe("isPublicAddress", () => {
+  const blocked = [
+    "127.0.0.1",
+    "127.255.255.254",
+    "0.0.0.0",
+    "10.1.2.3",
+    "172.16.0.1",
+    "172.31.255.255",
+    "192.168.1.1",
+    "169.254.169.254",
+    "100.64.0.1",
+    "100.127.255.255",
+    "224.0.0.1",
+    "255.255.255.255",
+    "::1",
+    "::",
+    "fe80::1",
+    "febf::1",
+    "fc00::1",
+    "fd12:3456::1",
+    "::ffff:127.0.0.1",
+    "::ffff:10.0.0.1",
+    "ff02::1",
+  ];
+  for (const ip of blocked) {
+    test(`${ip} is not public`, () => expect(isPublicAddress(ip)).toBe(false));
+  }
+
+  for (const ip of ["93.184.216.34", "172.32.0.1", "100.128.0.1", "2606:4700::6810:84e5"]) {
+    test(`${ip} is public`, () => expect(isPublicAddress(ip)).toBe(true));
+  }
+
+  test("text that is not an address is not public", () => {
+    expect(isPublicAddress("example.com")).toBe(false);
+  });
+});
+
+describe("SellerClient on the public path", () => {
+  const publicIp = "93.184.216.34";
+  const setup = (addrs: string[], answer = { status: 200, text: '{"ok":true}' }) => {
+    const sent: Parameters<Transport>[0][] = [];
+    const lookups: string[] = [];
+    const client = new SellerClient({
+      resolve: async (host) => {
+        lookups.push(host);
+        return addrs;
+      },
+      transport: async (req) => {
+        sent.push(req);
+        return answer;
+      },
+    });
+    return { client, sent, lookups };
+  };
+
+  test("a public https host is called on its pinned address with the original host name", async () => {
+    const { client, sent } = setup([publicIp]);
+    const r = await client.call(new URL("https://rates.example/rate?x=1"), 2500);
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ ok: true });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.ip).toBe(publicIp);
+    expect(sent[0]?.url.hostname).toBe("rates.example");
+    expect(sent[0]?.url.pathname).toBe("/rate");
+  });
+
+  test("a host with any private address among its answers is refused without connecting", async () => {
+    const { client, sent } = setup([publicIp, "10.0.0.5"]);
+    const r = await client.call(new URL("https://rates.example/rate"), 2500);
+    expect(r).toMatchObject({ status: 0, timedOut: false });
+    expect(sent).toHaveLength(0);
+  });
+
+  for (const ip of ["127.0.0.1", "169.254.169.254", "192.168.0.10", "::1", "fd00::1", "fe80::2"]) {
+    test(`a host resolving to ${ip} is refused`, async () => {
+      const { client, sent } = setup([ip]);
+      expect((await client.call(new URL("https://rates.example/rate"), 2500)).status).toBe(0);
+      expect(sent).toHaveLength(0);
+    });
+  }
+
+  test("an IP literal host is refused before any lookup", async () => {
+    const { client, sent, lookups } = setup([publicIp]);
+    for (const u of ["https://93.184.216.34/rate", "https://[2606:4700::1]/rate"]) {
+      expect((await client.call(new URL(u), 2500)).status).toBe(0);
+    }
+    expect(lookups).toHaveLength(0);
+    expect(sent).toHaveLength(0);
+  });
+
+  test("only port 443 is allowed", async () => {
+    const { client, sent } = setup([publicIp]);
+    expect((await client.call(new URL("https://rates.example:8443/rate"), 2500)).status).toBe(0);
+    expect(sent).toHaveLength(0);
+  });
+
+  test("plain http to a public host is refused", async () => {
+    const { client, sent } = setup([publicIp]);
+    expect((await client.call(new URL("http://rates.example/rate"), 2500)).status).toBe(0);
+    expect(sent).toHaveLength(0);
+  });
+
+  test("localhost over http is refused when local endpoints are not allowed", async () => {
+    const { client, sent } = setup(["127.0.0.1"]);
+    expect((await client.call(new URL("http://localhost:8787/rate"), 2500)).status).toBe(0);
+    expect(sent).toHaveLength(0);
+  });
+
+  test("a redirect is not followed and comes back as its 3xx status, a failed check", async () => {
+    const { client, sent } = setup([publicIp], { status: 302, text: "" });
+    const r = await client.call(new URL("https://rates.example/rate"), 2500);
+    expect(r.status).toBe(302);
+    expect(sent).toHaveLength(1);
+  });
+
+  test("a host that does not resolve is a failed call", async () => {
+    const { client } = setup([]);
+    expect((await client.call(new URL("https://nowhere.example/rate"), 2500)).status).toBe(0);
   });
 });

@@ -29,6 +29,9 @@
     },
     "apps/seller": {
       "name": "@epitropos/seller",
+      "dependencies": {
+        "@epitropos/shared-kernel": "workspace:*",
+      },
     },
     "apps/web": {
       "name": "@epitropos/web",
@@ -36,6 +39,8 @@
         "@epitropos/escrow": "workspace:*",
         "@epitropos/shared-kernel": "workspace:*",
         "@hiero-ledger/sdk": "2.90.1",
+        "@x402/core": "2.32.0",
+        "@x402/hedera": "2.32.0",
         "next": "16.4.6",
         "react": "19.3.1",
         "react-dom": "19.3.1",

@@ -46,3 +46,17 @@ export const formatHbar = (m: Money): string => {
   const frac = (m.minor % TINYBARS_PER_HBAR).toString().padStart(8, "0").replace(/0+$/, "");
   return frac === "" ? whole.toString() : `${whole}.${frac}`;
 };
+
+// USD per HBAR to six places, from the integer ratio the mirror node publishes.
+export const formatUsdPerHbar = (cents: bigint, hbars: bigint): string => {
+  const micros = (cents * 10_000n) / hbars;
+  return `${micros / 1_000_000n}.${(micros % 1_000_000n).toString().padStart(6, "0")}`;
+};
+
+// Dollars and cents for a tinybar amount, which may be negative when it is a net result.
+export const usdOfTinybars = (tinybars: bigint, cents: bigint, hbars: bigint): string => {
+  const sign = tinybars < 0n ? "-" : "";
+  const abs = tinybars < 0n ? -tinybars : tinybars;
+  const totalCents = (abs * cents) / (hbars * TINYBARS_PER_HBAR);
+  return `${sign}${totalCents / 100n}.${(totalCents % 100n).toString().padStart(2, "0")}`;
+};

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { formatUsd, rateSource } from "../src/rate.ts";
+import { rateSource } from "../src/rate.ts";
 
 const boot = new Date("2026-12-05T09:00:00Z");
 
@@ -15,14 +15,6 @@ const setup = () => {
   );
   return { source, advance: (ms: number) => (now += ms), calls: () => calls };
 };
-
-describe("formatUsd", () => {
-  test("turns whole cents per whole hbars into a 6 place decimal string", () => {
-    expect(formatUsd(152728n, 30000n)).toBe("0.050909");
-    expect(formatUsd(30000n, 30000n)).toBe("0.010000");
-    expect(formatUsd(3000000n, 30000n)).toBe("1.000000");
-  });
-});
 
 describe("rateSource", () => {
   test("the live rate is stamped now and fetched at most once per 10 s", async () => {

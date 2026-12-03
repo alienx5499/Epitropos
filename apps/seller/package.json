@@ -4,5 +4,8 @@
   "type": "module",
   "scripts": {
     "start": "bun src/main.ts"
+  },
+  "dependencies": {
+    "@epitropos/shared-kernel": "workspace:*"
   }
 }

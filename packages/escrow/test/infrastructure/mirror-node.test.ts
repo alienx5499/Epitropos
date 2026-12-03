@@ -138,6 +138,8 @@ describe("MirrorNode.exchangeRate", () => {
     expect(await new MirrorNode(ESCROW, f.fn).exchangeRate()).toEqual({
       cents: 152728n,
       hbars: 30000n,
+      // Rates last an hour, so this one took effect an hour before it expires.
+      validFrom: new Date((1796223600 - 3600) * 1000),
     });
   });
 });

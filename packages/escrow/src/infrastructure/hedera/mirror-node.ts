@@ -96,14 +96,16 @@ export class MirrorNode implements ScheduleStatusReader, TxFeeReader {
   }
 
   // Kept as a ratio of whole numbers so USD display never goes through a float.
-  async exchangeRate(): Promise<{ cents: bigint; hbars: bigint }> {
+  async exchangeRate(): Promise<{ cents: bigint; hbars: bigint; validFrom: Date }> {
     const body = await this.get<{
-      current_rate: { cent_equivalent: number; hbar_equivalent: number };
+      current_rate: { cent_equivalent: number; hbar_equivalent: number; expiration_time: number };
     }>("/api/v1/network/exchangerate");
     if (!body) throw new Transient("mirror exchange rate missing");
     return {
       cents: BigInt(body.current_rate.cent_equivalent),
       hbars: BigInt(body.current_rate.hbar_equivalent),
+      // Hedera sets a new rate every hour; the one in force began an hour before it expires.
+      validFrom: new Date((body.current_rate.expiration_time - 3600) * 1000),
     };
   }
 }

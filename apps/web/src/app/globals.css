@@ -1,22 +1,24 @@
 :root {
-  --bg: #fbfaf7;
-  --fg: #1b1b1a;
-  --muted: #6b6a66;
-  --line: #e4e1da;
-  --pass: #1f7a4d;
-  --fail: #b3412e;
-  --accent: #2f4ea2;
-  color-scheme: light dark;
+  --paper: #f2ede2;
+  --ink: #12302e;
+  --mid: #2f6e67;
+  --soft: #a8c3b8;
+  --strip: #e8e0cf;
+  /* Rose is 4.1:1 on paper: large text, marks and the primary action only, never body copy. */
+  --rose: #c2456e;
+  --on-rose: #fff8f2;
+  color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #141413;
-    --fg: #ecebe6;
-    --muted: #9c9a93;
-    --line: #2c2b28;
-    --pass: #4cc38a;
-    --fail: #ef7a63;
-    --accent: #8ea6f0;
+    --paper: #0f1f1e;
+    --ink: #f2ede2;
+    --mid: #8cc0b6;
+    --soft: #3b5d57;
+    --strip: #172b29;
+    --rose: #e27a9c;
+    --on-rose: #1a0f14;
+    color-scheme: dark;
   }
 }
 * {
@@ -24,10 +26,10 @@
 }
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--fg);
+  background: var(--paper);
+  color: var(--ink);
   font:
-    15px / 1.55 ui-sans-serif,
+    16px / 1.55 ui-sans-serif,
     system-ui,
     -apple-system,
     "Segoe UI",
@@ -38,11 +40,129 @@ main {
   margin: 0 auto;
   padding: 48px 16px 96px;
 }
+h1 {
+  font-size: 34px;
+  line-height: 1.15;
+  margin: 0 0 8px;
+  letter-spacing: -0.01em;
+}
+h2 {
+  font-size: 20px;
+  margin: 40px 0 12px;
+}
+p.lede {
+  color: var(--mid);
+  margin: 0 0 28px;
+  max-width: 60ch;
+}
 a {
-  color: var(--accent);
+  color: var(--mid);
+  text-underline-offset: 2px;
+}
+a:hover {
+  color: var(--ink);
 }
 code,
 .mono {
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 13px;
+  overflow-wrap: anywhere;
+}
+nav.top {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 32px;
+  font-size: 14px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 8px 0 24px;
+}
+button {
+  font: inherit;
+  border-radius: 8px;
+  padding: 10px 18px;
+  border: 1px solid var(--mid);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+button.primary {
+  background: var(--rose);
+  border-color: var(--rose);
+  color: var(--on-rose);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+button:focus-visible {
+  outline: 2px solid var(--mid);
+  outline-offset: 2px;
+}
+.card {
+  background: var(--strip);
+  border-radius: 12px;
+  padding: 18px 20px;
+  margin: 16px 0;
+}
+ol.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+ol.timeline li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--soft);
+}
+ol.timeline li:first-child {
+  border-top: 0;
+}
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-top: 6px;
+  border: 2px solid var(--soft);
+}
+.dot.done {
+  background: var(--mid);
+  border-color: var(--mid);
+}
+.dot.wait {
+  border-color: var(--rose);
+}
+.muted {
+  color: var(--mid);
+  font-size: 14px;
+}
+.verdict-pass {
+  color: var(--mid);
+  font-weight: 600;
+}
+.verdict-fail {
+  color: var(--rose);
+  font-weight: 600;
+}
+.countdown {
+  color: var(--rose);
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.chip {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--rose);
+  color: var(--on-rose);
+  font-size: 13px;
+}
+.error {
+  color: var(--rose);
 }

@@ -1,5 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import { add, feeOf, formatHbar, parseMinor, sub, tinybar, usdc6 } from "../src/money.ts";
+import {
+  add,
+  feeOf,
+  formatHbar,
+  formatUsdPerHbar,
+  parseMinor,
+  sub,
+  tinybar,
+  usdc6,
+  usdOfTinybars,
+} from "../src/money.ts";
 
 describe("feeOf", () => {
   test("two percent of 5 HBAR is 0.1 HBAR", () => {
@@ -74,5 +84,20 @@ describe("formatHbar", () => {
   });
   test("refuses a token amount", () => {
     expect(() => formatHbar(usdc6("0.0.429274", 1n))).toThrow();
+  });
+});
+
+describe("formatUsdPerHbar", () => {
+  test("turns whole cents per whole hbars into a 6 place decimal string", () => {
+    expect(formatUsdPerHbar(152728n, 30000n)).toBe("0.050909");
+    expect(formatUsdPerHbar(3000000n, 30000n)).toBe("1.000000");
+  });
+});
+
+describe("usdOfTinybars", () => {
+  test("prices tinybars in whole cents at the mirror rate, rounding down", () => {
+    // 15 HBAR at 152728 cents per 30000 HBAR is 76.36 cents.
+    expect(usdOfTinybars(1_500_000_000n, 152728n, 30000n)).toBe("0.76");
+    expect(usdOfTinybars(-1_500_000_000n, 152728n, 30000n)).toBe("-0.76");
   });
 });

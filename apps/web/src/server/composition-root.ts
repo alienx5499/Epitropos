@@ -21,6 +21,8 @@ import {
   x402OrgFacilitator,
 } from "@epitropos/escrow/infrastructure";
 import { Permanent, SystemClock } from "@epitropos/shared-kernel";
+import { demoRunner } from "./demo.ts";
+import { demoBuyer } from "./demo-buyer.ts";
 import type { PaidCallDeps } from "./paid-call.ts";
 
 const need = (name: string): string => {
@@ -72,7 +74,20 @@ const build = () => {
       .map((s) => s.trim())
       .filter(Boolean),
   );
-  return { deps, mirror, builders, escrow, topic: topic ?? null };
+  const sellers = {
+    good: process.env.DEMO_GOOD_SELLER || "weather.epitropos.eth",
+    stale: process.env.DEMO_STALE_SELLER || "stale.epitropos.eth",
+  };
+  // Built on first press, so a deployment without a demo buyer still serves every other page.
+  let demo: ReturnType<typeof demoRunner> | null = null;
+  const runDemo = (kind: string, origin: string) => {
+    demo ??= demoRunner(
+      demoBuyer(deps, need("BUYER_ACCOUNT_ID"), need("BUYER_PRIVATE_KEY"), "2000000000"),
+      sellers,
+    );
+    return demo(kind, origin);
+  };
+  return { deps, mirror, builders, escrow, topic: topic ?? null, runDemo };
 };
 
 let built: ReturnType<typeof build> | null = null;

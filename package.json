@@ -6,11 +6,11 @@
     "apps/*"
   ],
   "scripts": {
-    "test": "bun test packages",
+    "test": "bun test packages apps",
     "typecheck": "tsc -b",
     "format": "biome format --write .",
     "lint": "biome check .",
-    "check": "bun run lint && bun run typecheck && bun test packages",
+    "check": "bun run lint && bun run typecheck && bun test packages apps",
     "spike": "bun scripts/spike-schedule.ts",
     "bench": "bun scripts/bench-check.ts"
   },

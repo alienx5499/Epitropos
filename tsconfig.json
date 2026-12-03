@@ -1,9 +1,20 @@
 {
   "files": [],
   "references": [
-    { "path": "packages/shared-kernel" },
-    { "path": "packages/escrow" },
-    { "path": "packages/testing" },
-    { "path": "tsconfig.tests.json" }
+    {
+      "path": "packages/shared-kernel"
+    },
+    {
+      "path": "packages/escrow"
+    },
+    {
+      "path": "packages/testing"
+    },
+    {
+      "path": "tsconfig.tests.json"
+    },
+    {
+      "path": "apps/seller"
+    }
   ]
 }

@@ -15,6 +15,9 @@
         "typescript": "7.0.2",
       },
     },
+    "apps/seller": {
+      "name": "@epitropos/seller",
+    },
     "packages/escrow": {
       "name": "@epitropos/escrow",
       "dependencies": {
@@ -63,6 +66,8 @@
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.6.6", "", { "os": "win32", "cpu": "x64" }, "sha512-B7KMG26A4I9lAuxwBGMmiVcjMGAeJRoz+pzFt9brRvOAsIrgOu8ptJld5rUWui6tM1uiJwxeJhhDPuAiZtxXdw=="],
 
     "@epitropos/escrow": ["@epitropos/escrow@workspace:packages/escrow"],
+
+    "@epitropos/seller": ["@epitropos/seller@workspace:apps/seller"],
 
     "@epitropos/shared-kernel": ["@epitropos/shared-kernel@workspace:packages/shared-kernel"],
 

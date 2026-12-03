@@ -1,0 +1,8 @@
+{
+  "name": "@epitropos/seller",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun src/main.ts"
+  }
+}

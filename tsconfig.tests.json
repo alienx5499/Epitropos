@@ -4,10 +4,16 @@
     "outDir": "dist/tests",
     "rootDir": "."
   },
-  "include": ["packages/*/test"],
+  "include": ["packages/*/test", "scripts"],
   "references": [
-    { "path": "packages/shared-kernel" },
-    { "path": "packages/escrow" },
-    { "path": "packages/testing" }
+    {
+      "path": "packages/shared-kernel"
+    },
+    {
+      "path": "packages/escrow"
+    },
+    {
+      "path": "packages/testing"
+    }
   ]
 }

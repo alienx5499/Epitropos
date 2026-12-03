@@ -1,0 +1,26 @@
+{
+  "name": "epitropos",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "bun test packages",
+    "typecheck": "tsc -b",
+    "format": "biome format --write .",
+    "lint": "biome check .",
+    "check": "bun run lint && bun run typecheck && bun test packages",
+    "spike": "bun scripts/spike-schedule.ts",
+    "bench": "bun scripts/bench-check.ts"
+  },
+  "devDependencies": {
+    "@epitropos/escrow": "workspace:*",
+    "@epitropos/shared-kernel": "workspace:*",
+    "@epitropos/testing": "workspace:*",
+    "@biomejs/biome": "2.6.6",
+    "@types/bun": "1.4.4",
+    "@types/node": "26.6.6",
+    "typescript": "7.0.2"
+  }
+}

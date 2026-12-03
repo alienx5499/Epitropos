@@ -1,0 +1,6 @@
+{
+  "name": "@epitropos/shared-kernel",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts"
+}

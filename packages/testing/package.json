@@ -1,0 +1,10 @@
+{
+  "name": "@epitropos/testing",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "dependencies": {
+    "@epitropos/shared-kernel": "workspace:*",
+    "@epitropos/escrow": "workspace:*"
+  }
+}

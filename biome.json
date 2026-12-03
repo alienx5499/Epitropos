@@ -1,0 +1,84 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.6/schema.json",
+  "vcs": { "enabled": false },
+  "files": {
+    "ignoreUnknown": true,
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/dist",
+      "!**/.next",
+      "!**/next-env.d.ts",
+      "!**/*.tsbuildinfo",
+      "!**/.env*",
+      "!docs/**/*.md"
+    ]
+  },
+  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
+  "javascript": { "formatter": { "quoteStyle": "double", "semicolons": "always" } },
+  "linter": { "enabled": true, "rules": { "preset": "recommended" } },
+  "assist": { "enabled": true, "actions": { "source": { "organizeImports": "on" } } },
+  "overrides": [
+    {
+      "includes": ["packages/shared-kernel/src/**", "packages/escrow/src/domain/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@hiero-ledger/*",
+                      "@x402/*",
+                      "viem",
+                      "viem/*",
+                      "@neondatabase/*",
+                      "@ensdomains/*",
+                      "node:*",
+                      "next",
+                      "next/*"
+                    ],
+                    "message": "The core stays free of IO and SDKs."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/escrow/src/application/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@hiero-ledger/*",
+                      "@x402/*",
+                      "viem",
+                      "viem/*",
+                      "@neondatabase/*",
+                      "@ensdomains/*",
+                      "node:*",
+                      "next",
+                      "next/*",
+                      "**/infrastructure/**"
+                    ],
+                    "message": "Use cases reach the world only through ports."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

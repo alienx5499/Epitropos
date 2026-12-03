@@ -1,0 +1,78 @@
+import { describe, expect, test } from "bun:test";
+import { add, feeOf, formatHbar, parseMinor, sub, tinybar, usdc6 } from "../src/money.ts";
+
+describe("feeOf", () => {
+  test("two percent of 5 HBAR is 0.1 HBAR", () => {
+    expect(feeOf(tinybar(500_000_000n), 200n).minor).toBe(10_000_000n);
+  });
+  test("rounds down below one minor unit", () => {
+    expect(feeOf(tinybar(49n), 200n).minor).toBe(0n);
+  });
+  test("rounds down, never up", () => {
+    expect(feeOf(tinybar(99n), 200n).minor).toBe(1n);
+  });
+  test("keeps the asset of the price", () => {
+    expect(feeOf(usdc6("0.0.429274", 1_000_000n), 200n).asset).toEqual({
+      hts: "0.0.429274",
+      decimals: 6,
+    });
+  });
+});
+
+describe("constructors", () => {
+  test("tinybar rejects a negative amount", () => {
+    expect(() => tinybar(-1n)).toThrow(RangeError);
+  });
+  test("usdc6 rejects a negative amount", () => {
+    expect(() => usdc6("0.0.429274", -1n)).toThrow(RangeError);
+  });
+});
+
+describe("parseMinor", () => {
+  test("reads a whole number of minor units", () => {
+    expect(parseMinor("HBAR", "500000000")).toEqual(tinybar(500_000_000n));
+  });
+  test("rejects a decimal string", () => {
+    expect(() => parseMinor("HBAR", "1.5")).toThrow(RangeError);
+  });
+  test("rejects a negative string", () => {
+    expect(() => parseMinor("HBAR", "-1")).toThrow(RangeError);
+  });
+  test("rejects an empty string and exponent notation", () => {
+    expect(() => parseMinor("HBAR", "")).toThrow(RangeError);
+    expect(() => parseMinor("HBAR", "1e9")).toThrow(RangeError);
+  });
+});
+
+describe("add and sub", () => {
+  test("add sums same-asset amounts", () => {
+    expect(add(tinybar(2n), tinybar(3n)).minor).toBe(5n);
+  });
+  test("sub across assets throws", () => {
+    expect(() => sub(tinybar(5n), usdc6("0.0.429274", 1n))).toThrow();
+  });
+  test("add across assets throws", () => {
+    expect(() => add(tinybar(5n), usdc6("0.0.429274", 1n))).toThrow();
+  });
+  test("sub below zero throws", () => {
+    expect(() => sub(tinybar(1n), tinybar(2n))).toThrow(RangeError);
+  });
+  test("sub returns the difference", () => {
+    expect(sub(tinybar(5n), tinybar(2n)).minor).toBe(3n);
+  });
+});
+
+describe("formatHbar", () => {
+  test("shows 1.5 for 150 million tinybars", () => {
+    expect(formatHbar(tinybar(150_000_000n))).toBe("1.5");
+  });
+  test("shows whole HBAR without a fraction", () => {
+    expect(formatHbar(tinybar(500_000_000n))).toBe("5");
+  });
+  test("keeps leading zeros of the fraction", () => {
+    expect(formatHbar(tinybar(1_050_000n))).toBe("0.0105");
+  });
+  test("refuses a token amount", () => {
+    expect(() => formatHbar(usdc6("0.0.429274", 1n))).toThrow();
+  });
+});

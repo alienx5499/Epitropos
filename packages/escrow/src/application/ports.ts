@@ -1,7 +1,7 @@
 import type { AccountId, Money, PaymentId } from "@epitropos/shared-kernel";
 import type { FailReason, SellerResponse } from "../domain/check.ts";
 import type { Escrow, EscrowState } from "../domain/escrow.ts";
-import type { LedgerEntry } from "../domain/ledger.ts";
+import type { LedgerEntry, LedgerTotals } from "../domain/ledger.ts";
 import type { PromiseParse, SellerPromise } from "../domain/promise.ts";
 
 export type SettledPayment = {
@@ -92,4 +92,6 @@ export interface EscrowStore {
     cursor: string | null,
     limit: number,
   ): Promise<{ rows: LedgerEntry[]; next: string | null }>;
+  // Totals over every row, computed where the rows live rather than by loading them all.
+  ledgerTotals(builders: ReadonlySet<string>): Promise<LedgerTotals>;
 }

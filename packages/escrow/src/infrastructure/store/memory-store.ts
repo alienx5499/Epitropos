@@ -2,7 +2,7 @@ import type { PaymentId } from "@epitropos/shared-kernel";
 import { StaleWrite } from "../../application/errors.ts";
 import type { EscrowStore } from "../../application/ports.ts";
 import { type Escrow, type EscrowState, FINAL_STATES } from "../../domain/escrow.ts";
-import type { LedgerEntry } from "../../domain/ledger.ts";
+import { type LedgerEntry, type LedgerTotals, totals } from "../../domain/ledger.ts";
 
 const rowKey = (r: LedgerEntry) => `${r.paymentId}|${r.kind}`;
 
@@ -64,5 +64,9 @@ export class MemoryEscrowStore implements EscrowStore {
     const rows = rest.slice(0, limit);
     const last = rows.at(-1);
     return { rows, next: rest.length > limit && last ? orderKey(last) : null };
+  }
+
+  async ledgerTotals(builders: ReadonlySet<string>): Promise<LedgerTotals> {
+    return totals([...this.ledger.values()], builders);
   }
 }

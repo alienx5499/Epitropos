@@ -9,8 +9,8 @@ import {
   hederaRunner,
   parseKey,
 } from "@epitropos/escrow/infrastructure";
-import { parseAccountId, parsePaymentId, tinybar } from "@epitropos/shared-kernel";
-import { hashscanTx, need } from "./env.ts";
+import { hashscanTx, parseAccountId, parsePaymentId, tinybar } from "@epitropos/shared-kernel";
+import { need } from "./env.ts";
 
 if (process.env.RUN_LIVE !== "1") throw new Error("set RUN_LIVE=1 to send testnet transactions");
 

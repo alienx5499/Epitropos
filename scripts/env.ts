@@ -4,8 +4,3 @@ export const need = (name: string): string => {
   if (v === undefined || v === "") throw new Error(`missing env var ${name}`);
   return v;
 };
-
-export const hashscanTx = (txId: string) => {
-  const [account, time] = txId.split("@");
-  return `https://hashscan.io/testnet/transaction/${account}-${time?.replace(".", "-")}`;
-};

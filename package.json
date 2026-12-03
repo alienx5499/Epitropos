@@ -7,7 +7,7 @@
   ],
   "scripts": {
     "test": "bun test packages apps",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b && tsc -p apps/web/tsconfig.json",
     "format": "biome format --write .",
     "lint": "biome check .",
     "check": "bun run lint && bun run typecheck && bun test packages apps",

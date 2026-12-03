@@ -1,0 +1,73 @@
+import {
+  type OpenEscrowDeps,
+  openEscrow,
+  type PaymentGateway,
+  PaymentRejected,
+  type PromiseDirectory,
+  type RunCheckDeps,
+  runCheck,
+  type SellerGateway,
+} from "@epitropos/escrow";
+
+export type PaidCallDeps = OpenEscrowDeps &
+  RunCheckDeps & {
+    readonly directory: PromiseDirectory;
+    readonly gateway: PaymentGateway;
+    readonly seller: SellerGateway;
+  };
+
+// Slower than promised already fails the check, so waiting longer only delays the verdict.
+const SELLER_GRACE_MS = 500;
+
+const ms = (t: number) => (performance.now() - t).toFixed(1);
+
+// The paid call, free of any web framework: promise from ENS, payment, then refund clock and
+// seller call side by side, then the verdict.
+export const paidCall = async (
+  deps: PaidCallDeps,
+  name: string,
+  paymentHeader: string | null,
+  resource: string,
+): Promise<Response> => {
+  const t0 = performance.now();
+  const parsed = (await deps.directory.lookup([name])).get(name);
+  if (!parsed?.ok) {
+    const reason = parsed?.reason ?? "missing_record";
+    const detail = parsed?.ok === false ? parsed.detail : "no promise";
+    return Response.json({ error: "promise_invalid", reason, detail }, { status: 424 });
+  }
+  const p = parsed.promise;
+  const ens = ms(t0);
+  if (!paymentHeader) {
+    const r = await deps.gateway.paymentRequired(p, resource);
+    return Response.json(r.body, { status: r.status, headers: r.headers });
+  }
+
+  const t1 = performance.now();
+  let settled: Awaited<ReturnType<PaymentGateway["settle"]>>;
+  try {
+    settled = await deps.gateway.settle(p, resource, paymentHeader);
+  } catch (e) {
+    if (!(e instanceof PaymentRejected)) throw e;
+    return Response.json({ error: "payment_rejected", reason: e.reason }, { status: 402 });
+  }
+  const settle = ms(t1);
+
+  const t2 = performance.now();
+  const [, answer] = await Promise.all([
+    openEscrow(deps, settled, p),
+    deps.seller.call(p.endpoint, p.maxLatencyMs + SELLER_GRACE_MS),
+  ]);
+  const parallel = ms(t2);
+  const escrow = await runCheck(deps, settled.paymentId, p, answer);
+
+  const headers = new Headers({
+    "X-Epitropos-Verdict": escrow.verdict?.kind ?? escrow.state,
+    "X-Epitropos-Escrow": escrow.paymentId,
+    "Server-Timing": `ens;dur=${ens}, settle;dur=${settle}, parallel;dur=${parallel}, total;dur=${ms(t0)}`,
+  });
+  const body = answer.body;
+  return typeof body === "string"
+    ? new Response(body, { status: 200, headers })
+    : Response.json(body, { status: 200, headers });
+};

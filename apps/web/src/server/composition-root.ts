@@ -1,0 +1,98 @@
+import {
+  type CheckLog,
+  type EscrowStore,
+  MemoryEscrowStore,
+  reconcileRefunds,
+} from "@epitropos/escrow";
+import {
+  EnsResolver,
+  HederaBalance,
+  HederaHcs,
+  HederaSchedule,
+  HederaTreasury,
+  hederaClient,
+  hederaRunner,
+  MirrorNode,
+  neonSql,
+  PostgresEscrowStore,
+  parseKey,
+  SellerClient,
+  viemTextReader,
+  x402OrgFacilitator,
+} from "@epitropos/escrow/infrastructure";
+import { Permanent, SystemClock } from "@epitropos/shared-kernel";
+import type { PaidCallDeps } from "./paid-call.ts";
+
+const need = (name: string): string => {
+  const v = process.env[name];
+  if (!v) throw new Error(`missing env var ${name}`);
+  return v;
+};
+
+// Before the topic exists every verdict is still made, and marked logPending until it does.
+const noTopic: CheckLog = {
+  append: async () => {
+    throw new Permanent("HCS_TOPIC_ID is not set");
+  },
+};
+
+const build = () => {
+  const escrow = need("ESCROW_ACCOUNT_ID");
+  const key = need("ESCROW_PRIVATE_KEY");
+  const client = hederaClient(escrow, key);
+  const runner = hederaRunner(client);
+  const mirror = new MirrorNode(escrow);
+  const store: EscrowStore = process.env.DATABASE_URL
+    ? new PostgresEscrowStore(neonSql(process.env.DATABASE_URL))
+    : new MemoryEscrowStore();
+  // Local sellers on http://localhost are for a laptop demo only, never on a deployment.
+  const allowLocal = process.env.ALLOW_LOCAL_SELLERS === "1" && !process.env.VERCEL;
+  const topic = process.env.HCS_TOPIC_ID;
+  const deps: PaidCallDeps = {
+    store,
+    clock: SystemClock,
+    refundClock: new HederaSchedule(
+      runner,
+      escrow,
+      parseKey(process.env.ESCROW_ADMIN_KEY || key),
+      mirror,
+    ),
+    payouts: new HederaTreasury(runner, escrow),
+    balance: new HederaBalance(client, escrow),
+    checkLog: topic ? new HederaHcs(runner, topic) : noTopic,
+    directory: new EnsResolver(viemTextReader(need("SEPOLIA_RPC_URL")), SystemClock, {
+      allowLocal,
+    }),
+    gateway: x402OrgFacilitator(escrow),
+    seller: new SellerClient({ allowLocal }),
+  };
+  const builders = new Set(
+    (process.env.BUILDER_ACCOUNTS ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+  return { deps, mirror, builders, escrow, topic: topic ?? null };
+};
+
+let built: ReturnType<typeof build> | null = null;
+
+// One Hedera client, viem client and store per warm function, never one per request.
+export const app = () => {
+  built ??= build();
+  return built;
+};
+
+let lastReconcile = 0;
+
+// Pages call this before reading, so refunds Hedera ran by itself show up without a cron job.
+export const reconcileNow = async (): Promise<void> => {
+  const now = Date.now();
+  if (now - lastReconcile < 10_000) return;
+  lastReconcile = now;
+  const { deps, mirror } = app();
+  await reconcileRefunds(
+    { store: deps.store, statusReader: mirror, feeReader: mirror, clock: deps.clock },
+    50,
+  );
+};

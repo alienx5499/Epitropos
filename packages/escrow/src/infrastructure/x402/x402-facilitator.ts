@@ -1,6 +1,10 @@
 import { type Asset, parseAccountId, parsePaymentId } from "@epitropos/shared-kernel";
 import { decodePaymentSignatureHeader, encodePaymentRequiredHeader } from "@x402/core/http";
-import { type FacilitatorClient, x402ResourceServer } from "@x402/core/server";
+import {
+  type FacilitatorClient,
+  HTTPFacilitatorClient,
+  x402ResourceServer,
+} from "@x402/core/server";
 import type { Network, PaymentPayload, PaymentRequirements } from "@x402/core/types";
 import { ExactHederaScheme } from "@x402/hedera/exact/server";
 import { PaymentRejected } from "../../application/errors.ts";
@@ -84,3 +88,7 @@ export class X402Facilitator implements PaymentGateway {
     };
   }
 }
+
+// Hedera consensus takes 3 to 5 s, so 10 s per facilitator call leaves room without hanging.
+export const x402OrgFacilitator = (escrowAccount: string, url = "https://x402.org/facilitator") =>
+  new X402Facilitator(new HTTPFacilitatorClient({ url, timeoutMs: 10_000 }), escrowAccount);

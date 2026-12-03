@@ -1,0 +1,19 @@
+import { getEscrow } from "@epitropos/escrow";
+import { parsePaymentId } from "@epitropos/shared-kernel";
+import { app, reconcileNow } from "../../../../server/composition-root.ts";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const { id } = await ctx.params;
+  let paymentId: ReturnType<typeof parsePaymentId>;
+  try {
+    paymentId = parsePaymentId(decodeURIComponent(id));
+  } catch {
+    return Response.json({ error: "bad_id" }, { status: 400 });
+  }
+  await reconcileNow();
+  const view = await getEscrow({ store: app().deps.store }, paymentId);
+  return view ? Response.json(view) : Response.json({ error: "unknown_escrow" }, { status: 404 });
+}

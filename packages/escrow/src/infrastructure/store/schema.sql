@@ -1,0 +1,30 @@
+-- Text keys use the C collation so keyset order matches plain byte order everywhere.
+CREATE TABLE IF NOT EXISTS __escrows (
+  payment_id text COLLATE "C" PRIMARY KEY,
+  state text NOT NULL,
+  version int NOT NULL,
+  buyer text NOT NULL,
+  seller text NOT NULL,
+  price bigint NOT NULL,
+  asset text NOT NULL,
+  schedule_id text,
+  expires_at timestamptz,
+  verdict jsonb,
+  txs jsonb NOT NULL,
+  log_pending bool NOT NULL,
+  costed bool NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS __escrows_state_updated ON __escrows (state, updated_at);
+CREATE INDEX IF NOT EXISTS __escrows_uncosted ON __escrows (updated_at) WHERE NOT costed;
+CREATE TABLE IF NOT EXISTS __ledger (
+  at timestamptz NOT NULL,
+  payment_id text COLLATE "C" NOT NULL,
+  kind text COLLATE "C" NOT NULL,
+  payer text NOT NULL,
+  amount bigint NOT NULL,
+  tx_id text NOT NULL,
+  PRIMARY KEY (payment_id, kind)
+);
+CREATE INDEX IF NOT EXISTS __ledger_at ON __ledger (at, payment_id, kind);

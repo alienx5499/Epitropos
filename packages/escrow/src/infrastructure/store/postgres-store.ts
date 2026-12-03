@@ -1,0 +1,177 @@
+import { type AccountId, type Asset, type PaymentId, tinybar } from "@epitropos/shared-kernel";
+import { neon } from "@neondatabase/serverless";
+import { StaleWrite } from "../../application/errors.ts";
+import type { EscrowStore } from "../../application/ports.ts";
+import { type Escrow, type EscrowState, FINAL_STATES } from "../../domain/escrow.ts";
+import type { LedgerEntry, LedgerTotals } from "../../domain/ledger.ts";
+
+export type Sql = (text: string, params: unknown[]) => Promise<Record<string, unknown>[]>;
+
+// HTTP queries: no pool to keep warm, which suits short-lived serverless functions.
+export const neonSql = (url: string): Sql => {
+  const sql = neon(url);
+  return (text, params) => sql.query(text, params) as Promise<Record<string, unknown>[]>;
+};
+
+const COLUMNS =
+  "payment_id, state, version, buyer, seller, price, asset, schedule_id, expires_at, verdict, txs, log_pending, costed, created_at";
+
+const assetText = (a: Asset) => (a === "HBAR" ? "HBAR" : a.hts);
+const assetOf = (s: string): Asset => (s === "HBAR" ? "HBAR" : { hts: s, decimals: 6 });
+const date = (v: unknown): Date => (v instanceof Date ? v : new Date(String(v)));
+const json = (v: unknown): unknown => (typeof v === "string" ? JSON.parse(v) : v);
+
+export const toParams = (e: Escrow): unknown[] => [
+  e.paymentId,
+  e.state,
+  e.version,
+  e.buyer,
+  e.seller,
+  e.price.minor.toString(),
+  assetText(e.price.asset),
+  e.scheduleId,
+  e.expiresAt?.toISOString() ?? null,
+  e.verdict === null ? null : JSON.stringify(e.verdict),
+  JSON.stringify(e.txs),
+  e.logPending,
+  e.costed,
+  e.createdAt.toISOString(),
+];
+
+export const fromRow = (r: Record<string, unknown>): Escrow => ({
+  paymentId: String(r.payment_id) as PaymentId,
+  state: String(r.state) as EscrowState,
+  version: Number(r.version),
+  buyer: String(r.buyer) as AccountId,
+  seller: String(r.seller),
+  price: { minor: BigInt(String(r.price)), asset: assetOf(String(r.asset)) },
+  scheduleId: r.schedule_id === null ? null : String(r.schedule_id),
+  expiresAt: r.expires_at === null ? null : date(r.expires_at),
+  verdict: r.verdict === null ? null : (json(r.verdict) as Escrow["verdict"]),
+  txs: json(r.txs) as Escrow["txs"],
+  logPending: Boolean(r.log_pending),
+  costed: Boolean(r.costed),
+  createdAt: date(r.created_at),
+});
+
+const ledgerFromRow = (r: Record<string, unknown>): LedgerEntry => ({
+  paymentId: String(r.payment_id) as PaymentId,
+  at: date(r.at),
+  payer: String(r.payer) as AccountId,
+  kind: String(r.kind) as LedgerEntry["kind"],
+  amount: tinybar(BigInt(String(r.amount))),
+  txId: String(r.tx_id),
+});
+
+const cursorOf = (r: LedgerEntry) => `${r.at.toISOString()}|${r.paymentId}|${r.kind}`;
+
+export class PostgresEscrowStore implements EscrowStore {
+  private readonly escrows: string;
+  private readonly ledger: string;
+
+  constructor(
+    private readonly sql: Sql,
+    prefix = "",
+  ) {
+    if (!/^[a-z0-9_]*$/.test(prefix)) throw new RangeError("table prefix must be [a-z0-9_]");
+    this.escrows = `${prefix}escrows`;
+    this.ledger = `${prefix}ledger`;
+  }
+
+  async insertIfAbsent(e: Escrow): Promise<{ inserted: boolean; escrow: Escrow }> {
+    const rows = await this.sql(
+      `INSERT INTO ${this.escrows} (${COLUMNS}) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+       ON CONFLICT (payment_id) DO NOTHING RETURNING ${COLUMNS}`,
+      toParams(e),
+    );
+    const mine = rows[0];
+    if (mine) return { inserted: true, escrow: fromRow(mine) };
+    const existing = await this.get(e.paymentId);
+    if (!existing) throw new Error(`escrow ${e.paymentId} vanished during insert`);
+    return { inserted: false, escrow: existing };
+  }
+
+  async get(id: PaymentId): Promise<Escrow | null> {
+    const rows = await this.sql(`SELECT ${COLUMNS} FROM ${this.escrows} WHERE payment_id = $1`, [
+      id,
+    ]);
+    return rows[0] ? fromRow(rows[0]) : null;
+  }
+
+  // The version check in the WHERE clause is what lets only one of two racing requests win.
+  async save(e: Escrow, expectedVersion: number): Promise<void> {
+    const p = toParams(e);
+    const rows = await this.sql(
+      `UPDATE ${this.escrows} SET state=$2, version=$3, schedule_id=$8, expires_at=$9, verdict=$10,
+       txs=$11, log_pending=$12, costed=$13, updated_at=now()
+       WHERE payment_id=$1 AND version=$15 RETURNING payment_id`,
+      [...p, expectedVersion],
+    );
+    if (rows.length === 0) throw new StaleWrite(e.paymentId);
+  }
+
+  async listByState(states: readonly EscrowState[], limit: number): Promise<Escrow[]> {
+    const rows = await this.sql(
+      `SELECT ${COLUMNS} FROM ${this.escrows} WHERE state = ANY($1) ORDER BY updated_at LIMIT $2`,
+      [states, limit],
+    );
+    return rows.map(fromRow);
+  }
+
+  async listUncosted(limit: number): Promise<Escrow[]> {
+    const rows = await this.sql(
+      `SELECT ${COLUMNS} FROM ${this.escrows} WHERE NOT costed AND state = ANY($1)
+       ORDER BY updated_at LIMIT $2`,
+      [FINAL_STATES, limit],
+    );
+    return rows.map(fromRow);
+  }
+
+  async appendLedger(r: LedgerEntry): Promise<void> {
+    await this.sql(
+      `INSERT INTO ${this.ledger} (at, payment_id, kind, payer, amount, tx_id)
+       VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (payment_id, kind) DO NOTHING`,
+      [r.at.toISOString(), r.paymentId, r.kind, r.payer, r.amount.minor.toString(), r.txId],
+    );
+  }
+
+  // Keyset pagination on (at, payment_id, kind): cost stays flat however deep the page is.
+  async ledgerPage(
+    cursor: string | null,
+    limit: number,
+  ): Promise<{ rows: LedgerEntry[]; next: string | null }> {
+    const [at, id, kind] = cursor ? cursor.split("|") : [null, null, null];
+    const where = cursor ? "WHERE (at, payment_id, kind) > ($1::timestamptz, $2, $3)" : "";
+    const params = cursor ? [at, id, kind, limit + 1] : [limit + 1];
+    const rows = await this.sql(
+      `SELECT at, payment_id, kind, payer, amount, tx_id FROM ${this.ledger} ${where}
+       ORDER BY at, payment_id, kind LIMIT $${params.length}`,
+      params,
+    );
+    const page = rows.slice(0, limit).map(ledgerFromRow);
+    const last = page.at(-1);
+    return { rows: page, next: rows.length > limit && last ? cursorOf(last) : null };
+  }
+
+  async ledgerTotals(builders: ReadonlySet<string>): Promise<LedgerTotals> {
+    const rows = await this.sql(
+      `SELECT
+         COALESCE(SUM(amount) FILTER (WHERE kind = 'fee_income'), 0) AS all_income,
+         COALESCE(SUM(amount) FILTER (WHERE kind = 'fee_income' AND payer <> ALL($1)), 0) AS outside_income,
+         COALESCE(SUM(amount) FILTER (WHERE kind = 'cost'), 0) AS costs,
+         COALESCE(array_agg(DISTINCT payer) FILTER (WHERE kind = 'fee_income' AND payer <> ALL($1)), '{}') AS outside_payers
+       FROM ${this.ledger}`,
+      [[...builders]],
+    );
+    const r = rows[0] ?? {};
+    const all = BigInt(String(r.all_income ?? 0));
+    const costs = BigInt(String(r.costs ?? 0));
+    return {
+      allIncome: tinybar(all),
+      outsideIncome: tinybar(BigInt(String(r.outside_income ?? 0))),
+      costs: tinybar(costs),
+      net: { minor: all - costs, asset: "HBAR" },
+      outsidePayers: (r.outside_payers as string[] | undefined) ?? [],
+    };
+  }
+}

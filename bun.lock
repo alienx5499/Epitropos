@@ -20,6 +20,7 @@
       "dependencies": {
         "@epitropos/shared-kernel": "workspace:*",
         "@hiero-ledger/sdk": "2.90.1",
+        "@neondatabase/serverless": "1.2.2",
         "@x402/core": "2.32.0",
         "@x402/hedera": "2.32.0",
         "viem": "2.58.8",
@@ -78,6 +79,8 @@
     "@hiero-ledger/sdk": ["@hiero-ledger/sdk@2.90.1", "", { "dependencies": { "@grpc/grpc-js": "1.13.6", "@hiero-ledger/cryptography": "1.23.0", "@hiero-ledger/proto": "2.32.0", "bignumber.js": "11.1.2", "crypto-js": "4.2.0", "ethers": "6.16.0", "js-base64": "3.7.4", "long": "5.3.2", "pino": "10.1.0", "pino-pretty": "13.0.0", "protobufjs": "8.6.6", "rfc4648": "1.5.3", "utf8": "3.0.0" } }, "sha512-BLBGDoTkRutkgbHteSVjWL8NebP6QUbcruwelzJK9OUDw1PKmaoB3dt6Q7q55Npw9m+qG7asHKNWgUlBl6t1LA=="],
 
     "@js-sdsl/ordered-map": ["@js-sdsl/ordered-map@4.4.2", "", {}, "sha512-iUKgm52T8HOE/makSxjqoWhe95ZJA1/G1sYsGev2JDKUSS14KAgg1LHb+Ba+IPow0xflbnSkOsZcO08C7w1gYw=="],
+
+    "@neondatabase/serverless": ["@neondatabase/serverless@1.2.2", "", {}, "sha512-Zkq+/V9o34IKntqe8c0JMjxQ+MLF/t695x4IXHMKchHk/rn8rqpC1oZ3qouh1UFMDr/nRlrCtSlcsaxTmeclJg=="],
 
     "@noble/ciphers": ["@noble/ciphers@2.2.0", "", {}, "sha512-Z6pjIZ/8IJcCGzb2S/0Px5J81yij85xASuk1teLNeg75bfT07MV3a/O2Mtn1I2se43k3lkVEcFaR10N4cgQcZA=="],
 

@@ -6,4 +6,5 @@ export * from "./hedera/hedera-schedule.ts";
 export * from "./hedera/hedera-treasury.ts";
 export * from "./seller/seller-client.ts";
 export * from "./store/memory-store.ts";
+export * from "./store/postgres-store.ts";
 export * from "./x402/x402-facilitator.ts";

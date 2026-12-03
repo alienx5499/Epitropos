@@ -6,8 +6,10 @@ import type {
   PromiseDirectory,
   PromiseParse,
   RefundClock,
+  ScheduleStatusReader,
   SellerGateway,
   SellerResponse,
+  TxFeeReader,
 } from "@epitropos/escrow";
 import type { AccountId, Money, PaymentId } from "@epitropos/shared-kernel";
 
@@ -139,5 +141,45 @@ export class FakeBalance implements EscrowBalance {
 
   async hbar(): Promise<Money> {
     return this.balance;
+  }
+}
+
+type ScheduleStatus = { executedAt: Date | null; deleted: boolean; txId: string | null };
+
+export class FakeStatusReader implements ScheduleStatusReader {
+  readonly calls: (readonly string[])[] = [];
+  private readonly known = new Map<string, ScheduleStatus>();
+
+  set(scheduleId: string, s: ScheduleStatus): void {
+    this.known.set(scheduleId, s);
+  }
+
+  async statuses(ids: readonly string[]): Promise<Map<string, ScheduleStatus>> {
+    this.calls.push(ids);
+    const out = new Map<string, ScheduleStatus>();
+    for (const id of ids) {
+      const s = this.known.get(id);
+      if (s) out.set(id, s);
+    }
+    return out;
+  }
+}
+
+export class FakeFeeReader implements TxFeeReader {
+  readonly calls: (readonly string[])[] = [];
+  private readonly known = new Map<string, Money>();
+
+  set(txId: string, fee: Money): void {
+    this.known.set(txId, fee);
+  }
+
+  async fees(txIds: readonly string[]): Promise<Map<string, Money>> {
+    this.calls.push(txIds);
+    const out = new Map<string, Money>();
+    for (const id of txIds) {
+      const fee = this.known.get(id);
+      if (fee) out.set(id, fee);
+    }
+    return out;
   }
 }

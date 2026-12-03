@@ -4,3 +4,9 @@ export class StaleWrite extends Error {
     super(`escrow ${paymentId} was changed by another request`);
   }
 }
+
+export class UnknownEscrow extends Error {
+  constructor(paymentId: string) {
+    super(`no escrow for payment ${paymentId}`);
+  }
+}

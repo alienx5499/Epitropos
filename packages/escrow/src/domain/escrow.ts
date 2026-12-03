@@ -26,6 +26,8 @@ export type Escrow = {
   readonly verdict: Verdict | null;
   readonly txs: Readonly<Partial<Record<TxKind, string>>>;
   readonly logPending: boolean;
+  // True once the Hedera fees this escrow caused are booked as one ledger cost row.
+  readonly costed: boolean;
   readonly createdAt: Date;
 };
 
@@ -62,6 +64,7 @@ export const newEscrow = (s: Settlement, seller: string, now: Date): Escrow => (
   verdict: null,
   txs: {},
   logPending: false,
+  costed: false,
   createdAt: now,
 });
 
@@ -73,6 +76,19 @@ export const transition = (
   if (!ALLOWED[e.state].includes(to)) throw new IllegalTransition(e.state, to);
   return { ...e, ...patch, state: to, version: e.version + 1 };
 };
+
+export const FINAL_STATES: readonly EscrowState[] = [
+  "paid_out",
+  "refunded",
+  "refunded_late",
+  "refunded_direct",
+];
+
+// Bookkeeping that does not move the escrow through its lifecycle, still version checked.
+export const amend = (
+  e: Escrow,
+  patch: Partial<Pick<Escrow, "txs" | "logPending" | "costed">>,
+): Escrow => ({ ...e, ...patch, version: e.version + 1 });
 
 // Hedera needs a few seconds to delete a schedule; too close to expiry the refund wins the race.
 export const canCancel = (e: Escrow, now: Date, guardSec = 20): boolean =>

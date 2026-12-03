@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { judge, type SellerResponse } from "../../src/domain/check.ts";
+import { ageSec, judge, type SellerResponse } from "../../src/domain/check.ts";
 import { parsePromise, type SellerPromise } from "../../src/domain/promise.ts";
 
 const NOW_SEC = 1_796_210_730;
@@ -138,5 +138,17 @@ describe("judge", () => {
   test("freshField null skips freshness", () => {
     const p = promiseWith({ freshField: undefined, fields: ["hbarUsd"] });
     expect(reasons(response({ body: { hbarUsd: "0.2", asOf: iso(9999) } }), p)).toEqual([]);
+  });
+});
+
+describe("ageSec", () => {
+  test("is whole seconds between the stamp and now", () => {
+    expect(ageSec(promiseWith(), { asOf: iso(42) }, now)).toBe(42);
+  });
+
+  test("is null without a freshField or a readable stamp", () => {
+    expect(ageSec(promiseWith({ freshField: undefined }), { asOf: iso(1) }, now)).toBe(null);
+    expect(ageSec(promiseWith(), { asOf: "yesterday" }, now)).toBe(null);
+    expect(ageSec(promiseWith(), "text", now)).toBe(null);
   });
 });

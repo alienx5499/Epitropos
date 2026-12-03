@@ -84,6 +84,8 @@ export interface EscrowStore {
   // Throws StaleWrite when the stored version is not expectedVersion.
   save(e: Escrow, expectedVersion: number): Promise<void>;
   listByState(states: readonly EscrowState[], limit: number): Promise<Escrow[]>;
+  // Final escrows whose Hedera fees are not booked yet.
+  listUncosted(limit: number): Promise<Escrow[]>;
   // Keeps one row per payment id and kind.
   appendLedger(row: LedgerEntry): Promise<void>;
   ledgerPage(

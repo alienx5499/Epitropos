@@ -64,6 +64,13 @@ const isStale = (p: SellerPromise, body: Record<string, unknown>, now: Date): bo
   return age > p.maxAgeSec * 1000 || age < -FUTURE_SKEW_MS;
 };
 
+// Whole seconds since the seller stamped the answer, for the check log; null when unreadable.
+export const ageSec = (p: SellerPromise, body: unknown, now: Date): number | null => {
+  if (p.freshField === null || !isObject(body)) return null;
+  const ms = stampMs(body[p.freshField]);
+  return ms === null ? null : Math.floor((now.getTime() - ms) / 1000);
+};
+
 export const judge = (p: SellerPromise, r: SellerResponse, now: Date): Verdict => {
   const reasons = RULES.flatMap((rule) => rule(p, r, now) ?? []);
   return reasons.length === 0 ? { kind: "pass" } : { kind: "fail", reasons };

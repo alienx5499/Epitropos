@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { parseAccountId, parsePaymentId, tinybar } from "@epitropos/shared-kernel";
 import { StaleWrite } from "../../src/application/errors.ts";
 import type { EscrowStore } from "../../src/application/ports.ts";
-import { type Escrow, newEscrow, transition } from "../../src/domain/escrow.ts";
+import { amend, type Escrow, newEscrow, transition } from "../../src/domain/escrow.ts";
 import type { LedgerEntry } from "../../src/domain/ledger.ts";
 
 const t0 = new Date("2026-12-05T09:00:00Z");
@@ -114,6 +114,34 @@ export const escrowStoreContract = (name: string, make: () => EscrowStore): void
       await store.appendLedger(ledgerRow(1, 1));
       await store.appendLedger(ledgerRow(1, 1));
       expect((await store.ledgerPage(null, 10)).rows).toHaveLength(1);
+    });
+    test("listUncosted returns final escrows that have no cost row yet", async () => {
+      const store = make();
+      for (const n of [1, 2, 3]) await store.insertIfAbsent(escrowFor(n));
+      const done = transition(escrowFor(1), "refunded_direct");
+      await store.save(done, 0);
+      await store.save(transition(escrowFor(2), "refunded_direct"), 0);
+      await store.save(amend(transition(escrowFor(2), "refunded_direct"), { costed: true }), 1);
+      const got = await store.listUncosted(10);
+      expect(got.map((e) => e.paymentId)).toEqual([pid(1)]);
+      expect(await store.listUncosted(0)).toHaveLength(0);
+    });
+
+    test("save keeps txs, verdict, expiry and flags", async () => {
+      const store = make();
+      const e = escrowFor(1);
+      await store.insertIfAbsent(e);
+      const next = transition(e, "clock_running", {
+        expiresAt: new Date(t0.getTime() + 180_000),
+        txs: { payment: "0.0.1@1.1", schedule: "0.0.1@1.2" },
+      });
+      await store.save(next, 0);
+      const failed = transition(next, "failed", {
+        verdict: { kind: "fail", reasons: ["stale"] },
+        logPending: true,
+      });
+      await store.save(failed, 1);
+      expect(await store.get(pid(1))).toEqual(failed);
     });
   });
 };

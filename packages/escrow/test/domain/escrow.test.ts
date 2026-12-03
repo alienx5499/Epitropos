@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { parseAccountId, parsePaymentId, tinybar } from "@epitropos/shared-kernel";
 import {
+  amend,
   canCancel,
   type Escrow,
   type EscrowState,
@@ -117,5 +118,20 @@ describe("canCancel", () => {
   });
   test("a larger guard is honoured", () => {
     expect(canCancel(passed, secBefore(25), 30)).toBe(false);
+  });
+});
+
+describe("amend", () => {
+  test("changes bookkeeping fields and bumps the version, keeping the state", () => {
+    const e = inState("refunded");
+    const next = amend(e, { costed: true, logPending: true });
+    expect(next.state).toBe("refunded");
+    expect(next.costed).toBe(true);
+    expect(next.logPending).toBe(true);
+    expect(next.version).toBe(e.version + 1);
+  });
+
+  test("a new escrow is not costed yet", () => {
+    expect(fresh().costed).toBe(false);
   });
 });

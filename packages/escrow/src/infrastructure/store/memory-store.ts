@@ -1,7 +1,7 @@
 import type { PaymentId } from "@epitropos/shared-kernel";
 import { StaleWrite } from "../../application/errors.ts";
 import type { EscrowStore } from "../../application/ports.ts";
-import type { Escrow, EscrowState } from "../../domain/escrow.ts";
+import { type Escrow, type EscrowState, FINAL_STATES } from "../../domain/escrow.ts";
 import type { LedgerEntry } from "../../domain/ledger.ts";
 
 const rowKey = (r: LedgerEntry) => `${r.paymentId}|${r.kind}`;
@@ -41,6 +41,11 @@ export class MemoryEscrowStore implements EscrowStore {
       if (wanted.has(e.state)) out.push(e);
     }
     return out;
+  }
+
+  async listUncosted(limit: number): Promise<Escrow[]> {
+    const final = await this.listByState(FINAL_STATES, Number.MAX_SAFE_INTEGER);
+    return final.filter((e) => !e.costed).slice(0, limit);
   }
 
   async appendLedger(row: LedgerEntry): Promise<void> {

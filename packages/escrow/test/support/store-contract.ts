@@ -1,0 +1,119 @@
+import { describe, expect, test } from "bun:test";
+import { parseAccountId, parsePaymentId, tinybar } from "@epitropos/shared-kernel";
+import { StaleWrite } from "../../src/application/errors.ts";
+import type { EscrowStore } from "../../src/application/ports.ts";
+import { type Escrow, newEscrow, transition } from "../../src/domain/escrow.ts";
+import type { LedgerEntry } from "../../src/domain/ledger.ts";
+
+const t0 = new Date("2026-12-05T09:00:00Z");
+const pid = (n: number) => parsePaymentId(`0.0.123@1796210730.${n}`);
+const escrowFor = (n: number): Escrow =>
+  newEscrow(
+    { paymentId: pid(n), payer: parseAccountId("0.0.9001"), amount: tinybar(500_000_000n) },
+    "rates.epitropos.eth",
+    t0,
+  );
+const ledgerRow = (n: number, minute: number): LedgerEntry => ({
+  paymentId: pid(n),
+  at: new Date(t0.getTime() + minute * 60_000),
+  payer: parseAccountId("0.0.9001"),
+  kind: "fee_income",
+  amount: tinybar(25_000_000n),
+  txId: `0.0.1@1796210730.${n}`,
+});
+
+// Every store adapter must pass this suite, so the in-memory and Postgres stores behave alike.
+export const escrowStoreContract = (name: string, make: () => EscrowStore): void => {
+  describe(`${name} escrow store`, () => {
+    test("insertIfAbsent twice keeps the first escrow", async () => {
+      const store = make();
+      const first = await store.insertIfAbsent(escrowFor(1));
+      const second = await store.insertIfAbsent({ ...escrowFor(1), seller: "other.eth" });
+      expect(first.inserted).toBe(true);
+      expect(second.inserted).toBe(false);
+      expect(second.escrow.seller).toBe("rates.epitropos.eth");
+    });
+
+    test("get returns null for an unknown id", async () => {
+      expect(await make().get(pid(99))).toBe(null);
+    });
+
+    test("save stores the next version", async () => {
+      const store = make();
+      const e = escrowFor(1);
+      await store.insertIfAbsent(e);
+      await store.save(transition(e, "clock_running", { scheduleId: "0.0.555" }), 0);
+      const got = await store.get(pid(1));
+      expect(got?.state).toBe("clock_running");
+      expect(got?.scheduleId).toBe("0.0.555");
+      expect(got?.version).toBe(1);
+    });
+
+    test("save with a wrong expectedVersion throws StaleWrite", async () => {
+      const store = make();
+      const e = escrowFor(1);
+      await store.insertIfAbsent(e);
+      await expect(store.save(transition(e, "clock_running"), 7)).rejects.toThrow(StaleWrite);
+    });
+
+    test("the second writer of the same version loses", async () => {
+      const store = make();
+      const e = escrowFor(1);
+      await store.insertIfAbsent(e);
+      await store.save(transition(e, "clock_running"), 0);
+      await expect(store.save(transition(e, "refunded_direct"), 0)).rejects.toThrow(StaleWrite);
+    });
+
+    test("save of an escrow that was never inserted throws StaleWrite", async () => {
+      await expect(make().save(transition(escrowFor(5), "clock_running"), 0)).rejects.toThrow(
+        StaleWrite,
+      );
+    });
+
+    test("listByState returns only matching states, up to the limit", async () => {
+      const store = make();
+      for (const n of [1, 2, 3]) await store.insertIfAbsent(escrowFor(n));
+      await store.save(transition(escrowFor(2), "clock_running"), 0);
+      await store.save(transition(escrowFor(3), "clock_running"), 0);
+      const running = await store.listByState(["clock_running"], 10);
+      expect(running.map((e) => e.paymentId).sort()).toEqual([pid(2), pid(3)]);
+      expect(await store.listByState(["clock_running"], 1)).toHaveLength(1);
+      expect(await store.listByState(["failed"], 10)).toHaveLength(0);
+    });
+
+    test("ledgerPage walks 5 rows two at a time, ending with a null cursor", async () => {
+      const store = make();
+      for (const n of [3, 1, 5, 2, 4]) await store.appendLedger(ledgerRow(n, n));
+      const a = await store.ledgerPage(null, 2);
+      expect(a.rows.map((r) => r.paymentId)).toEqual([pid(1), pid(2)]);
+      expect(a.next).not.toBe(null);
+      const b = await store.ledgerPage(a.next, 2);
+      expect(b.rows.map((r) => r.paymentId)).toEqual([pid(3), pid(4)]);
+      expect(b.next).not.toBe(null);
+      const c = await store.ledgerPage(b.next, 2);
+      expect(c.rows.map((r) => r.paymentId)).toEqual([pid(5)]);
+      expect(c.next).toBe(null);
+    });
+
+    test("a page that ends exactly on the last row has no next cursor", async () => {
+      const store = make();
+      for (const n of [1, 2]) await store.appendLedger(ledgerRow(n, n));
+      expect((await store.ledgerPage(null, 2)).next).toBe(null);
+    });
+
+    test("rows with the same timestamp are neither skipped nor repeated", async () => {
+      const store = make();
+      for (const n of [1, 2, 3]) await store.appendLedger(ledgerRow(n, 0));
+      const a = await store.ledgerPage(null, 2);
+      const b = await store.ledgerPage(a.next, 2);
+      expect([...a.rows, ...b.rows].map((r) => r.paymentId)).toEqual([pid(1), pid(2), pid(3)]);
+    });
+
+    test("appendLedger twice for the same payment and kind keeps one row", async () => {
+      const store = make();
+      await store.appendLedger(ledgerRow(1, 1));
+      await store.appendLedger(ledgerRow(1, 1));
+      expect((await store.ledgerPage(null, 10)).rows).toHaveLength(1);
+    });
+  });
+};

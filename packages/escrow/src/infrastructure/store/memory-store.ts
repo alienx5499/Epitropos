@@ -1,0 +1,63 @@
+import type { PaymentId } from "@epitropos/shared-kernel";
+import { StaleWrite } from "../../application/errors.ts";
+import type { EscrowStore } from "../../application/ports.ts";
+import type { Escrow, EscrowState } from "../../domain/escrow.ts";
+import type { LedgerEntry } from "../../domain/ledger.ts";
+
+const rowKey = (r: LedgerEntry) => `${r.paymentId}|${r.kind}`;
+
+// Sort key of a ledger row; the cursor is the key of the last row sent.
+const orderKey = (r: LedgerEntry) => `${r.at.toISOString()}|${r.paymentId}|${r.kind}`;
+
+export class MemoryEscrowStore implements EscrowStore {
+  private readonly escrows = new Map<PaymentId, Escrow>();
+  private readonly ledger = new Map<string, LedgerEntry>();
+
+  async insertIfAbsent(e: Escrow): Promise<{ inserted: boolean; escrow: Escrow }> {
+    const existing = this.escrows.get(e.paymentId);
+    if (existing) return { inserted: false, escrow: existing };
+    this.escrows.set(e.paymentId, e);
+    return { inserted: true, escrow: e };
+  }
+
+  async get(id: PaymentId): Promise<Escrow | null> {
+    return this.escrows.get(id) ?? null;
+  }
+
+  async save(e: Escrow, expectedVersion: number): Promise<void> {
+    if (this.escrows.get(e.paymentId)?.version !== expectedVersion) {
+      throw new StaleWrite(e.paymentId);
+    }
+    // Delete first so the map keeps least recently saved escrows at the front.
+    this.escrows.delete(e.paymentId);
+    this.escrows.set(e.paymentId, e);
+  }
+
+  async listByState(states: readonly EscrowState[], limit: number): Promise<Escrow[]> {
+    const wanted = new Set(states);
+    const out: Escrow[] = [];
+    for (const e of this.escrows.values()) {
+      if (out.length >= limit) break;
+      if (wanted.has(e.state)) out.push(e);
+    }
+    return out;
+  }
+
+  async appendLedger(row: LedgerEntry): Promise<void> {
+    if (!this.ledger.has(rowKey(row))) this.ledger.set(rowKey(row), row);
+  }
+
+  // shortcut: sorts the whole ledger per page, fine for a local store, the Postgres store seeks an index.
+  async ledgerPage(
+    cursor: string | null,
+    limit: number,
+  ): Promise<{ rows: LedgerEntry[]; next: string | null }> {
+    const sorted = [...this.ledger.values()].sort((a, b) =>
+      orderKey(a) < orderKey(b) ? -1 : orderKey(a) > orderKey(b) ? 1 : 0,
+    );
+    const rest = cursor === null ? sorted : sorted.filter((r) => orderKey(r) > cursor);
+    const rows = rest.slice(0, limit);
+    const last = rows.at(-1);
+    return { rows, next: rest.length > limit && last ? orderKey(last) : null };
+  }
+}

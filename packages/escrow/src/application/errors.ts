@@ -1,0 +1,6 @@
+// Another request moved the escrow first: re-read it and stop.
+export class StaleWrite extends Error {
+  constructor(paymentId: string) {
+    super(`escrow ${paymentId} was changed by another request`);
+  }
+}

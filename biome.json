@@ -11,6 +11,8 @@
       "!**/next-env.d.ts",
       "!**/*.tsbuildinfo",
       "!**/.env*",
+      "!contracts/out",
+      "!contracts/cache",
       "!docs/**/*.md",
       "!.claude"
     ]

@@ -67,9 +67,10 @@ export default async function Home() {
             <p className="kicker">Hedera testnet · x402 · ENS on Sepolia</p>
             <h1 id="hero-title">Escrow that refunds by itself</h1>
             <p className="hero-lede">
-              Agent payments over x402 on Hedera testnet. The seller's answer is checked against the
-              promise in its ENS name. A pass pays the seller. A fail needs nobody: a scheduled
-              Hedera transaction returns the money at expiry.
+              When an AI agent pays a seller that never answers, the money is gone. Epitropos holds
+              each x402 payment on Hedera testnet and checks the answer against the promise in the
+              seller's ENS name. A pass pays the seller. Anything else comes home on its own: the
+              refund is a scheduled Hedera transaction, so it fires even if Epitropos is down.
             </p>
             <div className="hero-actions">
               <a className="button" href="#demo">

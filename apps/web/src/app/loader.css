@@ -1,0 +1,140 @@
+/* The loading hourglass. Still by default; the motion is only for people who allow it. The glass
+   is drawn symmetric, so the flip lands on the same picture the next run starts from. */
+.loader {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  color: var(--ink);
+}
+.loader-glass {
+  width: 3.5rem;
+  height: auto;
+  overflow: visible;
+  transform-origin: 50% 50%;
+  transform-box: fill-box;
+}
+.loader-ink path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.loader-top,
+.loader-pile {
+  fill: var(--rose);
+}
+/* Still glass: sand on both sides of the waist. */
+.loader-top {
+  transform: translateY(4px);
+}
+.loader-pile {
+  transform: translateY(7px);
+}
+.loader-stream {
+  stroke: var(--rose);
+  stroke-width: 0.9;
+  stroke-dasharray: 1.2 1.6;
+  stroke-linecap: round;
+  opacity: 0;
+}
+.loader-label {
+  display: block;
+  margin: 0;
+  font-size: 1rem;
+  color: var(--mid);
+}
+.loader[data-size="inline"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.loader[data-size="inline"] .loader-glass {
+  width: 1.1rem;
+}
+.loader[data-size="inline"] .loader-label {
+  font-size: inherit;
+}
+/* Centred on the paper; the ledger's copy sits below the masthead. */
+.loader-stage {
+  display: grid;
+  place-items: center;
+  min-height: calc(100svh - var(--header-h));
+  padding: 2rem 1rem 6rem;
+}
+
+@keyframes loader-sand-top {
+  0% {
+    transform: translateY(0);
+  }
+  70%,
+  94% {
+    transform: translateY(11px);
+  }
+  94.01%,
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes loader-sand-pile {
+  0% {
+    transform: translateY(11px);
+  }
+  70%,
+  94% {
+    transform: translateY(0);
+  }
+  94.01%,
+  100% {
+    transform: translateY(11px);
+  }
+}
+@keyframes loader-turn {
+  0%,
+  76% {
+    transform: rotate(0deg);
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  94% {
+    transform: rotate(180deg);
+  }
+  94.01%,
+  100% {
+    transform: rotate(0deg);
+  }
+}
+@keyframes loader-stream-on {
+  0%,
+  69% {
+    opacity: 1;
+  }
+  70%,
+  94% {
+    opacity: 0;
+  }
+  94.01%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes loader-grains {
+  to {
+    stroke-dashoffset: -2.8;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .loader-glass {
+    animation: loader-turn 6s infinite;
+  }
+  .loader-top {
+    animation: loader-sand-top 6s linear infinite;
+  }
+  .loader-pile {
+    animation: loader-sand-pile 6s linear infinite;
+  }
+  .loader-stream {
+    animation:
+      loader-stream-on 6s linear infinite,
+      loader-grains 0.35s linear infinite;
+  }
+}

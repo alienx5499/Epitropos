@@ -8,6 +8,7 @@ import "./hourglass.css";
 import "./scenes.css";
 import "./home.css";
 import "./ledger.css";
+import "./loader.css";
 
 const description =
   "Escrow for x402 agent payments on Hedera. A scheduled refund returns the money by itself unless the seller's answer keeps the promise in its ENS name.";

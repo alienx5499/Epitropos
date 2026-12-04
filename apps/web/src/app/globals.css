@@ -358,18 +358,18 @@ main:has(> :is(.strip, .demo):last-child) + .site-footer {
 .sky-glass-bulb {
   animation: glass-turn 14s var(--ease) infinite;
 }
-/* Two half turns per loop, so the loop ends where it began and never snaps back. */
+/* It turns over forward on its side pins; two half turns per loop, so it never snaps back. */
 @keyframes glass-turn {
   0%,
   40% {
-    rotate: 0deg;
+    transform: perspective(40em) rotateX(0deg);
   }
   50%,
   90% {
-    rotate: 180deg;
+    transform: perspective(40em) rotateX(180deg);
   }
   100% {
-    rotate: 360deg;
+    transform: perspective(40em) rotateX(360deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {

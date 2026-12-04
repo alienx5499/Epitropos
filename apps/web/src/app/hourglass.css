@@ -20,8 +20,12 @@
   width: 100%;
   height: 100%;
 }
+/* The glass hangs on two side pins between the posts, so it turns over forward on that
+   horizontal axis (in 3D), not flat like a clock hand. */
 .hg-glass {
   transform-origin: 50% 48.8%;
+  transform: perspective(60em) rotateX(var(--hg-turn, 0deg));
+  backface-visibility: visible;
 }
 /* The drained glass shows above the sand line in the top bulb and from the pile's top down. */
 .hg .hg-drained img {
@@ -57,7 +61,7 @@
   clip-path: inset(43% 0 45.5% 0);
 }
 .hg[data-turning] .hg-glass {
-  rotate: 180deg;
+  --hg-turn: 180deg;
 }
 
 @keyframes grains {
@@ -82,6 +86,6 @@
     animation: settle 500ms var(--ease);
   }
   .hg[data-tick][data-turning] .hg-glass {
-    transition: rotate 2s var(--ease);
+    transition: transform 2s var(--ease);
   }
 }

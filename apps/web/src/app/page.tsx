@@ -48,6 +48,9 @@ const readPromise = async (name: string): Promise<LivePromise> => {
   }
 };
 
+// How long the hero hourglass takes to run out when no promise has been read yet.
+const IDLE_GLASS_SEC = 60;
+
 // The visitor's wallet pays HBAR only, so a seller priced in a token gets no pay button.
 const hbarPrice = (p: LivePromise) =>
   "price" in p && p.price.asset === "HBAR" ? p.price.minor.toString() : null;
@@ -77,12 +80,15 @@ export default async function Home() {
               </a>
             </div>
           </div>
-          <HeroStage windowSec={windowSec} />
-          <p className="hero-note">
-            {windowSec
-              ? `The hourglass is running the ${windowSec} second refund window that ${sellers.good} promises in ENS. When the sand runs out it turns itself over.`
-              : `The hourglass stands still: the promise of ${sellers.good} could not be read from ENS just now.`}
-          </p>
+          {/* Until the promise can be read, the glass still runs a short loop; the note below names
+              a real window only when it comes from ENS. */}
+          <HeroStage windowSec={windowSec ?? IDLE_GLASS_SEC} />
+          {windowSec ? (
+            <p className="hero-note">
+              The hourglass is running the {windowSec} second refund window that {sellers.good}{" "}
+              promises in ENS. When the sand runs out it turns itself over.
+            </p>
+          ) : null}
         </section>
 
         <section id="demo" className="demo" aria-labelledby="demo-title">

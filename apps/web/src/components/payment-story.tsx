@@ -63,18 +63,25 @@ export function PaymentStory() {
                   sizes={PLATE_SIZES}
                   className="plate"
                 />
-                <Sprite name="scroll" vw={16} className="in-scroll" />
-                <Sprite name="mark" vw={4} className="in-mark" />
                 <span className="in-steward">
                   <Sprite name="steward-glass" vw={17} className="in-glass" />
                   <Sprite name="steward-stamp" vw={17} className="in-stamp" />
                 </span>
+                <Art
+                  name="check"
+                  widths={[1280, 1920, 2560, 3840]}
+                  ratio={[3840, 2160]}
+                  sizes={PLATE_SIZES}
+                  className="in-table"
+                />
+                <Sprite name="page1" vw={9} className="in-sheet" />
+                <Sprite name="mark" vw={4} className="in-mark" />
                 <span className="in-scale">
                   <Sprite name="scale-tipped" vw={22} className="in-tipped" />
                   <Sprite name="scale-level" vw={22} className="in-level" />
                 </span>
                 <Sprite name="crate" vw={9} className="in-crate" />
-                <Sprite name="token-edge" vw={2} className="in-drop" />
+                <Sprite name="token" vw={3} className="in-drop" />
                 <Sprite name="token" vw={4} className="in-token" />
                 <Sprite name="chip" vw={3} className="in-chip" />
               </div>

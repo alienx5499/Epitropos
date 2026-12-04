@@ -286,24 +286,32 @@
   --leave: clamp(0, calc((var(--p) - 0.52) / 0.11), 1);
   --fee: clamp(0, calc((var(--p) - 0.56) / 0.07), 1);
 }
-.in-scroll {
-  left: 82%;
-  top: 42.4%;
-  width: 15%;
+/* A sheet on the table, right under the stamp; the verdict mark lands on it. */
+.in-sheet {
+  left: 64.6%;
+  top: 74.4%;
+  width: 8.4%;
 }
 .in-mark {
-  left: 88.4%;
-  top: 50.5%;
-  width: 3.4%;
+  left: 67.4%;
+  top: 74.9%;
+  width: 2.8%;
   opacity: var(--stamp);
   scale: calc(1.9 - 0.9 * var(--stamp));
 }
+/* Stands behind the table as behind a counter: low enough that the stamp comes down on the
+   table top at 76%, with the table front hiding everything below. */
 .in-steward {
   left: 54%;
-  top: 30%;
+  top: 44%;
   width: 20%;
   aspect-ratio: 1040 / 1520;
-  clip-path: inset(0 0 10.6% 0);
+}
+/* The table's top and front, cut from the same plate and laid over the steward, so he stands
+   behind the table instead of on it. Things that move on the table come after it. */
+.in-table {
+  inset: 0;
+  clip-path: inset(75.8% 8.6% 0 1%);
 }
 .in-steward picture {
   inset: 0;
@@ -313,49 +321,71 @@
   opacity: clamp(0, calc((0.345 - var(--p)) * 80), 1);
 }
 .in-stamp {
+  --press: clamp(0, min(calc((var(--p) - 0.385) * 60), calc((0.425 - var(--p)) * 60)), 1);
   opacity: clamp(0, calc((var(--p) - 0.335) * 80), 1);
+  translate: 0 calc(var(--press) * 2.5%);
 }
+/* The ring at the top of the balance (49.7% across its drawing) hangs on the hook's lowest
+   point, at 49% across and 31.3% down the plate. It sways from there. */
 .in-scale {
-  left: 39.5%;
-  top: 29.6%;
+  left: 38.56%;
+  top: 31.3%;
   width: 21%;
-  aspect-ratio: 1288 / 1100;
-  transform-origin: 50% 3%;
-  rotate: calc(sin(var(--p) * 70) * 1.6deg);
+  aspect-ratio: 840 / 717;
+  transform-origin: 49.7% 0;
+  rotate: calc(sin(var(--p) * 70) * 1.2deg);
 }
 .in-scale picture {
   inset: 0;
 }
 .in-tipped {
   opacity: var(--tip);
+  /* Its ring is drawn 1.4% further left than the level balance's. */
+  translate: 1.4% 0;
 }
 .in-level {
   opacity: calc(1 - var(--tip));
 }
+/* The seller's answer, as a crate: it comes down the causeway from the stall to the arch, then
+   up into the balance's left pan, and dips with that pan while the balance tips. Placed by its
+   bottom centre at the pan; the path is offsets from there in plate widths (--w). */
 .in-crate {
-  left: 28.5%;
-  top: 65.4%;
-  width: 8.5%;
+  --c1: clamp(0, calc(var(--arrive) / 0.65), 1);
+  --c2: clamp(0, calc((var(--arrive) - 0.65) / 0.35), 1);
+  left: 41.1%;
+  top: 55.05%;
+  width: 3.2%;
   transform-origin: 50% 100%;
   opacity: clamp(0, calc(var(--arrive) * 12), 1);
-  translate: calc((1 - var(--arrive)) * 200%) calc((1 - var(--arrive)) * -100%);
-  scale: calc(0.14 + 0.86 * var(--arrive));
+  translate: calc(var(--w) * (0.078 - 0.04 * var(--c1) - 0.038 * var(--c2)))
+    calc(var(--w) * 0.5625 * (-0.013 + 0.15 * var(--c1) - 0.137 * var(--c2) + 0.023 * var(--tip)));
+  scale: calc(0.3 + 0.7 * var(--c1));
 }
+/* The coin drops face on into the strongbox slot, which runs left to right at 65.4% down: it
+   falls until it touches the slot, then sinks through it and is clipped away. */
 .in-drop {
-  left: 15.05%;
-  top: 58%;
-  width: 1.5%;
-  opacity: clamp(0, calc((1 - var(--pay)) * 6), 1);
-  translate: 0 calc(var(--pay) * 400% - 340%);
+  --fall: clamp(0, calc(var(--pay) / 0.7), 1);
+  --sink: clamp(0, calc((var(--pay) - 0.7) / 0.3), 1);
+  left: 15.45%;
+  top: 65.4%;
+  width: 2.2%;
+  opacity: clamp(0, min(calc(var(--pay) * 20), calc((1 - var(--pay)) * 50)), 1);
+  translate: -50% calc((var(--fall) - 1) * var(--w) * 0.08 - (1 - var(--sink)) * 100%);
+  clip-path: inset(0 0 calc(var(--sink) * 100%) 0);
 }
+/* The payout: the coin leaves the strongbox, rolls along the table top to the arch, then up
+   the causeway to the seller's stall, shrinking with distance. Placed by its centre at the stall. */
 .in-token {
-  left: 26.5%;
-  top: 71.5%;
-  width: 3.4%;
-  opacity: clamp(0, min(calc(var(--leave) * 10), calc((1 - var(--leave)) * 8)), 1);
-  translate: calc(var(--leave) * 640%) calc(var(--leave) * -290%);
-  scale: calc(1 - 0.84 * var(--leave));
-  rotate: calc(var(--leave) * 200deg);
+  --t1: clamp(0, calc(var(--leave) / 0.5), 1);
+  --t2: clamp(0, calc((var(--leave) - 0.5) / 0.5), 1);
+  left: 49.3%;
+  top: 55.9%;
+  width: 2.4%;
+  opacity: clamp(0, min(calc(var(--leave) * 25), calc((1 - var(--leave)) * 12)), 1);
+  translate: calc(var(--w) * (-0.345 + 0.305 * var(--t1) + 0.04 * var(--t2)))
+    calc(var(--w) * 0.5625 * (0.205 - 0.015 * var(--t1) - 0.19 * var(--t2)));
+  scale: calc(1 - 0.65 * var(--t2));
+  rotate: calc(var(--t1) * 540deg);
 }
 .in-chip {
   left: 73.1%;
@@ -379,17 +409,37 @@
   top: 11.5%;
   width: 28.2%;
 }
-.roof-hg .hg-glass {
-  rotate: calc(var(--turn) * 180deg);
+/* Turns over forward on its pins as the scroll plays; the falling grains stop the moment the
+   turn begins, so they never run upward through the turned glass. */
+.roof-hg .hg-stream {
+  opacity: calc(1 - var(--turn) * 40);
 }
+.roof-hg .hg-glass {
+  --hg-turn: calc(var(--turn) * 180deg);
+}
+/* The refund rolls home along the causeway's walkway, from the roof steps to the buyer's quay,
+   in four straight runs that follow the curve, shrinking with distance. Placed by its centre at
+   the quay; the path is offsets from there in plate widths (--w). */
 .roof-token {
-  left: 50.4%;
-  top: 74%;
+  --h1: clamp(0, calc(var(--home) / 0.3), 1);
+  --h2: clamp(0, calc((var(--home) - 0.3) / 0.25), 1);
+  --h3: clamp(0, calc((var(--home) - 0.55) / 0.2), 1);
+  --h4: clamp(0, calc((var(--home) - 0.75) / 0.25), 1);
+  left: 15.9%;
+  top: 53.16%;
   width: 3.2%;
   opacity: clamp(0, calc(var(--home) * 20), 1);
-  translate: calc(var(--home) * -1040%) calc(var(--home) * (2 - var(--home)) * -390%);
-  scale: calc(1 - 0.7 * var(--home));
-  rotate: calc(var(--home) * -900deg);
+  translate: calc(
+      var(--w) *
+      (0.265 - 0.062 * var(--h1) - 0.05 * var(--h2) - 0.042 * var(--h3) - 0.111 * var(--h4))
+    )
+    calc(
+      var(--w) *
+      0.5625 *
+      (0.28 - 0.12 * var(--h1) - 0.092 * var(--h2) - 0.047 * var(--h3) - 0.021 * var(--h4))
+    );
+  scale: calc(1 - 0.65 * var(--home));
+  rotate: calc(var(--home) * -720deg);
 }
 
 /* The problem picture: a coin goes down the one way chute and the buyer is left waiting. */

@@ -2,12 +2,10 @@
 
 import { formatHbar, tinybar } from "@epitropos/shared-kernel";
 import { useState } from "react";
-import { useHashpack } from "../lib/use-hashpack.ts";
 import { PAY_ERROR_TEXT, payCall } from "../lib/visitor-pay.ts";
 import { CliCommand } from "./cli-command.tsx";
 import { EscrowSteps, EscrowTimeline } from "./escrow-timeline.tsx";
-
-const PROJECT_ID = process.env.NEXT_PUBLIC_REOWN_PROJECT_ID ?? "";
+import { useWallet } from "./wallet-provider.tsx";
 
 type Kind = "good" | "stale";
 type Payer = "demo" | "wallet";
@@ -34,7 +32,7 @@ const hbar = (tinybars: string | null) =>
 // One paid call, paid either by the demo buyer or by the visitor's own HashPack wallet. Only the
 // wallet payment counts as outside income on the ledger.
 export function DemoPanel({ sellers }: { sellers: readonly SellerOffer[] }) {
-  const hashpack = useHashpack(PROJECT_ID);
+  const hashpack = useWallet();
   const [payer, setPayer] = useState<Payer>("demo");
   const [busy, setBusy] = useState(false);
   const [run, setRun] = useState<Run | null>(null);
@@ -89,7 +87,7 @@ export function DemoPanel({ sellers }: { sellers: readonly SellerOffer[] }) {
   return (
     <div className="demo-grid">
       <div className="sheet demo-controls">
-        {PROJECT_ID ? (
+        {hashpack.enabled ? (
           <fieldset className="payer" disabled={busy}>
             <legend>Who pays</legend>
             <label className="payer-option">
@@ -123,14 +121,20 @@ export function DemoPanel({ sellers }: { sellers: readonly SellerOffer[] }) {
                 </button>
               </p>
             ) : (
-              <button
-                type="button"
-                className="button"
-                disabled={hashpack.connecting}
-                onClick={hashpack.connect}
-              >
-                Connect HashPack
-              </button>
+              <>
+                <p className="wallet-account">
+                  Connect HashPack with the button at the top right, or here. Both use the same
+                  wallet.
+                </p>
+                <button
+                  type="button"
+                  className="button"
+                  disabled={hashpack.connecting}
+                  onClick={hashpack.connect}
+                >
+                  Connect HashPack
+                </button>
+              </>
             )}
           </div>
         ) : null}

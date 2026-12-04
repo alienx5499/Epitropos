@@ -1,6 +1,7 @@
 import { GeistSerif } from "geist/font/serif";
 import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
+import { WalletProvider } from "../components/wallet-provider.tsx";
 import "./globals.css";
 import "./chrome.css";
 import "./pieces.css";
@@ -32,7 +33,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        {children}
+        <WalletProvider>{children}</WalletProvider>
       </body>
     </html>
   );

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Sprite } from "./art.tsx";
+import { ConnectHashpack } from "./connect-hashpack.tsx";
 
 const REPO = process.env.NEXT_PUBLIC_REPO_URL;
 
@@ -24,6 +25,7 @@ export function SiteHeader({ current }: { current: "demo" | "ledger" }) {
           Ledger
         </a>
       </nav>
+      <ConnectHashpack />
     </header>
   );
 }

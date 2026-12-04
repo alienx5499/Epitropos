@@ -7,6 +7,7 @@
       "devDependencies": {
         "@biomejs/biome": "2.6.6",
         "@epitropos/escrow": "workspace:*",
+        "@epitropos/sdk": "workspace:*",
         "@epitropos/shared-kernel": "workspace:*",
         "@epitropos/testing": "workspace:*",
         "@hiero-ledger/sdk": "2.90.1",
@@ -22,7 +23,7 @@
     "apps/agent": {
       "name": "@epitropos/agent",
       "dependencies": {
-        "@epitropos/escrow": "workspace:*",
+        "@epitropos/sdk": "workspace:*",
         "@epitropos/shared-kernel": "workspace:*",
         "@hiero-ledger/sdk": "2.90.1",
         "@x402/hedera": "2.32.0",
@@ -80,6 +81,15 @@
         "viem": "2.58.8",
       },
     },
+    "packages/sdk": {
+      "name": "@epitropos/sdk",
+      "version": "0.1.0",
+      "dependencies": {
+        "@epitropos/escrow": "workspace:*",
+        "@epitropos/shared-kernel": "workspace:*",
+        "@x402/hedera": "2.32.0",
+      },
+    },
     "packages/shared-kernel": {
       "name": "@epitropos/shared-kernel",
     },
@@ -127,6 +137,8 @@
     "@epitropos/agent": ["@epitropos/agent@workspace:apps/agent"],
 
     "@epitropos/escrow": ["@epitropos/escrow@workspace:packages/escrow"],
+
+    "@epitropos/sdk": ["@epitropos/sdk@workspace:packages/sdk"],
 
     "@epitropos/seller": ["@epitropos/seller@workspace:apps/seller"],
 

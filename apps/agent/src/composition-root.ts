@@ -1,5 +1,4 @@
-import { viemTextReader } from "@epitropos/escrow/infrastructure";
-import { hbarPayingFetch } from "@epitropos/escrow/infrastructure/x402-buyer";
+import { createProtectedFetch } from "@epitropos/sdk";
 import { parseAccountId } from "@epitropos/shared-kernel";
 import { PrivateKey } from "@hiero-ledger/sdk";
 import { createClientHederaSigner } from "@x402/hedera";
@@ -12,16 +11,21 @@ const need = (name: string): string => {
 };
 
 // maxTinybars is the buyer's own cap: the agent refuses to sign any payment above it.
-export const buyerDeps = (maxTinybars: string): BuyDeps => {
+export const buyerDeps = (maxTinybars: string, endpoint?: string): BuyDeps => {
   const signer = createClientHederaSigner(
     parseAccountId(need("BUYER_ACCOUNT_ID")),
     PrivateKey.fromStringECDSA(need("BUYER_PRIVATE_KEY")),
     { network: "hedera:testnet" },
   );
-  const read = viemTextReader(need("SEPOLIA_RPC_URL"));
   return {
-    fetchPaid: hbarPayingFetch(signer, maxTinybars),
-    readEndpoint: () => read("epitropos.eth", "agent-endpoint[web]"),
+    protectedFetch: createProtectedFetch({
+      signer,
+      network: "hedera:testnet",
+      endpoint,
+      // A --via run never reads ENS, so it needs no RPC url.
+      ensRpcUrl: endpoint ? undefined : need("SEPOLIA_RPC_URL"),
+      maxTinybars,
+    }),
     print: (line) => console.log(line),
   };
 };

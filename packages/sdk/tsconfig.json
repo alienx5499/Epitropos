@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src",
+    "emitDeclarationOnly": false,
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": ["src"],
+  "references": [{ "path": "../shared-kernel" }, { "path": "../escrow" }]
+}

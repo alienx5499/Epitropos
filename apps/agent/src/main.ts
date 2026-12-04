@@ -10,4 +10,4 @@ const { values } = parseArgs({
 if (!values.seller) throw new Error("usage: --seller <ens name> [--via <url>] [--max <tinybars>]");
 if (process.env.RUN_LIVE !== "1") throw new Error("set RUN_LIVE=1: this pays real testnet HBAR");
 // 20 HBAR unless told otherwise.
-process.exit(await buy(buyerDeps(values.max ?? "2000000000"), values.seller, values.via));
+process.exit(await buy(buyerDeps(values.max ?? "2000000000", values.via), values.seller));

@@ -1,0 +1,29 @@
+{
+  "name": "@epitropos/sdk",
+  "version": "0.1.0",
+  "description": "Protect any x402 call on Hedera testnet with the Epitropos escrow",
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "bun": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@epitropos/escrow": "workspace:*",
+    "@epitropos/shared-kernel": "workspace:*",
+    "@x402/hedera": "2.32.0"
+  }
+}

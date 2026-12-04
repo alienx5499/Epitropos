@@ -18,6 +18,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.6",
     "@epitropos/escrow": "workspace:*",
+    "@epitropos/sdk": "workspace:*",
     "@epitropos/shared-kernel": "workspace:*",
     "@epitropos/testing": "workspace:*",
     "@hiero-ledger/sdk": "2.90.1",

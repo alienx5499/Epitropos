@@ -1,20 +1,25 @@
 import { describe, expect, test } from "bun:test";
+import { createProtectedFetch } from "@epitropos/sdk";
+import type { ClientHederaSigner } from "@x402/hedera";
 import { buy } from "../src/buy.ts";
 
 const ESCROW_ID = "0.0.9185802@1796218621.641600380";
 
-const setup = (res: Response, endpoint: string | null = "https://epitropos.example/api/call/") => {
+const setup = (res: Response, record: string | null = "https://epitropos.example/api/call/") => {
   const lines: string[] = [];
   const urls: string[] = [];
-  const deps = {
-    fetchPaid: async (u: string) => {
-      urls.push(String(u));
+  const protectedFetch = createProtectedFetch({
+    // The fake fetch never answers 402, so the signer is never asked to sign.
+    signer: {} as ClientHederaSigner,
+    network: "hedera:testnet",
+    fetch: (async (u: string | URL | Request) => {
+      urls.push(u instanceof Request ? u.url : String(u));
       return res;
-    },
-    readEndpoint: async () => endpoint,
-    print: (l: string) => lines.push(l),
-  };
-  return { deps, lines, urls };
+    }) as typeof fetch,
+    readText: async () => record,
+  });
+  const deps = { protectedFetch, print: (l: string) => lines.push(l) };
+  return { deps, lines, urls, record };
 };
 
 describe("buy", () => {
@@ -55,18 +60,9 @@ describe("buy", () => {
     expect(lines.join("\n")).toContain("promise_invalid");
   });
 
-  test("--via skips the ENS lookup of the escrow", async () => {
-    const res = Response.json(
-      {},
-      { headers: { "X-Epitropos-Verdict": "pass", "X-Epitropos-Escrow": ESCROW_ID } },
-    );
-    const { deps, urls } = setup(res, null);
-    await buy(deps, "weather.epitropos.eth", "http://localhost:3000/api/call/");
-    expect(urls[0]).toBe("http://localhost:3000/api/call/weather.epitropos.eth");
-  });
-
   test("an escrow with no endpoint record exits 1", async () => {
-    const { deps } = setup(new Response(), null);
+    const { deps, lines } = setup(new Response(), null);
     expect(await buy(deps, "weather.epitropos.eth")).toBe(1);
+    expect(lines[0]).toContain("pass --via <url>");
   });
 });

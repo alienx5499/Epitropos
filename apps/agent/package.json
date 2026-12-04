@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@epitropos/escrow": "workspace:*",
+    "@epitropos/sdk": "workspace:*",
     "@epitropos/shared-kernel": "workspace:*",
     "@hiero-ledger/sdk": "2.90.1",
     "@x402/hedera": "2.32.0"

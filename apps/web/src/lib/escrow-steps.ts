@@ -28,7 +28,22 @@ export type Outcome = { readonly label: string; readonly tone: "idle" | "wait" |
 const txLink = (what: string, id: string | undefined) =>
   id ? { href: hashscanTx(id), id, what, site: "HashScan" } : undefined;
 
-const utcTime = (iso: string) => `${iso.slice(11, 19)} UTC`;
+// The reader's own clock first, with the UTC offset so a screenshot still says when it was.
+export const localTime = (iso: string, timeZone?: string): string => {
+  const at = new Date(iso);
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+    timeZone,
+    timeZoneName: "longOffset",
+  }).formatToParts(at);
+  const pick = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  const raw = pick("timeZoneName").replace("GMT", "UTC");
+  const offset = /^UTC([+-]00:00)?$/.test(raw) || raw === "" ? "UTC" : raw;
+  return `${pick("hour")}:${pick("minute")}:${pick("second")} (${offset})`;
+};
 
 // Shown before any call, so the path a payment takes is visible from the start.
 export const IDLE_STEPS: readonly Step[] = [
@@ -113,7 +128,7 @@ const outcomeSteps = (e: EscrowView): Step[] => {
       key: "clock",
       title: "Refund clock set on Hedera",
       detail:
-        e.scheduleId && e.expiresAt ? `Refund scheduled for ${utcTime(e.expiresAt)}` : undefined,
+        e.scheduleId && e.expiresAt ? `Refund scheduled for ${localTime(e.expiresAt)}` : undefined,
       status: e.scheduleId ? "done" : "active",
       link: e.scheduleId
         ? {

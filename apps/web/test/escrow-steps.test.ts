@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { EscrowView } from "@epitropos/escrow";
-import { escrowSteps, outcome, refundDue } from "../src/lib/escrow-steps.ts";
+import { escrowSteps, localTime, outcome, refundDue } from "../src/lib/escrow-steps.ts";
 
 const base: EscrowView = {
   paymentId: "0.0.5@1796210730.1",
@@ -27,7 +27,9 @@ describe("escrow steps", () => {
     const steps = escrowSteps(base);
     expect(steps.map((s) => s.status)).toEqual(["done", "done", "active", "pending"]);
     expect(steps[0]?.detail).toBe("5 HBAR");
-    expect(steps[1]?.detail).toBe("Refund scheduled for 10:03:00 UTC");
+    expect(steps[1]?.detail).toMatch(
+      /^Refund scheduled for \d\d:\d\d:\d\d \(UTC([+-]\d\d:\d\d)?\)$/,
+    );
     expect(outcome(base)).toEqual({ label: "Checking", tone: "wait" });
   });
 
@@ -167,5 +169,13 @@ describe("judged escrows", () => {
       receipt: { status: "written", tx: "abc", contract: "0xdef" },
     });
     expect(escrowSteps(e).at(-1)?.verify?.href).toBe("/api/receipt/0.0.5%401796210730.1");
+  });
+});
+
+describe("localTime", () => {
+  test("shows the clock in the given zone with its UTC offset", () => {
+    expect(localTime("2026-12-04T07:58:11.000Z", "Asia/Kolkata")).toBe("13:28:11 (UTC+05:30)");
+    expect(localTime("2026-12-04T07:58:11.000Z", "UTC")).toBe("07:58:11 (UTC)");
+    expect(localTime("2026-12-04T07:58:11.000Z", "America/New_York")).toBe("02:58:11 (UTC-05:00)");
   });
 });

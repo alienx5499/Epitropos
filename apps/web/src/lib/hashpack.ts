@@ -51,14 +51,7 @@ const start = (projectId: string): Promise<DAppConnector> => {
   return connector;
 };
 
-export const connectHashpack = async (projectId: string): Promise<Outcome<{ wallet: Wallet }>> => {
-  const c = await start(projectId);
-  // A session restored from an earlier visit needs no new approval.
-  if (c.signers.length === 0) {
-    const extension = c.extensions.find((x) => x.available && /hashpack/i.test(x.name ?? ""));
-    if (extension) await c.connectExtension(extension.id);
-    else await c.openModal(undefined, true);
-  }
+const walletOf = (c: DAppConnector): Outcome<{ wallet: Wallet }> => {
   const picked = pickTestnetAccount(
     c.signers.map((s) => ({
       accountId: s.getAccountId().toString(),
@@ -77,4 +70,23 @@ export const connectHashpack = async (projectId: string): Promise<Outcome<{ wall
       disconnect: () => c.disconnectAll().catch(() => undefined),
     },
   };
+};
+
+export const connectHashpack = async (projectId: string): Promise<Outcome<{ wallet: Wallet }>> => {
+  const c = await start(projectId);
+  // A session restored from an earlier visit needs no new approval.
+  if (c.signers.length === 0) {
+    const extension = c.extensions.find((x) => x.available && /hashpack/i.test(x.name ?? ""));
+    if (extension) await c.connectExtension(extension.id);
+    else await c.openModal(undefined, true);
+  }
+  return walletOf(c);
+};
+
+// After a reload: picks up the session WalletConnect kept, and never opens a prompt.
+export const restoreHashpack = async (projectId: string): Promise<Wallet | null> => {
+  const c = await start(projectId);
+  if (c.signers.length === 0) return null;
+  const r = walletOf(c);
+  return r.ok ? r.wallet : null;
 };

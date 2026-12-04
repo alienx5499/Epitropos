@@ -1,11 +1,13 @@
 "use client";
 
 import { formatHbar, tinybar } from "@epitropos/shared-kernel";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { loadRun, saveRun } from "../lib/last-run.ts";
 import { PAY_ERROR_TEXT, payCall } from "../lib/visitor-pay.ts";
 import { Sprite } from "./art.tsx";
 import { CliCommand } from "./cli-command.tsx";
 import { EscrowSteps, EscrowTimeline } from "./escrow-timeline.tsx";
+import { Loader } from "./loader.tsx";
 import { useWallet } from "./wallet-provider.tsx";
 
 type Kind = "good" | "stale" | "sus";
@@ -43,6 +45,14 @@ export function DemoPanel({ sellers }: { sellers: readonly SellerOffer[] }) {
   const [run, setRun] = useState<Run | null>(null);
   const byKind = new Map(sellers.map((s) => [s.kind, s]));
 
+  // A call started before the visitor left the page comes back on its timeline.
+  useEffect(() => {
+    const saved = loadRun();
+    if (saved && saved.kind in CHOICES) {
+      setRun({ kind: saved.kind as Kind, escrowId: saved.escrowId, error: null });
+    }
+  }, []);
+
   const payWithDemo = async (kind: Kind): Promise<Run> => {
     try {
       const res = await fetch(`/api/demo/${kind}`, { method: "POST" });
@@ -70,7 +80,9 @@ export function DemoPanel({ sellers }: { sellers: readonly SellerOffer[] }) {
   const press = async (kind: Kind) => {
     setBusy(true);
     setRun({ kind, escrowId: null, error: null });
-    setRun(await (payer === "wallet" ? payWithWallet(kind) : payWithDemo(kind)));
+    const done = await (payer === "wallet" ? payWithWallet(kind) : payWithDemo(kind));
+    if (done.escrowId) saveRun(kind, done.escrowId);
+    setRun(done);
     setBusy(false);
   };
 
@@ -174,7 +186,7 @@ export function DemoPanel({ sellers }: { sellers: readonly SellerOffer[] }) {
           })}
         </div>
         <p className="demo-status" aria-live="polite">
-          {status}
+          {busy ? <Loader size="inline" label={status ?? "Paying"} /> : status}
         </p>
         <details className="wallet-cli">
           <summary>Prefer a terminal? Run the buyer agent with your own key</summary>

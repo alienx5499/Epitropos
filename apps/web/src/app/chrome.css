@@ -297,8 +297,9 @@
 /* Footer sky: three cloud layers at three depths and receipts on the wind. Everything moves by
    translate only, so the browser never re-lays out the page. */
 .footer-sky {
+  --sky-h: clamp(7.5rem, 12.5vw, 11.5rem);
   position: relative;
-  height: clamp(4rem, 6vw, 5.5rem);
+  height: var(--sky-h);
   overflow: hidden;
   pointer-events: none;
 }
@@ -316,6 +317,7 @@
   top: 6%;
   width: clamp(3.25rem, 5vw, 4.5rem);
   aspect-ratio: 284 / 282;
+  z-index: 0;
 }
 .sun picture,
 .gull-bob picture {
@@ -360,6 +362,7 @@
   position: absolute;
   left: 0;
   top: 14%;
+  z-index: 4;
   width: clamp(2.75rem, 4vw, 3.75rem);
   aspect-ratio: 359 / 221;
   translate: 100vw 0;
@@ -417,14 +420,24 @@
     opacity: 1;
   }
 }
-/* Each cloud is placed by the planner (size, height, opacity, speed); one drift, then it leaves. */
+/* Each cloud is placed by the planner (layer, size, height, opacity, speed); one drift, then it
+   leaves. The sky is shorter than a big heap is tall, so a cloud is never drawn taller than the
+   room under its top edge plus a little that sinks behind the tide line. Far clouds are drawn
+   first, near ones last, and the sun sits behind them all. */
 .cloud {
   position: absolute;
   left: 0;
   top: var(--cloud-top);
-  width: var(--cloud-w);
+  width: min(var(--cloud-w), calc(var(--sky-h) * var(--cloud-room) * var(--cloud-ratio)));
+  z-index: 1;
   opacity: var(--cloud-opacity);
   animation: footer-cloud-drift var(--cloud-duration) linear var(--cloud-delay) 1 both;
+}
+.cloud[data-layer="middle"] {
+  z-index: 2;
+}
+.cloud[data-layer="near"] {
+  z-index: 3;
 }
 .cloud picture {
   position: static;
@@ -446,6 +459,7 @@
 .page {
   left: 0;
   top: 30%;
+  z-index: 4;
   animation: footer-receipt-blow linear infinite;
 }
 .page-1 {

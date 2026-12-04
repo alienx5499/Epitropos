@@ -62,6 +62,22 @@ const SPRITES = {
   scroll: [1094, 780, [300, 600]],
   sand: [3821, 472, [1280, 2560]],
   "cloud-b": [3779, 438, [1280, 2560]],
+  "cloud-a1": [415, 262, [300, 600]],
+  "cloud-a2": [416, 118, [300, 600]],
+  "cloud-a3": [436, 220, [300, 600]],
+  "cloud-a4": [392, 226, [300, 600]],
+  "cloud-a5": [376, 153, [300, 600]],
+  "cloud-a6": [371, 126, [300, 600]],
+  "cloud-a7": [279, 81, [300, 600]],
+  "cloud-a8": [334, 45, [300, 600]],
+  "cloud-b1": [415, 288, [300, 600]],
+  "cloud-b2": [412, 104, [300, 600]],
+  "cloud-b3": [443, 222, [300, 600]],
+  "cloud-b4": [362, 234, [300, 600]],
+  "cloud-b5": [373, 149, [300, 600]],
+  "cloud-b6": [370, 113, [300, 600]],
+  "cloud-b7": [287, 77, [300, 600]],
+  "cloud-b8": [368, 46, [300, 600]],
   "sun-a": [284, 282, [150, 300]],
   "sun-b": [284, 282, [150, 300]],
   "gull-up": [359, 221, [180, 360]],
@@ -72,6 +88,9 @@ const SPRITES = {
 } as const;
 
 export type SpriteName = keyof typeof SPRITES;
+
+// Width over height of a cut-out, for CSS that must keep it inside a box.
+export const spriteRatio = (name: SpriteName) => SPRITES[name][0] / SPRITES[name][1];
 
 // `vw` is how wide the sprite is drawn, as a share of the viewport, so the browser picks a file.
 export function Sprite({

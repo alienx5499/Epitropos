@@ -25,31 +25,113 @@ export function SiteHeader({ current }: { current: "demo" | "ledger" }) {
   );
 }
 
+// The services Epitropos runs on; logos are the official files listed in assets/logos/SOURCES.md.
+const BUILT_WITH = [
+  {
+    name: "Hedera",
+    href: "https://hedera.com",
+    use: "Payments, scheduled refunds, verdict log",
+    logo: "hedera-logo-docs-black.svg",
+  },
+  {
+    name: "x402",
+    href: "https://x402.org",
+    use: "HTTP payments for agents",
+    logo: "x402-logo.svg",
+  },
+  {
+    name: "ENS",
+    href: "https://ens.domains",
+    use: "Seller promises in text records",
+    logo: "ens-logo-dark-blue.svg",
+  },
+  {
+    name: "Tachi",
+    href: "https://tachibtc.com",
+    use: "Verdict receipts on Bitcoin Signet",
+    logo: "tachi-favicon.svg",
+    word: true,
+  },
+  {
+    name: "Neon",
+    href: "https://neon.com",
+    use: "Escrow store",
+    logo: "neon-logo-light-color.svg",
+  },
+] as const;
+
+// The sky over the footer: two cloud strips in three layers drift by, receipts blow across, and a
+// small hourglass turns itself over. Pure CSS motion; it stops for readers who ask for reduced motion.
+function FooterSky() {
+  return (
+    <div className="footer-sky" aria-hidden="true">
+      <Sprite name="sand" vw={70} className="cloud cloud-1" />
+      <Sprite name="cloud-b" vw={55} className="cloud cloud-2" />
+      <Sprite name="sand" vw={40} className="cloud cloud-3" />
+      <Sprite name="page1" vw={8} className="page page-1" />
+      <Sprite name="page2" vw={7} className="page page-2" />
+      <Sprite name="page3" vw={6} className="page page-3" />
+      <div className="sky-glass">
+        <Sprite name="hg-posts" vw={8} className="sky-glass-posts" />
+        <Sprite name="hg-full" vw={8} className="sky-glass-bulb" />
+      </div>
+    </div>
+  );
+}
+
 export function SiteFooter() {
   return (
     <footer className="site-footer">
-      <Sprite name="sand" vw={100} className="footer-sand" />
-      <p className="footer-mark">Epitropos</p>
-      <div className="footer-row">
-        <p>
-          Escrow for agent payments over x402. Payments and refunds on Hedera testnet, seller
-          promises in ENS text records on Sepolia.
-        </p>
-        <ul>
-          <li>
-            <a href="/#demo">Run the demo</a>
-          </li>
-          <li>
-            <a href="/ledger">Ledger</a>
-          </li>
-          {REPO ? (
+      <FooterSky />
+      <div className="footer-inner">
+        <section className="built-with" aria-labelledby="built-title">
+          <h2 id="built-title">Built with</h2>
+          <ul>
+            {BUILT_WITH.map((t) => (
+              <li key={t.name}>
+                <a
+                  className="logo-chip"
+                  href={t.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={t.use}
+                >
+                  {/* biome-ignore lint/performance/noImgElement: small static vector logo */}
+                  <img src={`/logos/${t.logo}`} alt={"word" in t ? "" : t.name} height={20} />
+                  {"word" in t ? <span>{t.name}</span> : null}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <div className="footer-row">
+          <p>
+            <strong>Epitropos</strong> · escrow for agent payments over x402 on Hedera testnet, with
+            seller promises in ENS on Sepolia.
+          </p>
+          <ul>
             <li>
-              <a href={REPO} target="_blank" rel="noreferrer">
-                Source code
-              </a>
+              <a href="/#how">How it works</a>
             </li>
-          ) : null}
-        </ul>
+            <li>
+              <a href="/ledger">Ledger</a>
+            </li>
+            {REPO ? (
+              <>
+                <li>
+                  <a href={REPO} target="_blank" rel="noreferrer">
+                    Source
+                  </a>
+                </li>
+                <li>
+                  <a href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer">
+                    MIT licence
+                  </a>
+                </li>
+              </>
+            ) : null}
+          </ul>
+        </div>
       </div>
     </footer>
   );

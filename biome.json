@@ -15,7 +15,8 @@
       "!contracts/cache",
       "!docs/**/*.md",
       "!.claude",
-      "!.impeccable"
+      "!.impeccable",
+      "!apps/web/public/logos"
     ]
   },
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },

@@ -89,11 +89,15 @@ a {
 /* Text links (never buttons): no underline and no line at rest. A hand-drawn pen stroke draws in
    under the link on hover or keyboard focus, and wipes away when the pointer leaves. One rule for
    the whole site, nav included. */
-:is(a:not(.button, .brand, .skip-link, .step-link), .step-link-id, .wallet-disconnect) {
+:is(a:not(.button, .brand, .skip-link, .step-link, .logo-chip), .step-link-id, .wallet-disconnect) {
   position: relative;
   text-decoration: none;
 }
-:is(a:not(.button, .brand, .skip-link, .step-link), .step-link-id, .wallet-disconnect)::after {
+:is(
+  a:not(.button, .brand, .skip-link, .step-link, .logo-chip),
+  .step-link-id,
+  .wallet-disconnect
+)::after {
   content: "";
   position: absolute;
   inset: auto -4% -0.3em;
@@ -104,7 +108,7 @@ a {
   transition: clip-path 0.45s cubic-bezier(0.65, 0, 0.35, 1);
   pointer-events: none;
 }
-:is(a:not(.button, .brand, .skip-link, .step-link), .wallet-disconnect):is(
+:is(a:not(.button, .brand, .skip-link, .step-link, .logo-chip), .wallet-disconnect):is(
   :hover,
   :focus-visible
 )::after,
@@ -237,39 +241,211 @@ button {
 .site-footer {
   position: relative;
   margin-top: var(--gap-section);
-  padding: clamp(5rem, 11vw, 10rem) var(--gutter) 3rem;
+  padding: 0 var(--gutter) 1.75rem;
   background: var(--ink);
   color: var(--on-ink);
   overflow: hidden;
 }
-/* A drift of sand along the top of the footer, cut out of the art set. */
-.footer-sand {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: max(100%, 60rem);
-  translate: -12% -58%;
+/* A page that ends on a full-bleed coloured band runs straight into the footer, no paper gap. */
+main:has(> :is(.strip, .demo):last-child) + .site-footer {
+  margin-top: 0;
+}
+/* Footer sky: three cloud layers at three depths, receipts on the wind, a turning hourglass.
+   Everything moves by transform only, so the browser never re-lays out the page. */
+.footer-sky {
+  position: relative;
+  height: clamp(5.5rem, 8vw, 7.5rem);
+  margin: 0 calc(var(--gutter) * -1);
+  overflow: hidden;
   pointer-events: none;
 }
-.footer-sand img {
-  width: 100%;
+.footer-sky picture {
+  position: absolute;
 }
-.footer-mark {
-  position: relative;
+.footer-sky img {
+  width: 100%;
+  height: auto;
+}
+.cloud {
+  left: 0;
+  animation: cloud-drift linear infinite;
+}
+.cloud-1 {
+  top: 6%;
+  width: 34vw;
+  opacity: 0.95;
+  animation-duration: 140s;
+  animation-delay: -40s;
+}
+.cloud-2 {
+  top: 40%;
+  width: 26vw;
+  opacity: 0.7;
+  animation-duration: 95s;
+  animation-delay: -70s;
+}
+.cloud-3 {
+  top: 62%;
+  width: 20vw;
+  opacity: 0.45;
+  scale: -1 1;
+  animation-duration: 65s;
+  animation-delay: -15s;
+}
+@keyframes cloud-drift {
+  from {
+    translate: 100vw 0;
+  }
+  to {
+    translate: -100% 0;
+  }
+}
+.page {
+  left: 0;
+  top: 20%;
+  animation: receipt-blow linear infinite;
+}
+.page-1 {
+  width: 2.6vw;
+  animation-duration: 21s;
+  animation-delay: -4s;
+}
+.page-2 {
+  width: 2.2vw;
+  top: 45%;
+  animation-duration: 27s;
+  animation-delay: -15s;
+}
+.page-3 {
+  width: 1.9vw;
+  top: 10%;
+  animation-duration: 33s;
+  animation-delay: -26s;
+}
+@keyframes receipt-blow {
+  0% {
+    translate: 105vw 2rem;
+    rotate: 8deg;
+  }
+  25% {
+    translate: 75vw -1rem;
+    rotate: -10deg;
+  }
+  50% {
+    translate: 48vw 1.5rem;
+    rotate: 14deg;
+  }
+  75% {
+    translate: 22vw -0.5rem;
+    rotate: -6deg;
+  }
+  100% {
+    translate: -10vw 1rem;
+    rotate: 10deg;
+  }
+}
+/* A small hourglass rests, then turns itself over: the refund clock that needs nobody. */
+.sky-glass {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 0;
+  width: clamp(2.5rem, 3.6vw, 3.75rem);
+  aspect-ratio: 1202 / 1296;
+}
+.sky-glass picture {
+  inset: 0;
+}
+.sky-glass-bulb {
+  animation: glass-turn 14s var(--ease) infinite;
+}
+/* Two half turns per loop, so the loop ends where it began and never snaps back. */
+@keyframes glass-turn {
+  0%,
+  40% {
+    rotate: 0deg;
+  }
+  50%,
+  90% {
+    rotate: 180deg;
+  }
+  100% {
+    rotate: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloud,
+  .page,
+  .sky-glass-bulb {
+    animation: none;
+  }
+  .cloud-1 {
+    translate: 30vw 0;
+  }
+  .cloud-2 {
+    translate: 5vw 0;
+  }
+  .page {
+    display: none;
+  }
+}
+/* Built with: official logos as small paper pills in one row, like a credits line. */
+.built-with {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  padding-top: 0.5rem;
+}
+.built-with h2 {
+  font-family: var(--text);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.built-with ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+.logo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  text-decoration: none;
+  transition: translate 0.2s var(--ease);
+}
+.logo-chip img {
+  width: auto;
+  height: 1.125rem;
+}
+.logo-chip:hover {
+  translate: 0 -0.125rem;
+}
+.footer-inner {
   max-width: var(--wide);
   margin: 0 auto;
-  font-family: var(--display);
-  font-size: clamp(4rem, 17vw, 16.5rem);
-  line-height: 0.85;
-  letter-spacing: -0.045em;
 }
 .footer-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 1.5rem 3rem;
-  max-width: var(--wide);
-  margin: 2.5rem auto 0;
+  gap: 0.75rem 2.5rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid color-mix(in srgb, var(--soft) 30%, transparent);
+  font-size: var(--fs-small);
 }
 .footer-row p {
   max-width: 40em;

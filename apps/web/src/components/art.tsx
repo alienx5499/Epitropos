@@ -72,6 +72,10 @@ const SPRITES = {
   scroll: [1094, 780, [300, 600]],
   mark: [522, 520, [96, 192]],
   sand: [3821, 472, [1280, 2560]],
+  "cloud-b": [3779, 438, [1280, 2560]],
+  page1: [2033, 1153, [120, 240]],
+  page2: [2089, 979, [120, 240]],
+  page3: [1862, 1213, [120, 240]],
 } as const;
 
 export type SpriteName = keyof typeof SPRITES;

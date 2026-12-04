@@ -36,8 +36,12 @@ describe.skipIf(!live)("x402 on hedera:testnet (live)", () => {
           const r = await gw.paymentRequired(p, req.url);
           return Response.json(r.body, { status: 402, headers: r.headers });
         }
-        return Response.json(await gw.settle(p, req.url, header), {
-          headers: { "content-type": "application/json" },
+        // Money holds bigint minor units, which JSON cannot encode, so send only what the test reads.
+        const s = await gw.settle(p, req.url, header);
+        return Response.json({
+          paymentId: String(s.paymentId),
+          payer: String(s.payer),
+          txId: s.txId,
         });
       },
     });

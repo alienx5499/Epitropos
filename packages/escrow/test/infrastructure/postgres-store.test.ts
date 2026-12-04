@@ -159,7 +159,9 @@ if (live) {
   // One DROP for every throwaway table: a round trip per table to Neon outran the 5 s hook limit.
   afterAll(async () => {
     if (made.length === 0) return;
-    const tables = made.flatMap((p) => [`${p}escrows`, `${p}ledger`]).join(", ");
+    const tables = made
+      .flatMap((p) => ["escrows", "ledger", "seller_spend", "reputation"].map((t) => p + t))
+      .join(", ");
     await sql(`DROP TABLE IF EXISTS ${tables}`, []);
   }, 30_000);
 }

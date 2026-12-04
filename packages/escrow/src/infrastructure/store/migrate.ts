@@ -15,7 +15,7 @@ export const schemaStatements = (prefix = ""): string[] => {
     .filter((s) => s !== "");
 };
 
-// Idempotent: every statement is IF NOT EXISTS, so running it twice changes nothing.
+// Idempotent: every statement is IF NOT EXISTS or an upsert that never lowers a total.
 export const migrate = async (sql: Sql, prefix = ""): Promise<void> => {
   for (const statement of schemaStatements(prefix)) await sql(statement, []);
 };

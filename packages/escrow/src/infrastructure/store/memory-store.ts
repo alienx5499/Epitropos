@@ -66,12 +66,22 @@ export class MemoryEscrowStore implements EscrowStore {
     if (this.escrows.get(e.paymentId)?.version !== expectedVersion) {
       throw new StaleWrite(e.paymentId);
     }
-    const reserved = (this.reserved.get(e.seller) ?? 0n) + e.price.minor;
+    const reserved = (this.reserved.get(e.seller) ?? this.spentBefore(e.seller)) + e.price.minor;
     if (reserved > cap.minor) return false;
     this.reserved.set(e.seller, reserved);
     this.escrows.delete(e.paymentId);
     this.escrows.set(e.paymentId, e);
     return true;
+  }
+
+  // Same sum as the migration backfill, taken on a seller's first claim.
+  private spentBefore(seller: string): bigint {
+    let sum = 0n;
+    for (const e of this.escrows.values()) {
+      const counted = e.state === "cancelling" || e.state === "paid_out";
+      if (e.seller === seller && e.price.asset === "HBAR" && counted) sum += e.price.minor;
+    }
+    return sum;
   }
 
   async appendLedger(row: LedgerEntry): Promise<void> {

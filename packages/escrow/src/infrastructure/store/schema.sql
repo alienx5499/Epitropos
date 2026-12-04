@@ -24,6 +24,13 @@ CREATE TABLE IF NOT EXISTS __seller_spend (
   seller text PRIMARY KEY,
   reserved bigint NOT NULL
 );
+-- The cap table came after escrows already paid out or mid payout, so they are counted once here.
+-- GREATEST keeps a rerun from lowering a total that live reservations have since raised.
+INSERT INTO __seller_spend (seller, reserved)
+SELECT seller, SUM(price) FROM __escrows
+WHERE asset = 'HBAR' AND state IN ('cancelling', 'paid_out')
+GROUP BY seller
+ON CONFLICT (seller) DO UPDATE SET reserved = GREATEST(__seller_spend.reserved, excluded.reserved);
 CREATE INDEX IF NOT EXISTS __escrows_log_pending ON __escrows (updated_at) WHERE log_pending;
 CREATE INDEX IF NOT EXISTS __escrows_state_updated ON __escrows (state, updated_at);
 CREATE INDEX IF NOT EXISTS __escrows_uncosted ON __escrows (updated_at) WHERE NOT costed;

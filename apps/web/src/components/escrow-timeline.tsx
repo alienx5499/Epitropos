@@ -1,61 +1,85 @@
 "use client";
 
 import type { EscrowView } from "@epitropos/escrow";
-import { hashscanSchedule, hashscanTx } from "@epitropos/shared-kernel";
 import { useEffect, useState } from "react";
-import { countdown } from "../lib/countdown.ts";
+import { escrowSteps, IDLE_STEPS, outcome, type Step } from "../lib/escrow-steps.ts";
+import { RefundClock } from "./refund-clock.tsx";
 
-type Step = {
-  label: string;
-  done: boolean;
-  waiting?: boolean;
-  link?: { href: string; text: string };
+const STATUS_TEXT: Record<Step["status"], string> = {
+  done: "Done",
+  active: "In progress",
+  pending: "Not yet",
+  fail: "Failed",
+  refund: "Refunded",
 };
 
-const tx = (id: string | undefined) => (id ? { href: hashscanTx(id), text: id } : undefined);
-
-const steps = (e: EscrowView): Step[] => {
-  const pass = e.verdict?.kind === "pass";
-  const reasons = e.verdict?.kind === "fail" ? e.verdict.reasons.join(", ") : "";
-  const base: Step[] = [
-    { label: "Paid into escrow", done: true, link: tx(e.txs.payment) },
-    {
-      label: "Refund clock started on Hedera",
-      done: e.scheduleId !== null,
-      link: e.scheduleId ? { href: hashscanSchedule(e.scheduleId), text: e.scheduleId } : undefined,
-    },
-    {
-      label: e.verdict
-        ? `Verdict: ${pass ? "PASS" : `FAIL (${reasons})`}`
-        : "Checking the seller's answer",
-      done: e.verdict !== null,
-    },
-  ];
-  if (e.state === "refunded_direct") {
-    return [...base, { label: "Refunded directly", done: true, link: tx(e.txs.refund) }];
-  }
-  if (pass && e.state !== "refunded_late") {
-    return [
-      ...base,
-      { label: "Refund schedule deleted", done: Boolean(e.txs.cancel), link: tx(e.txs.cancel) },
-      { label: "Seller paid, fee kept", done: e.state === "paid_out", link: tx(e.txs.payout) },
-    ];
-  }
-  if (!e.verdict) return base;
-  const refunded = Boolean(e.txs.refund);
-  return [
-    ...base,
-    {
-      label: refunded ? "Refund fired by itself, nobody sent it" : "Waiting for the refund to fire",
-      done: refunded,
-      waiting: !refunded,
-      link: tx(e.txs.refund),
-    },
-  ];
-};
+// Presentational: the escrow's steps, its outcome and, while a refund is due, the clock.
+export function EscrowSteps({
+  escrow,
+  seller,
+  now,
+  idleLabel,
+}: {
+  escrow: EscrowView | null;
+  seller: string | null;
+  now: Date;
+  idleLabel?: string;
+}) {
+  const steps = escrow ? escrowSteps(escrow) : IDLE_STEPS;
+  const found = outcome(escrow);
+  const result = !escrow && idleLabel ? { ...found, label: idleLabel, tone: "wait" } : found;
+  const due = escrow?.verdict?.kind === "fail" && !escrow.txs.refund && escrow.expiresAt;
+  return (
+    <div className="escrow" data-tone={result.tone}>
+      <div className="escrow-head">
+        <div>
+          <p className="escrow-seller">{seller ?? "No call yet"}</p>
+          {escrow ? <p className="escrow-id">Escrow {escrow.paymentId}</p> : null}
+        </div>
+        <p className="escrow-outcome" aria-live="polite">
+          {result.label}
+        </p>
+      </div>
+      {due && escrow.expiresAt ? (
+        <RefundClock
+          startedAt={new Date(escrow.createdAt)}
+          expiresAt={new Date(escrow.expiresAt)}
+          now={now}
+        />
+      ) : null}
+      <ol className="steps">
+        {steps.map((s) => (
+          <li key={s.key} className="step" data-status={s.status}>
+            <span className="step-mark" aria-hidden="true" />
+            <div className="step-body">
+              <p className="step-title">
+                {s.title}
+                <span className="visually-hidden">, {STATUS_TEXT[s.status]}</span>
+              </p>
+              {s.detail ? <p className="step-detail">{s.detail}</p> : null}
+              {s.link ? (
+                <a
+                  className="step-link"
+                  href={s.link.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`${s.link.what} ${s.link.id} on HashScan, opens in a new tab`}
+                >
+                  <span className="step-link-label">HashScan</span>
+                  <span className="step-link-id">{s.link.id}</span>
+                  <span aria-hidden="true">&#8599;</span>
+                </a>
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
 
 // One poll per open escrow, every 2 s, stopping once the escrow is final.
-export function EscrowTimeline({ id }: { id: string }) {
+export function EscrowTimeline({ id, seller }: { id: string; seller: string }) {
   const [escrow, setEscrow] = useState<EscrowView | null>(null);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -78,37 +102,12 @@ export function EscrowTimeline({ id }: { id: string }) {
     };
   }, [id]);
 
-  const waiting = escrow?.verdict?.kind === "fail" && !escrow.txs.refund && escrow.expiresAt;
+  const ticking = escrow?.verdict?.kind === "fail" && !escrow.txs.refund && escrow.expiresAt;
   useEffect(() => {
-    if (!waiting) return;
+    if (!ticking) return;
     const t = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(t);
-  }, [waiting]);
+  }, [ticking]);
 
-  if (!escrow) return <p className="muted">Loading escrow {id}</p>;
-  return (
-    <>
-      {waiting && escrow.expiresAt ? (
-        <p>
-          <span className="countdown">{countdown(new Date(escrow.expiresAt), now)}</span>{" "}
-          <span className="muted">until Hedera runs the refund on its own</span>
-        </p>
-      ) : null}
-      <ol className="timeline" aria-live="polite">
-        {steps(escrow).map((s) => (
-          <li key={s.label}>
-            <span className={`dot ${s.done ? "done" : s.waiting ? "wait" : ""}`} aria-hidden />
-            <div>
-              <div>{s.label}</div>
-              {s.link ? (
-                <a className="mono" href={s.link.href} target="_blank" rel="noreferrer">
-                  {s.link.text}
-                </a>
-              ) : null}
-            </div>
-          </li>
-        ))}
-      </ol>
-    </>
-  );
+  return <EscrowSteps escrow={escrow} seller={seller} now={now} idleLabel="Loading" />;
 }

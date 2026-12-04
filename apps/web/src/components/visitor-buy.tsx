@@ -24,19 +24,23 @@ export function VisitorBuy({ seller }: { seller: string }) {
   };
 
   return (
-    <section>
-      <h2>Buy with your own account</h2>
-      <p className="muted">
-        {WALLET_READY
-          ? "Wallet signing is configured but not enabled in this build."
-          : "Pay from your own Hedera testnet account. Your key stays on your machine."}
-      </p>
-      <pre className="card mono" style={{ whiteSpace: "pre-wrap" }}>
-        {command}
-      </pre>
-      <button type="button" onClick={copy}>
-        {copied ? "Copied" : "Copy command"}
-      </button>
+    <section className="section visitor" aria-labelledby="visitor-title">
+      <div className="visitor-text">
+        <h2 id="visitor-title">Pay from your own account</h2>
+        <p>
+          {WALLET_READY
+            ? "Wallet signing is configured but not enabled in this build."
+            : "Run the buyer agent with your own Hedera testnet account. Your key stays on your machine. The payment shows on the ledger as outside income."}
+        </p>
+      </div>
+      <div className="visitor-code">
+        <pre>
+          <code>{command}</code>
+        </pre>
+        <button type="button" className="button button-quiet" onClick={copy}>
+          <span aria-live="polite">{copied ? "Copied" : "Copy command"}</span>
+        </button>
+      </div>
     </section>
   );
 }

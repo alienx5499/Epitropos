@@ -40,6 +40,22 @@ const noTopic: CheckLog = {
   },
 };
 
+// The two ENS names the demo buttons pay; set per deployment, read live from Sepolia when used.
+export const demoSellers = () => ({
+  good: process.env.DEMO_GOOD_SELLER || "weather.epitropos.eth",
+  stale: process.env.DEMO_STALE_SELLER || "stale.epitropos.eth",
+});
+
+let ens: EnsResolver | null = null;
+
+// Needs only the public Sepolia RPC, so pages can show live promises without any Hedera key.
+export const directory = (): EnsResolver => {
+  // Local sellers on http://localhost are for a laptop demo only, never on a deployment.
+  const allowLocal = process.env.ALLOW_LOCAL_SELLERS === "1" && !process.env.VERCEL;
+  ens ??= new EnsResolver(viemTextReader(need("SEPOLIA_RPC_URL")), SystemClock, { allowLocal });
+  return ens;
+};
+
 const build = () => {
   const escrow = need("ESCROW_ACCOUNT_ID");
   const key = need("ESCROW_PRIVATE_KEY");
@@ -64,9 +80,7 @@ const build = () => {
     payouts: new HederaTreasury(runner, escrow),
     balance: new HederaBalance(client, escrow),
     checkLog: topic ? new HederaHcs(runner, topic) : noTopic,
-    directory: new EnsResolver(viemTextReader(need("SEPOLIA_RPC_URL")), SystemClock, {
-      allowLocal,
-    }),
+    directory: directory(),
     gateway: x402OrgFacilitator(escrow),
     seller: new SellerClient({ allowLocal }),
   };
@@ -76,10 +90,7 @@ const build = () => {
       .map((s) => s.trim())
       .filter(Boolean),
   );
-  const sellers = {
-    good: process.env.DEMO_GOOD_SELLER || "weather.epitropos.eth",
-    stale: process.env.DEMO_STALE_SELLER || "stale.epitropos.eth",
-  };
+  const sellers = demoSellers();
   // Built on first press, so a deployment without a demo buyer still serves every other page.
   let demo: ReturnType<typeof demoRunner> | null = null;
   const runDemo = (kind: string) => {

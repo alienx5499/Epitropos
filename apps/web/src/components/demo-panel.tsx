@@ -1,25 +1,36 @@
 "use client";
 
 import { useState } from "react";
-import { EscrowTimeline } from "./escrow-timeline.tsx";
+import { EscrowSteps, EscrowTimeline } from "./escrow-timeline.tsx";
 
-type Run = { kind: "good" | "stale"; escrowId: string | null; error: string | null };
+type Kind = "good" | "stale";
+type Run = { kind: Kind; escrowId: string | null; error: string | null };
 
-export function DemoPanel() {
+const CHOICES: Record<Kind, { title: string; expect: string }> = {
+  good: { title: "Good call", expect: "Fresh answer. Passes the check and pays the seller." },
+  stale: {
+    title: "Stale call",
+    expect: "Old answer. Fails the check, then refunds itself at expiry.",
+  },
+};
+
+const ERRORS: Record<string, string> = {
+  demo_hourly_limit: "The demo buyer has spent its allowance for this hour. Try again later.",
+  unknown_demo: "That demo does not exist.",
+};
+
+export function DemoPanel({ sellers }: { sellers: Record<Kind, string> }) {
   const [busy, setBusy] = useState(false);
   const [run, setRun] = useState<Run | null>(null);
 
-  const press = async (kind: Run["kind"]) => {
+  const press = async (kind: Kind) => {
     setBusy(true);
     setRun({ kind, escrowId: null, error: null });
     try {
       const res = await fetch(`/api/demo/${kind}`, { method: "POST" });
       const body = (await res.json()) as { escrowId?: string | null; error?: string };
-      setRun({
-        kind,
-        escrowId: body.escrowId ?? null,
-        error: res.ok ? null : (body.error ?? "call failed"),
-      });
+      const error = res.ok ? null : (body.error ?? "call_failed");
+      setRun({ kind, escrowId: body.escrowId ?? null, error });
     } catch (e) {
       setRun({ kind, escrowId: null, error: String(e) });
     } finally {
@@ -27,28 +38,47 @@ export function DemoPanel() {
     }
   };
 
+  const seller = run ? sellers[run.kind] : null;
   return (
-    <section>
-      <div className="actions">
-        <button type="button" className="primary" disabled={busy} onClick={() => press("good")}>
-          Good call
-        </button>
-        <button type="button" disabled={busy} onClick={() => press("stale")}>
-          Stale call
-        </button>
-      </div>
-      {run ? (
-        <div className="card">
-          <div className="muted">
-            {run.kind === "good"
-              ? "weather.epitropos.eth, fresh answer"
-              : "stale.epitropos.eth, old answer"}
-          </div>
-          {busy ? <p>Paying, starting the refund clock and calling the seller.</p> : null}
-          {run.error ? <p className="error">{run.error}</p> : null}
-          {run.escrowId ? <EscrowTimeline id={run.escrowId} /> : null}
+    <div className="demo-grid">
+      <div className="demo-controls">
+        <div className="choices">
+          {(Object.keys(CHOICES) as Kind[]).map((kind) => {
+            const c = CHOICES[kind];
+            return (
+              <button
+                key={kind}
+                type="button"
+                className={`choice choice-${kind}`}
+                disabled={busy}
+                aria-pressed={run?.kind === kind}
+                onClick={() => press(kind)}
+              >
+                <span className="choice-title">{c.title}</span>
+                <span className="choice-seller">{sellers[kind]}</span>
+                <span className="choice-expect">{c.expect}</span>
+              </button>
+            );
+          })}
         </div>
-      ) : null}
-    </section>
+        <p className="demo-status" aria-live="polite">
+          {busy
+            ? "Paying into escrow, setting the refund clock and calling the seller."
+            : run?.error
+              ? (ERRORS[run.error] ?? `The call did not go through: ${run.error}`)
+              : null}
+        </p>
+      </div>
+      {run?.escrowId ? (
+        <EscrowTimeline key={run.escrowId} id={run.escrowId} seller={seller ?? ""} />
+      ) : (
+        <EscrowSteps
+          escrow={null}
+          seller={seller}
+          now={new Date()}
+          idleLabel={busy ? "Paying" : run?.error ? "Not paid" : undefined}
+        />
+      )}
+    </div>
   );
 }

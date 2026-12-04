@@ -3,35 +3,46 @@ import type { LedgerViewModel } from "../server/ledger-view.ts";
 export function LedgerTable({ vm }: { vm: LedgerViewModel }) {
   return (
     <>
-      <table className="ledger">
-        <thead>
-          <tr>
-            <th>When (UTC)</th>
-            <th>Kind</th>
-            <th>Payer</th>
-            <th className="num">HBAR</th>
-            <th>Transaction</th>
-          </tr>
-        </thead>
-        <tbody>
-          {vm.rows.map((r) => (
-            <tr key={r.key}>
-              <td className="mono">{r.at}</td>
-              <td>{r.kind}</td>
-              <td className="mono">{r.payer}</td>
-              <td className="mono num">{r.hbar}</td>
-              <td>
-                <a className="mono" href={r.txHref} target="_blank" rel="noreferrer">
-                  {r.txId}
-                </a>
-              </td>
+      <div className="table-scroll">
+        <table className="ledger">
+          <thead>
+            <tr>
+              <th scope="col">When (UTC)</th>
+              <th scope="col">Kind</th>
+              <th scope="col">Payer</th>
+              <th scope="col" className="num">
+                HBAR
+              </th>
+              <th scope="col">Transaction</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {vm.rows.map((r) => (
+              <tr key={r.key}>
+                <td className="figure">{r.at}</td>
+                <td>
+                  <span className="kind" data-kind={r.kind}>
+                    {r.kind}
+                  </span>
+                </td>
+                <td className="figure">{r.payer}</td>
+                <td className="figure num">{r.hbar}</td>
+                <td>
+                  <a className="figure" href={r.txHref} target="_blank" rel="noreferrer">
+                    {r.txId}
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {vm.rows.length === 0 ? <p className="ledger-empty">No entries yet.</p> : null}
       {vm.nextHref ? (
-        <p>
-          <a href={vm.nextHref}>Next page</a>
+        <p className="ledger-next">
+          <a className="button button-quiet" href={vm.nextHref}>
+            Older entries
+          </a>
         </p>
       ) : null}
     </>

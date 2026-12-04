@@ -354,6 +354,171 @@
   font-weight: 500;
 }
 
+/* Map: the architecture picture with a spot on each part, and the parts as a list beside it. */
+.map-grid {
+  display: grid;
+  gap: 2rem 3rem;
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .map-grid {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  }
+}
+.map-art {
+  position: relative;
+}
+.map-art img {
+  width: 100%;
+}
+.map-spot {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  translate: -50% -50%;
+}
+.map-spot::before {
+  content: "";
+  position: absolute;
+  inset: 0.8125rem;
+  border-radius: 50%;
+  border: 0.1875rem solid var(--paper);
+  background: var(--mid);
+  transition:
+    scale 260ms var(--ease),
+    background-color 260ms var(--ease);
+}
+.map-spot:hover::before {
+  scale: 1.35;
+}
+.map-spot[aria-pressed="true"]::before {
+  background: var(--ink);
+  scale: 1.7;
+}
+.map-parts {
+  display: grid;
+  padding: 0;
+  list-style: none;
+}
+.map-parts button {
+  display: block;
+  width: 100%;
+  padding: 0.4375rem 0;
+  border: 0;
+  background: none;
+  color: var(--mid);
+  font-family: var(--display);
+  font-size: var(--fs-h3);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-align: left;
+  transition:
+    color 200ms var(--ease),
+    translate 200ms var(--ease);
+}
+.map-parts button:hover {
+  color: var(--ink);
+  translate: 0.375rem 0;
+}
+.map-parts li[data-open] button {
+  color: var(--ink);
+}
+.map-parts p {
+  max-width: 30em;
+  padding: 0.25rem 0 1rem;
+}
+@media (max-width: 899px) {
+  .map-spot {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .map-spot::before {
+    inset: 0.6875rem;
+  }
+}
+
+/* The ledger right now: a field of the mid tone with the four totals set large. */
+.strip {
+  margin-top: var(--gap-section);
+  background: var(--mid);
+  color: var(--on-ink);
+}
+.strip-inner {
+  max-width: calc(var(--wide) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: clamp(5rem, 9vw, 9rem) var(--gutter);
+}
+.strip :focus-visible {
+  outline-color: var(--on-ink);
+}
+.strip a:hover {
+  color: var(--strip);
+}
+.strip-body {
+  display: grid;
+  gap: 2.5rem;
+  min-height: 9rem;
+  margin-bottom: 2.5rem;
+}
+.strip-totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem 1.5rem;
+}
+/* The figure leads and its name sits under it. */
+.strip-totals div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+.strip-totals dt {
+  margin-top: 0.625rem;
+  font-weight: 600;
+}
+.strip-totals dd {
+  font-family: var(--display);
+  font-size: var(--fs-h2);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.strip-totals .unit {
+  font-size: var(--fs-lead);
+  letter-spacing: 0;
+}
+@media (min-width: 900px) {
+  .strip-totals {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.strip-note {
+  max-width: 30em;
+  font-family: var(--display);
+  font-size: var(--fs-h3);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.strip-latest {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+.strip-latest li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 2rem;
+}
+.strip-kind::first-letter {
+  text-transform: uppercase;
+}
+
 /* Visitor */
 .visitor {
   display: grid;
@@ -389,6 +554,24 @@
   }
   .choice:hover:not(:disabled) {
     transform: translateY(-0.1875rem);
+  }
+  .map-spot[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    inset: 0.8125rem;
+    border-radius: 50%;
+    background: var(--ink);
+    animation: ring 1.8s var(--ease) infinite;
+  }
+}
+@keyframes ring {
+  from {
+    opacity: 0.45;
+    scale: 1.7;
+  }
+  to {
+    opacity: 0;
+    scale: 3.4;
   }
 }
 

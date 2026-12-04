@@ -2,9 +2,11 @@ import { type Money, safeErrorText } from "@epitropos/shared-kernel";
 import { Art, Sprite } from "../components/art.tsx";
 import { DemoPanel } from "../components/demo-panel.tsx";
 import { HeroStage } from "../components/hero-stage.tsx";
+import { LedgerStrip } from "../components/ledger-strip.tsx";
 import { Motion } from "../components/motion.tsx";
 import { PaymentStory } from "../components/payment-story.tsx";
 import { SiteFooter, SiteHeader } from "../components/site-chrome.tsx";
+import { SystemMap } from "../components/system-map.tsx";
 import { VisitorBuy } from "../components/visitor-buy.tsx";
 import { demoSellers, directory } from "../server/directory.ts";
 import { promiseTerms } from "../server/promise-terms.ts";
@@ -179,6 +181,37 @@ export default async function Home() {
                 )}
               </figure>
             </div>
+          </div>
+        </section>
+
+        <section className="section map" aria-labelledby="map-title">
+          <div className="section-head">
+            <h2 id="map-title" data-reveal>
+              Every part, on one map
+            </h2>
+            <p data-reveal>
+              Nine parts and the two roads between them: the main causeway a payment takes, and the
+              narrow one the refund comes home on. Pick a part to read what it does.
+            </p>
+          </div>
+          <SystemMap />
+        </section>
+
+        <section className="strip" aria-labelledby="strip-title">
+          <div className="strip-inner">
+            <div className="section-head">
+              <h2 id="strip-title" data-reveal>
+                The ledger, right now
+              </h2>
+              <p data-reveal>
+                Every fee Epitropos earned and every Hedera fee it paid. Outside income counts only
+                fees from accounts that are not the builder's own.
+              </p>
+            </div>
+            <LedgerStrip />
+            <a className="button button-light" href="/ledger">
+              Open the ledger
+            </a>
           </div>
         </section>
 

@@ -2,6 +2,8 @@ import Image from "next/image";
 import { Sprite } from "./art.tsx";
 import { ConnectHashpack } from "./connect-hashpack.tsx";
 import { Crabs } from "./crabs.tsx";
+import { Gull } from "./gull.tsx";
+import { ShoreFriends } from "./shore-friends.tsx";
 
 const REPO = process.env.NEXT_PUBLIC_REPO_URL;
 
@@ -66,18 +68,24 @@ const BUILT_WITH = [
   },
 ] as const;
 
-// The sky over the footer: two cloud strips in three layers drift by and receipts blow across.
-// Under it the tide line, then the sand with five hermit crabs and the credits. Pure CSS motion
-// apart from the crabs; all of it stops for readers who ask for reduced motion.
+// The sky over the footer: a sun behind two cloud strips in three layers that drift by, receipts
+// blowing across and now and then a gull. Under it the tide line, then the sand with five hermit
+// crabs, two starfish, a snail and the credits. Motion is CSS apart from the timers that pick when
+// the gull flies and who changes pose; all of it stops for readers who ask for reduced motion.
 function FooterSky() {
   return (
     <div className="footer-sky" aria-hidden="true">
+      <span className="sun">
+        <Sprite name="sun-a" vw={13} className="sun-a" />
+        <Sprite name="sun-b" vw={13} className="sun-b" />
+      </span>
       <Sprite name="sand" vw={70} className="cloud cloud-1" />
       <Sprite name="cloud-b" vw={55} className="cloud cloud-2" />
       <Sprite name="sand" vw={40} className="cloud cloud-3" />
       <Sprite name="page1" vw={8} className="page page-1" />
       <Sprite name="page2" vw={7} className="page page-2" />
       <Sprite name="page3" vw={6} className="page page-3" />
+      <Gull />
     </div>
   );
 }
@@ -88,11 +96,14 @@ export function SiteFooter() {
       <FooterSky />
       <div className="tide" aria-hidden="true" />
       <div className="footer-sand">
-        <Crabs
-          ids={[1, 2, 3, 4, 5]}
-          sizes="(min-width: 640px) 5rem, 3.5rem"
-          className="shore-crabs"
-        />
+        <div className="shore">
+          <Crabs
+            ids={[1, 2, 3, 4, 5]}
+            sizes="(min-width: 640px) 5rem, 3.5rem"
+            className="shore-crabs"
+          />
+          <ShoreFriends className="shore-friends" />
+        </div>
         <div className="wrap footer-inner">
           <div className="footer-about">
             <p>

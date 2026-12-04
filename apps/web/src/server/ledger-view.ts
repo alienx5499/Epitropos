@@ -38,7 +38,7 @@ export type LedgerViewModel = {
     hbar: string;
     txId: string;
     txHref: string;
-    // The Bitcoin receipt check, for rows that settle an escrow; null when receipts are off.
+    // The Bitcoin receipt check, for rows that settle an escrow with a receipt; null otherwise.
     verifyHref: string | null;
   }[];
   readonly nextHref: string | null;
@@ -79,7 +79,7 @@ export const ledgerViewModel = (
       txId: r.txId,
       txHref: hashscanTx(r.txId),
       verifyHref:
-        receipts && SETTLES.includes(r.kind)
+        receipts && r.receipted && SETTLES.includes(r.kind)
           ? `/api/receipt/${encodeURIComponent(r.paymentId)}`
           : null,
     })),

@@ -19,7 +19,7 @@ const protectedFetch = createProtectedFetch({
   ensRpcUrl: sepoliaRpcUrl,
 });
 const r = await protectedFetch("weather.epitropos.eth");
-console.log(r.verdict, r.paymentTx, r.answer); // "pass" | "fail" | "cancelled_by_agent" | "unknown"
+console.log(r.verdict, r.paymentTx, r.answer); // "pass" | "fail" | "cancelled_by_agent" | "held" | "refunded" | "unknown"
 ```
 
 You bring the signer, so you bring your own Hedera key. The package never reads env.
@@ -32,8 +32,9 @@ Set `maxTinybars` to cap what one call may spend; the default is 20 HBAR.
 ## What you get back
 
 `verdict`, `escrowId`, `paymentTx` (a HashScan link), `answer` (the seller's body as text) and
-`refundNote` (set when the verdict is `fail` or `cancelled_by_agent`). `unknown` means the
-escrow has no verdict yet. A broken seller promise or a rejected payment throws `CallFailedError`
+`refundNote` (set for every verdict but `pass` and `unknown`). `held` means a person must approve
+the payout, or the scheduled refund returns the payment; `refunded` means the payment already went
+back. `unknown` means the escrow has no verdict yet. A broken seller promise or a rejected payment throws `CallFailedError`
 with the HTTP status and body. A missing ENS record throws `EndpointNotFoundError`.
 
 ## When the check fails

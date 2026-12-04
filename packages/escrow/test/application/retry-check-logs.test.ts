@@ -4,6 +4,7 @@ import { FakeCheckLog, FakePayouts, FakeRefundClock, FixedClock, must } from "@e
 import { retryCheckLogs } from "../../src/application/retry-check-logs.ts";
 import { runCheck } from "../../src/application/run-check.ts";
 import type { SellerResponse } from "../../src/domain/check.ts";
+import { RELEASE_POLICY } from "../../src/domain/policy.ts";
 import { MemoryEscrowStore } from "../../src/infrastructure/store/memory-store.ts";
 import { pid, stored, t0 } from "../support/escrows.ts";
 import { promise } from "../support/promise.ts";
@@ -23,6 +24,7 @@ const setup = () => ({
   checkLog: new FakeCheckLog(),
   clock: new FixedClock(now),
   retryBaseMs: 0,
+  policy: RELEASE_POLICY,
 });
 
 // Runs a check whose log write fails (a Permanent error is not retried), leaving the escrow marked log pending.

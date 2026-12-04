@@ -1,10 +1,10 @@
-import type { LedgerEntry, LedgerTotals } from "../domain/ledger.ts";
+import type { LedgerRow, LedgerTotals } from "../domain/ledger.ts";
 import type { EscrowStore } from "./ports.ts";
 
 export const LEDGER_PAGE = 50;
 
 export type LedgerPage = {
-  readonly rows: readonly LedgerEntry[];
+  readonly rows: readonly LedgerRow[];
   readonly next: string | null;
   readonly totals: LedgerTotals;
 };

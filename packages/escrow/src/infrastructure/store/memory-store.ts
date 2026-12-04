@@ -3,7 +3,12 @@ import { StaleWrite } from "../../application/errors.ts";
 import type { EscrowStore } from "../../application/ports.ts";
 import { type StoredReputation, VERDICT_STATES } from "../../application/reputation-writer.ts";
 import { type Escrow, type EscrowState, FINAL_STATES } from "../../domain/escrow.ts";
-import { type LedgerEntry, type LedgerTotals, totals } from "../../domain/ledger.ts";
+import {
+  type LedgerEntry,
+  type LedgerRow,
+  type LedgerTotals,
+  totals,
+} from "../../domain/ledger.ts";
 import { owesReceipt } from "../../domain/receipt.ts";
 import type { SellerReputation } from "../../domain/reputation.ts";
 
@@ -97,12 +102,15 @@ export class MemoryEscrowStore implements EscrowStore {
   async ledgerPage(
     cursor: string | null,
     limit: number,
-  ): Promise<{ rows: LedgerEntry[]; next: string | null }> {
+  ): Promise<{ rows: LedgerRow[]; next: string | null }> {
     const sorted = [...this.ledger.values()].sort((a, b) =>
       orderKey(a) < orderKey(b) ? -1 : orderKey(a) > orderKey(b) ? 1 : 0,
     );
     const rest = cursor === null ? sorted : sorted.filter((r) => orderKey(r) > cursor);
-    const rows = rest.slice(0, limit);
+    const rows = rest.slice(0, limit).map((r) => ({
+      ...r,
+      receipted: Boolean(this.escrows.get(r.paymentId)?.txs.receipt),
+    }));
     const last = rows.at(-1);
     return { rows, next: rest.length > limit && last ? orderKey(last) : null };
   }

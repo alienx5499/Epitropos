@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { Sprite } from "../../components/art.tsx";
 import { LedgerTable } from "../../components/ledger-table.tsx";
 import { SiteFooter, SiteHeader } from "../../components/site-chrome.tsx";
-import { app, reconcileNow, reputationSettled } from "../../server/composition-root.ts";
+import { app, reconcileThenSettle } from "../../server/composition-root.ts";
 import { ledgerViewModel } from "../../server/ledger-view.ts";
 
 export const runtime = "nodejs";
@@ -17,8 +17,8 @@ export default async function LedgerPage({
   searchParams: Promise<{ cursor?: string }>;
 }) {
   const { cursor } = await searchParams;
-  await reconcileNow();
-  after(reputationSettled);
+  // After the response, like the ledger API: a reconcile run never holds up the render.
+  after(reconcileThenSettle);
   const { deps, builders, mirror, escrow, topic } = app();
   const [page, rate] = await Promise.all([
     listLedger({ store: deps.store, builders }, cursor ?? null),

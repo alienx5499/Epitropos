@@ -112,6 +112,22 @@ describe("postgres queries", () => {
     expect(page).toEqual({ rows: [], next: null });
   });
 
+  test("a page row says whether its escrow has a receipt, from the same query", async () => {
+    const seen: string[] = [];
+    const base = { at: "2026-12-06T09:00:00Z", kind: "payout", payer: "0.0.9001", amount: "5" };
+    const sql: Sql = async (text) => {
+      seen.push(text);
+      return [
+        { ...base, payment_id: pid(1), tx_id: "0.0.1@1.1", receipted: true },
+        { ...base, payment_id: pid(2), tx_id: "0.0.1@1.2", receipted: null },
+      ];
+    };
+    const page = await new PostgresEscrowStore(sql).ledgerPage(null, 50);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toContain("LEFT JOIN escrows");
+    expect(page.rows.map((r) => r.receipted)).toEqual([true, false]);
+  });
+
   test("unreceipted escrows are one bounded query over the final states", async () => {
     const seen: { text: string; params: unknown[] }[] = [];
     const sql: Sql = async (text, params) => {

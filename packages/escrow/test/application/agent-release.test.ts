@@ -3,6 +3,7 @@ import { tinybar } from "@epitropos/shared-kernel";
 import { must } from "@epitropos/testing";
 import { agentCancelMemo } from "../../src/application/agent-cancel.ts";
 import { askJudge } from "../../src/application/agent-judge.ts";
+import { releasePass } from "../../src/application/release-pass.ts";
 import { runCheck } from "../../src/application/run-check.ts";
 import { RELEASE_POLICY } from "../../src/domain/policy.ts";
 import { answer, now, run, setup, withAgent } from "../support/agent.ts";
@@ -193,7 +194,7 @@ describe("a payment above the approval threshold", () => {
     const d = setup("trust");
     const full = withAgent(d);
     // Room for one 5 HBAR payment but not two.
-    full.agent.policy = { ...RELEASE_POLICY, sellerCap: tinybar(600_000_000n) };
+    full.policy = { ...RELEASE_POLICY, sellerCap: tinybar(600_000_000n) };
     await stored(d.store, 1, "clock_running");
     await stored(d.store, 2, "clock_running");
     const [a, b] = await Promise.all([
@@ -207,7 +208,7 @@ describe("a payment above the approval threshold", () => {
   test("a held escrow keeps its refund schedule untouched", async () => {
     const d = setup("trust");
     const full = withAgent(d);
-    full.agent.policy = { ...RELEASE_POLICY, sellerCap: tinybar(100n) };
+    full.policy = { ...RELEASE_POLICY, sellerCap: tinybar(100n) };
     await stored(d.store, 1, "clock_running");
     const e = await runCheck(full, pid(1), promise(), answer);
     expect(e.state).toBe("awaiting_approval");
@@ -220,5 +221,16 @@ describe("a payment above the approval threshold", () => {
       price: tinybar(RELEASE_POLICY.approvalThreshold.minor + 1n),
     });
     expect((await run(d)).state).toBe("cancelled_by_agent");
+  });
+});
+
+describe("an escrow that moved while the judge was thinking", () => {
+  test("is returned as it is, never moved again", async () => {
+    const d = setup("trust");
+    const late = await stored(d.store, 1, "refunded_late", {
+      price: tinybar(RELEASE_POLICY.approvalThreshold.minor + 1n),
+    });
+    expect(await releasePass(withAgent(d), late, promise())).toEqual(late);
+    expect(d.order).toHaveLength(0);
   });
 });

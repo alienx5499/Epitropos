@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { type LedgerEntry, listLedger, MemoryEscrowStore } from "@epitropos/escrow";
+import { type LedgerEntry, listLedger, MemoryEscrowStore, newEscrow } from "@epitropos/escrow";
 import { parseAccountId, parsePaymentId, tinybar } from "@epitropos/shared-kernel";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LedgerTable } from "../src/components/ledger-table.tsx";
@@ -47,14 +47,21 @@ describe("ledger page", () => {
 
   test("net is income minus Hedera fees minus inference, and receipts add a verify link", async () => {
     const store = new MemoryEscrowStore();
-    await store.appendLedger(row(1, "0.0.100"));
+    const r1 = row(1, "0.0.100");
+    await store.insertIfAbsent({
+      ...newEscrow({ paymentId: r1.paymentId, payer: r1.payer, amount: r1.amount }, "s", t0),
+      txs: { receipt: "0xabc" },
+    });
+    await store.appendLedger(r1);
+    await store.appendLedger(row(4, "0.0.100"));
     await store.appendLedger(row(2, "0.0.100", "cost"));
     await store.appendLedger({ ...row(3, "0.0.100", "cost"), kind: "inference_cost" });
     const page = await listLedger({ store, builders: new Set() }, null);
     const vm = ledgerViewModel(page, rate, true);
     expect(vm.totals.inferenceCosts.hbar).toBe("0.01");
-    expect(vm.totals.net.hbar).toBe("0.28");
+    expect(vm.totals.net.hbar).toBe("0.58");
     const html = renderToStaticMarkup(<LedgerTable vm={vm} />);
+    // Row 4 settles an escrow with no receipt yet, so it gets no link.
     expect(html.match(/Verify on Bitcoin/g)?.length).toBe(1);
     expect(html).toContain('href="/api/receipt/0.0.123%401796210730.1"');
     expect(renderToStaticMarkup(<LedgerTable vm={ledgerViewModel(page, rate)} />)).not.toContain(
@@ -68,4 +75,16 @@ describe("ledger page", () => {
     const vm = ledgerViewModel(await listLedger({ store, builders: new Set() }, null), rate);
     expect(vm.totals.net.hbar).toBe("-0.01");
   });
+});
+
+// Reconcile sends Hedera transactions and writes receipts; a page that awaited it would wait for all of it.
+test("no page or route awaits a reconcile run during the render", async () => {
+  const glob = new Bun.Glob("**/*.{ts,tsx}");
+  const root = new URL("../src/app/", import.meta.url).pathname;
+  const awaited: string[] = [];
+  for await (const f of glob.scan(root)) {
+    if (/await\s+reconcile(Now|ThenSettle)\(/.test(await Bun.file(root + f).text()))
+      awaited.push(f);
+  }
+  expect(awaited).toEqual([]);
 });

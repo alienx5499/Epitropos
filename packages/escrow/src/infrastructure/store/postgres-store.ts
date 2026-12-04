@@ -11,7 +11,7 @@ import type { EscrowStore } from "../../application/ports.ts";
 import { type StoredReputation, VERDICT_STATES } from "../../application/reputation-writer.ts";
 import type { AgentDecision } from "../../domain/decision.ts";
 import { type Escrow, type EscrowState, FINAL_STATES } from "../../domain/escrow.ts";
-import type { LedgerEntry, LedgerTotals } from "../../domain/ledger.ts";
+import type { LedgerEntry, LedgerRow, LedgerTotals } from "../../domain/ledger.ts";
 import type { SellerReputation } from "../../domain/reputation.ts";
 import { readReputations, writeReputation } from "./postgres-reputation.ts";
 
@@ -232,16 +232,19 @@ export class PostgresEscrowStore implements EscrowStore {
   async ledgerPage(
     cursor: string | null,
     limit: number,
-  ): Promise<{ rows: LedgerEntry[]; next: string | null }> {
+  ): Promise<{ rows: LedgerRow[]; next: string | null }> {
     const [at, id, kind] = cursor ? cursor.split("|") : [null, null, null];
-    const where = cursor ? "WHERE (at, payment_id, kind) > ($1::timestamptz, $2, $3)" : "";
+    const where = cursor ? "WHERE (l.at, l.payment_id, l.kind) > ($1::timestamptz, $2, $3)" : "";
     const params = cursor ? [at, id, kind, limit + 1] : [limit + 1];
+    // One join on the primary key, so the receipt flag costs no query per row.
     const rows = await this.sql(
-      `SELECT at, payment_id, kind, payer, amount, tx_id FROM ${this.ledger} ${where}
-       ORDER BY at, payment_id, kind LIMIT $${params.length}`,
+      `SELECT l.*, e.txs ? 'receipt' AS receipted FROM ${this.ledger} l LEFT JOIN ${this.escrows} e
+       USING (payment_id) ${where} ORDER BY l.at, l.payment_id, l.kind LIMIT $${params.length}`,
       params,
     );
-    const page = rows.slice(0, limit).map(ledgerFromRow);
+    const page = rows
+      .slice(0, limit)
+      .map((r) => ({ ...ledgerFromRow(r), receipted: r.receipted === true }));
     const last = page.at(-1);
     return { rows: page, next: rows.length > limit && last ? cursorOf(last) : null };
   }

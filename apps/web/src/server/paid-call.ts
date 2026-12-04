@@ -1,4 +1,5 @@
 import {
+  type Escrow,
   type OpenEscrowDeps,
   openEscrow,
   type PaymentGateway,
@@ -18,6 +19,16 @@ export type PaidCallDeps = OpenEscrowDeps &
 
 // Slower than promised already fails the check, so waiting longer only delays the verdict.
 const SELLER_GRACE_MS = 500;
+
+// What the buyer is told: the outcome of their money, which after a passing check can still be a
+// cancel by the judge, a hold or a refund.
+export const verdictHeader = (e: Escrow): string => {
+  if (e.state === "agent_cancelling" || e.state === "cancelled_by_agent")
+    return "cancelled_by_agent";
+  if (e.state === "awaiting_approval") return "held";
+  if (e.state === "refunded_late" || e.state === "refunded_direct") return "refunded";
+  return e.verdict?.kind ?? e.state;
+};
 
 const ms = (t: number) => (performance.now() - t).toFixed(1);
 
@@ -62,7 +73,7 @@ export const paidCall = async (
   const escrow = await runCheck(deps, settled.paymentId, p, answer);
 
   const headers = new Headers({
-    "X-Epitropos-Verdict": escrow.verdict?.kind ?? escrow.state,
+    "X-Epitropos-Verdict": verdictHeader(escrow),
     "X-Epitropos-Escrow": escrow.paymentId,
     "Server-Timing": `ens;dur=${ens}, settle;dur=${settle}, parallel;dur=${parallel}, total;dur=${ms(t0)}`,
   });

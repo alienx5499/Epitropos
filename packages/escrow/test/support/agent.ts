@@ -35,6 +35,7 @@ export const setup = (verdict: "trust" | "cancel" = "trust", costMicroUsd = 0) =
     statusReader: new FakeStatusReader(),
     clock: new FixedClock(now),
     retryBaseMs: 0,
+    policy: RELEASE_POLICY,
     judge: new FakeJudge(verdict, costMicroUsd),
     rate: new FakeReferenceRate(),
   };
@@ -42,7 +43,7 @@ export const setup = (verdict: "trust" | "cancel" = "trust", costMicroUsd = 0) =
 export type Setup = ReturnType<typeof setup>;
 export const withAgent = (d: Setup) => ({
   ...d,
-  agent: { judge: d.judge, rate: d.rate, policy: RELEASE_POLICY },
+  agent: { judge: d.judge, rate: d.rate },
 });
 
 export const run = (d: Setup, n = 1) => runCheck(withAgent(d), pid(n), promise(), answer);

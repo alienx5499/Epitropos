@@ -80,7 +80,23 @@ describe("createProtectedFetch", () => {
     expect(r.refundNote).not.toBeNull();
   });
 
-  test.each([["held"], [null]])(
+  test.each([["held"], ["refunded"]] as const)(
+    "%s is a known verdict with a refund note",
+    async (h) => {
+      const { fakeFetch, readText } = setup(reply(h));
+      const pf = createProtectedFetch({
+        signer,
+        network: "hedera:testnet",
+        fetch: fakeFetch,
+        readText,
+      });
+      const r = await pf("weather.epitropos.eth");
+      expect(r.verdict).toBe(h);
+      expect(r.refundNote).toContain("refund");
+    },
+  );
+
+  test.each([["opened"], [null]])(
     "unknown: header %p maps to unknown with no refund note",
     async (h) => {
       const { fakeFetch, readText } = setup(reply(h));

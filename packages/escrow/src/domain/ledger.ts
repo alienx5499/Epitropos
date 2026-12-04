@@ -9,6 +9,9 @@ export type LedgerEntry = {
   readonly txId: string;
 };
 
+// A ledger row as a page lists it, with whether its escrow already has its Bitcoin receipt.
+export type LedgerRow = LedgerEntry & { readonly receipted: boolean };
+
 export type LedgerTotals = {
   readonly allIncome: Money;
   readonly outsideIncome: Money;

@@ -1,10 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import {
+  type Escrow,
+  type EscrowState,
   MemoryEscrowStore,
+  newEscrow,
   type PaymentGateway,
   PaymentRejected,
   type PromiseParse,
   parsePromise,
+  RELEASE_POLICY,
   type SellerPromise,
   type SettledPayment,
 } from "@epitropos/escrow";
@@ -19,7 +23,7 @@ import {
   FakeSeller,
   FixedClock,
 } from "@epitropos/testing";
-import { type PaidCallDeps, paidCall } from "../src/server/paid-call.ts";
+import { type PaidCallDeps, paidCall, verdictHeader } from "../src/server/paid-call.ts";
 
 const NAME = "rates.epitropos.eth";
 const now = new Date("2026-12-05T09:00:00Z");
@@ -101,6 +105,7 @@ const setup = (o: { json?: string; delayMs?: number } = {}) => {
     gateway,
     seller,
     retryBaseMs: 0,
+    policy: RELEASE_POLICY,
   };
   return { deps, gateway, seller, directory };
 };
@@ -171,5 +176,38 @@ describe("paidCall", () => {
     const t = performance.now();
     await paidCall(deps, NAME, "signed", RESOURCE);
     expect(performance.now() - t).toBeLessThan(250);
+  });
+});
+
+describe("verdictHeader", () => {
+  const at = (state: EscrowState, kind: "pass" | "fail" | null = "pass"): Escrow => ({
+    ...newEscrow(
+      {
+        paymentId: parsePaymentId("0.0.9185802@1796218621.641600380"),
+        payer: parseAccountId("0.0.9001"),
+        amount: tinybar(500_000_000n),
+      },
+      NAME,
+      now,
+    ),
+    state,
+    verdict: kind === null ? null : kind === "pass" ? { kind } : { kind, reasons: ["stale"] },
+  });
+
+  test.each([
+    ["agent_cancelling", "cancelled_by_agent"],
+    ["cancelled_by_agent", "cancelled_by_agent"],
+    ["awaiting_approval", "held"],
+    ["refunded_late", "refunded"],
+    ["refunded_direct", "refunded"],
+    ["paid_out", "pass"],
+    ["cancelling", "pass"],
+  ] as const)("a passed check in %s reports %s", (state, header) => {
+    expect(verdictHeader(at(state))).toBe(header);
+  });
+
+  test("a failed check reports fail, and an unjudged escrow its state", () => {
+    expect(verdictHeader(at("failed", "fail"))).toBe("fail");
+    expect(verdictHeader(at("opened", null))).toBe("opened");
   });
 });

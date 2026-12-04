@@ -2,7 +2,7 @@ import type { AccountId, Money, PaymentId } from "@epitropos/shared-kernel";
 import type { FailReason, SellerResponse } from "../domain/check.ts";
 import type { AgentDecision, JudgeInput, RateReading } from "../domain/decision.ts";
 import type { Escrow, EscrowState } from "../domain/escrow.ts";
-import type { LedgerEntry, LedgerTotals } from "../domain/ledger.ts";
+import type { LedgerEntry, LedgerRow, LedgerTotals } from "../domain/ledger.ts";
 import type { PromiseParse, SellerPromise } from "../domain/promise.ts";
 import type { VerdictReceipt } from "../domain/receipt.ts";
 import type { ReputationStore } from "./reputation-writer.ts";
@@ -141,7 +141,7 @@ export interface EscrowStore extends ReputationStore {
   ledgerPage(
     cursor: string | null,
     limit: number,
-  ): Promise<{ rows: LedgerEntry[]; next: string | null }>;
+  ): Promise<{ rows: LedgerRow[]; next: string | null }>;
   // Totals over every row, computed where the rows live rather than by loading them all.
   ledgerTotals(builders: ReadonlySet<string>): Promise<LedgerTotals>;
 }

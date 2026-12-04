@@ -10,24 +10,28 @@ import { type ReleaseDeps, releasePass } from "./release-pass.ts";
 
 export type RunCheckDeps = ReleaseDeps & { readonly checkLog: CheckLog };
 
-// Writes the log outcome onto whatever state the escrow reached, retrying once on a race.
+const LOG_SAVE_TRIES = 5;
+
+// Writes the log outcome onto whatever state the escrow reached, retrying on a race. After
+// LOG_SAVE_TRIES lost races it marks the log pending instead, so retryCheckLogs writes it again
+// and the escrow still gets its receipt.
 const recordLog = async (
   deps: RunCheckDeps,
   id: PaymentId,
   logged: PromiseSettledResult<{ txId: string }>,
 ): Promise<Escrow> => {
-  for (let attempt = 0; ; attempt++) {
+  for (let attempt = 1; ; attempt++) {
     const e = await deps.store.get(id);
     if (!e) throw new UnknownEscrow(id);
     const next =
-      logged.status === "fulfilled"
+      logged.status === "fulfilled" && attempt <= LOG_SAVE_TRIES
         ? amend(e, { txs: { ...e.txs, log: logged.value.txId } })
         : amend(e, { logPending: true });
     try {
       await deps.store.save(next, e.version);
       return next;
     } catch (err) {
-      if (!(err instanceof StaleWrite) || attempt > 0) throw err;
+      if (!(err instanceof StaleWrite) || attempt >= LOG_SAVE_TRIES * 2) throw err;
     }
   }
 };

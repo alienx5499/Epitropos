@@ -8,7 +8,7 @@ import {
   unavailableDecision,
 } from "../domain/decision.ts";
 import { amend, type Escrow } from "../domain/escrow.ts";
-import { guardDecision, type ReleasePolicy } from "../domain/policy.ts";
+import { guardDecision } from "../domain/policy.ts";
 import type { SellerPromise } from "../domain/promise.ts";
 import type { AnswerJudge, ReferenceRate } from "./ports.ts";
 import { claim, reread, type SettlePassDeps } from "./settle-pass.ts";
@@ -17,7 +17,6 @@ import { claim, reread, type SettlePassDeps } from "./settle-pass.ts";
 export type AgentDeps = {
   readonly judge: AnswerJudge;
   readonly rate: ReferenceRate;
-  readonly policy: ReleasePolicy;
 };
 
 // Fails open: a missing reference or a judge that breaks its promise never stops a payment, since

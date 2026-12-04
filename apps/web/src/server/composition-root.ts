@@ -80,7 +80,7 @@ const price = (name: string, fallback: number): number => {
 };
 
 // The AI judge is on only when GROQ_API_KEY is set; otherwise every payment follows the
-// deterministic path alone. The key goes straight into the adapter and is never logged.
+// deterministic path alone, still under the release policy. The key goes straight into the adapter and is never logged.
 // Defaults are Groq's price for the default model, in dollars per million tokens.
 const agent = (): AgentDeps | undefined => {
   const apiKey = process.env.GROQ_API_KEY;
@@ -93,7 +93,6 @@ const agent = (): AgentDeps | undefined => {
       outUsdPerMTok: price("GROQ_PRICE_OUT_USD_PER_MTOK", 0.36),
     }),
     rate: new CoinGeckoRate(),
-    policy: RELEASE_POLICY,
   };
 };
 
@@ -126,6 +125,7 @@ const build = () => {
     gateway: x402OrgFacilitator(escrow),
     seller: new SellerClient({ allowLocal }),
     agent: agent(),
+    policy: RELEASE_POLICY,
     reputationMirror: ensMirror ?? undefined,
   };
   // Parsed like every other account id, so a checksummed id pasted from HashPack still matches the

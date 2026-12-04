@@ -1,0 +1,87 @@
+/* Hourglass. --left is the share of time left: 1 full, 0 run out. */
+.hg {
+  --left: 1;
+  --hg-top: calc(49.5% - var(--left) * 32%);
+  --hg-pile: calc(70.5% + var(--left) * 23.5%);
+  display: block;
+  aspect-ratio: 1202 / 1296;
+}
+/* Standing on its own it anchors its layers; inside a scene the scene has already placed it. */
+:where(.hg) {
+  position: relative;
+}
+.hg picture,
+.hg-glass {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.hg picture img {
+  width: 100%;
+  height: 100%;
+}
+.hg-glass {
+  transform-origin: 50% 48.8%;
+}
+/* The drained glass shows above the sand line in the top bulb and from the pile's top down. */
+.hg .hg-drained img {
+  clip-path: polygon(
+    15% 0,
+    85% 0,
+    85% var(--hg-top),
+    15% var(--hg-top),
+    15% var(--hg-pile),
+    85% var(--hg-pile),
+    85% 100%,
+    15% 100%
+  );
+}
+.hg-stream {
+  position: absolute;
+  left: 49.1%;
+  top: 49.5%;
+  width: 1.8%;
+  height: calc(var(--hg-pile) - 49.5%);
+  opacity: 0;
+}
+.hg-stream line {
+  stroke: var(--rose);
+  stroke-width: 2.4;
+  stroke-dasharray: 3 5;
+  stroke-linecap: round;
+}
+.hg[data-running] .hg-stream {
+  opacity: 1;
+}
+.hg[data-mount="posts"] .hg-posts img {
+  clip-path: inset(43% 0 45.5% 0);
+}
+.hg[data-turning] .hg-glass {
+  rotate: 180deg;
+}
+
+@keyframes grains {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0.2;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hg[data-running] .hg-stream line {
+    animation: grains 0.5s linear infinite;
+  }
+  /* A clock that is told the time once a second glides between the two readings. */
+  .hg[data-tick] .hg-drained img {
+    transition: clip-path 1s linear;
+  }
+  .hg[data-tick] .hg-glass {
+    animation: settle 500ms var(--ease);
+  }
+  .hg[data-tick][data-turning] .hg-glass {
+    transition: rotate 2s var(--ease);
+  }
+}

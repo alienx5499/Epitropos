@@ -490,22 +490,9 @@ button {
   padding: 20px 24px;
   background: var(--paper);
 }
-.refund-clock svg {
+.refund-clock .hg {
   flex: none;
-  width: 66px;
-  height: 110px;
-}
-.refund-clock .glass {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 3;
-  stroke-linejoin: round;
-}
-.refund-clock .frame {
-  fill: var(--ink);
-}
-.refund-clock .sand {
-  fill: var(--rose);
+  width: 110px;
 }
 .clock-time {
   color: var(--rose);

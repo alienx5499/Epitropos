@@ -2,6 +2,7 @@ import { GeistSerif } from "geist/font/serif";
 import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
+import "./hourglass.css";
 
 const text = Inter({ subsets: ["latin"], variable: "--font-text", display: "swap" });
 

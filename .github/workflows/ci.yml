@@ -1,0 +1,269 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  BUN_VERSION: 1.3.14
+  FOUNDRY_VERSION: v1.2.3
+
+# No job reads a secret. The live Hedera, ENS and Tachi tests stay skipped because RUN_LIVE is
+# only set for the two Postgres test files, which need nothing but the service container below.
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - run: bunx biome ci .
+
+  typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # A throwaway database that only exists for this job, so the password is not a secret.
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PG_URL: postgres://postgres:postgres@localhost:5432/postgres
+      NEON_PRELOAD: ./packages/escrow/test/support/neon-local.ts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+
+      # The store talks to Neon over HTTP, which a plain Postgres does not speak. This proxy
+      # (a local stand-in for Neon's own, pinned by digest) translates for the test run only.
+      - name: Start the Neon HTTP proxy in front of Postgres
+        run: |
+          set -eu
+          docker run -d --name neon-proxy --network host \
+            -e PG_CONNECTION_STRING="$PG_URL" \
+            ghcr.io/timowilhelm/local-neon-http-proxy@sha256:cd2ae14edf2feafbc3330492de5c80506f77274c3bd013154cdef697bdeb768a
+          for _ in $(seq 1 30); do
+            if curl -s -o /dev/null http://localhost:4444/; then exit 0; fi
+            sleep 1
+          done
+          docker logs neon-proxy
+          exit 1
+
+      # Without RUN_LIVE, the Hedera, x402, ENS and Tachi live suites and the Postgres suites skip.
+      - name: Unit tests with coverage
+        run: |
+          status=0
+          bun test packages apps scripts \
+            --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=coverage \
+            > test.log 2>&1 || status=$?
+          cat test.log
+          echo "::notice title=Skipped tests::$(grep -Eo '^ *[0-9]+ skip' test.log | sed 's/^ *//' || echo '0 skip')"
+          exit "$status"
+
+      # RUN_LIVE=1 is set only here, for the two files that read DATABASE_URL, so the new SQL runs
+      # for real: the seller_spend backfill, reputation and the receipt join.
+      - name: Live Postgres store tests
+        env:
+          RUN_LIVE: "1"
+          DATABASE_URL: ${{ env.PG_URL }}
+        run: |
+          set -eu
+          bun test --preload "$NEON_PRELOAD" \
+            packages/escrow/test/infrastructure/postgres-store.test.ts \
+            packages/escrow/test/infrastructure/seller-spend.test.ts \
+            --reporter=junit --reporter-outfile=live.xml
+          skipped=$(grep -c '<skipped' live.xml || true)
+          echo "::notice title=Live Postgres tests::$(grep -c '<testcase' live.xml) ran, $skipped skipped"
+          grep -q 'postgres (live)' live.xml
+          grep -q 'against a live database' live.xml
+          [ "$skipped" = 0 ]
+
+      # Reruns on a database that already has the tables, so the migration must be idempotent.
+      - name: Migrate script twice
+        env:
+          RUN_LIVE: "1"
+          DATABASE_URL: ${{ env.PG_URL }}
+        run: |
+          bun --preload "$NEON_PRELOAD" scripts/migrate.ts
+          bun --preload "$NEON_PRELOAD" scripts/migrate.ts
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: test-reports
+          path: |
+            coverage/lcov.info
+            test.log
+            live.xml
+          if-no-files-found: ignore
+
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: ${{ env.FOUNDRY_VERSION }}
+          cache: false
+      # The repo has no Solidity dependencies, so the only download is the pinned solc.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.svm
+          key: solc-${{ runner.os }}-${{ hashFiles('contracts/foundry.toml') }}
+      - run: forge fmt --check
+      - run: forge build --sizes
+      - run: forge test -vvv
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The build reads no environment variable, so it needs no values, real or dummy.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/web/.next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('bun.lock') }}-${{ hashFiles('apps/web/src/**', 'apps/web/next.config.ts') }}
+          restore-keys: next-${{ runner.os }}-${{ hashFiles('bun.lock') }}-
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+        working-directory: apps/web
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+  # Also part of the test job; kept as its own job so a heavy import on the home page shows up
+  # by name.
+  bundle:
+    name: bundle (home page stays light)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - run: bun test apps/web/test/home-imports.test.ts
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # The binary, checked against a pinned hash, avoids the action's license key for orgs.
+      - name: Scan the full history for secrets
+        run: |
+          set -eu
+          curl -sSfL -o gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tgz" | sha256sum -c -
+          tar -xzf gitleaks.tgz gitleaks
+          ./gitleaks git --redact --verbose --exit-code 1 .
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      # Advisories land upstream on their own schedule, so a new one in a transitive package
+      # (today ws and zod, pulled in by the wallet and viem packages) must not block unrelated
+      # pull requests. It is a warning in the log; make it blocking by removing continue-on-error.
+      - name: Dependency audit
+        continue-on-error: true
+        run: bun audit --audit-level=high
+
+  workflow-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          set -eu
+          curl -sSfL -o actionlint.tgz "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  actionlint.tgz" | sha256sum -c -
+          tar -xzf actionlint.tgz actionlint
+          ./actionlint -color

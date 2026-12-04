@@ -351,6 +351,27 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+/* Before any call, two crabs keep the empty escrow sheet company at its lower right. */
+.escrow-crabs {
+  position: absolute;
+  right: 1.5rem;
+  bottom: 1.25rem;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  --crab-w: 4.25rem;
+}
+.escrow-crabs .crab:first-child {
+  --crab-w: 3.5rem;
+}
+@media (max-width: 559px) {
+  .escrow-crabs {
+    position: static;
+    justify-content: flex-end;
+    margin-top: 0.5rem;
+  }
+}
+
 /* Refund clock: the art set's hourglass, draining with the real countdown. */
 .refund-clock {
   display: flex;

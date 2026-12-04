@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Sprite } from "./art.tsx";
 import { ConnectHashpack } from "./connect-hashpack.tsx";
+import { Crabs } from "./crabs.tsx";
 
 const REPO = process.env.NEXT_PUBLIC_REPO_URL;
 
@@ -66,7 +67,8 @@ const BUILT_WITH = [
 ] as const;
 
 // The sky over the footer: two cloud strips in three layers drift by and receipts blow across.
-// Pure CSS motion; it stops for readers who ask for reduced motion.
+// Under it the tide line, then the sand with five hermit crabs and the credits. Pure CSS motion
+// apart from the crabs; all of it stops for readers who ask for reduced motion.
 function FooterSky() {
   return (
     <div className="footer-sky" aria-hidden="true">
@@ -84,48 +86,56 @@ export function SiteFooter() {
   return (
     <footer className="site-footer">
       <FooterSky />
-      <div className="wrap footer-inner">
-        <div className="footer-about">
-          <p>
-            <strong>Epitropos</strong> · escrow for agent payments over x402 on Hedera testnet, with
-            seller promises in ENS on Sepolia.
-          </p>
-          <nav aria-label="Footer">
-            <a href="/#demo">Try it</a>
-            <a href="/#how">How it works</a>
-            <a href="/ledger">Ledger</a>
-            {REPO ? (
-              <>
-                <a href={REPO} target="_blank" rel="noreferrer">
-                  Source
-                </a>
-                <a href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer">
-                  MIT licence
-                </a>
-              </>
-            ) : null}
-          </nav>
+      <div className="tide" aria-hidden="true" />
+      <div className="footer-sand">
+        <Crabs
+          ids={[1, 2, 3, 4, 5]}
+          sizes="(min-width: 640px) 5rem, 3.5rem"
+          className="shore-crabs"
+        />
+        <div className="wrap footer-inner">
+          <div className="footer-about">
+            <p>
+              <strong>Epitropos</strong> · escrow for agent payments over x402 on Hedera testnet,
+              with seller promises in ENS on Sepolia.
+            </p>
+            <nav aria-label="Footer">
+              <a href="/#demo">Try it</a>
+              <a href="/#how">How it works</a>
+              <a href="/ledger">Ledger</a>
+              {REPO ? (
+                <>
+                  <a href={REPO} target="_blank" rel="noreferrer">
+                    Source
+                  </a>
+                  <a href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer">
+                    MIT licence
+                  </a>
+                </>
+              ) : null}
+            </nav>
+          </div>
+          <section className="built-with" aria-labelledby="built-title">
+            <h2 id="built-title">Built with</h2>
+            <ul>
+              {BUILT_WITH.map((t) => (
+                <li key={t.name}>
+                  <a
+                    className="logo-chip"
+                    href={t.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={t.use}
+                  >
+                    {/* biome-ignore lint/performance/noImgElement: small static vector logo */}
+                    <img src={`/logos/${t.logo}`} alt={"word" in t ? "" : t.name} height={20} />
+                    {"word" in t ? <span>{t.name}</span> : null}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
-        <section className="built-with" aria-labelledby="built-title">
-          <h2 id="built-title">Built with</h2>
-          <ul>
-            {BUILT_WITH.map((t) => (
-              <li key={t.name}>
-                <a
-                  className="logo-chip"
-                  href={t.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  title={t.use}
-                >
-                  {/* biome-ignore lint/performance/noImgElement: small static vector logo */}
-                  <img src={`/logos/${t.logo}`} alt={"word" in t ? "" : t.name} height={20} />
-                  {"word" in t ? <span>{t.name}</span> : null}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
       </div>
     </footer>
   );

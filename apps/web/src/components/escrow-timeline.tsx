@@ -4,6 +4,7 @@ import type { EscrowView } from "@epitropos/escrow";
 import { useEffect, useState } from "react";
 import { escrowSteps, IDLE_STEPS, outcome, type Step } from "../lib/escrow-steps.ts";
 import { pollUntil } from "../lib/poll.ts";
+import { Crabs } from "./crabs.tsx";
 import { RefundClock } from "./refund-clock.tsx";
 
 // A 64-character hash wraps across lines; the full id stays in the link and its label.
@@ -78,6 +79,7 @@ export function EscrowSteps({
           </li>
         ))}
       </ol>
+      {!escrow && !seller ? <Crabs ids={[2, 5]} sizes="5rem" className="escrow-crabs" /> : null}
     </div>
   );
 }

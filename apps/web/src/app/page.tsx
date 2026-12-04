@@ -1,4 +1,5 @@
 import { DemoPanel } from "../components/demo-panel.tsx";
+import { VisitorBuy } from "../components/visitor-buy.tsx";
 
 export default function Home() {
   return (
@@ -14,6 +15,7 @@ export default function Home() {
         scheduled refund returns your money by itself.
       </p>
       <DemoPanel />
+      <VisitorBuy seller={process.env.DEMO_GOOD_SELLER || "weather.epitropos.eth"} />
     </main>
   );
 }

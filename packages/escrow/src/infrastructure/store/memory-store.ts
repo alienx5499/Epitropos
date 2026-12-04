@@ -1,9 +1,11 @@
 import type { Money, PaymentId } from "@epitropos/shared-kernel";
 import { StaleWrite } from "../../application/errors.ts";
 import type { EscrowStore } from "../../application/ports.ts";
+import type { StoredReputation } from "../../application/reputation-writer.ts";
 import { type Escrow, type EscrowState, FINAL_STATES } from "../../domain/escrow.ts";
 import { type LedgerEntry, type LedgerTotals, totals } from "../../domain/ledger.ts";
 import { owesReceipt } from "../../domain/receipt.ts";
+import type { SellerReputation } from "../../domain/reputation.ts";
 
 const rowKey = (r: LedgerEntry) => `${r.paymentId}|${r.kind}`;
 
@@ -14,6 +16,7 @@ export class MemoryEscrowStore implements EscrowStore {
   private readonly escrows = new Map<PaymentId, Escrow>();
   private readonly ledger = new Map<string, LedgerEntry>();
   private readonly reserved = new Map<string, bigint>();
+  private readonly reputation = new Map<string, StoredReputation>();
 
   async insertIfAbsent(e: Escrow): Promise<{ inserted: boolean; escrow: Escrow }> {
     const existing = this.escrows.get(e.paymentId);
@@ -91,5 +94,25 @@ export class MemoryEscrowStore implements EscrowStore {
 
   async ledgerTotals(builders: ReadonlySet<string>): Promise<LedgerTotals> {
     return totals([...this.ledger.values()], builders);
+  }
+
+  async reputations(sellers: readonly string[]): Promise<Map<string, StoredReputation>> {
+    const out = new Map<string, StoredReputation>();
+    for (const s of sellers) {
+      const hit = this.reputation.get(s);
+      if (hit) out.set(s, hit);
+    }
+    return out;
+  }
+
+  async saveReputation(
+    seller: string,
+    rep: SellerReputation,
+    expectedVersion: number,
+  ): Promise<void> {
+    if ((this.reputation.get(seller)?.version ?? 0) !== expectedVersion) {
+      throw new StaleWrite(seller);
+    }
+    this.reputation.set(seller, { rep, version: expectedVersion + 1 });
   }
 }

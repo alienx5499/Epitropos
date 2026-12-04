@@ -38,3 +38,9 @@ CREATE TABLE IF NOT EXISTS __ledger (
   PRIMARY KEY (payment_id, kind)
 );
 CREATE INDEX IF NOT EXISTS __ledger_at ON __ledger (at, payment_id, kind);
+CREATE TABLE IF NOT EXISTS __reputation (
+  seller text COLLATE "C" PRIMARY KEY,
+  version int NOT NULL,
+  record text NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);

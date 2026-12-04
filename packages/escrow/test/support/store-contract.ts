@@ -4,6 +4,11 @@ import { StaleWrite } from "../../src/application/errors.ts";
 import type { EscrowStore } from "../../src/application/ports.ts";
 import { amend, type Escrow, newEscrow, transition } from "../../src/domain/escrow.ts";
 import type { LedgerEntry } from "../../src/domain/ledger.ts";
+import {
+  applyVerdict,
+  emptyReputation,
+  type SellerReputation,
+} from "../../src/domain/reputation.ts";
 
 const t0 = new Date("2026-12-05T09:00:00Z");
 const pid = (n: number) => parsePaymentId(`0.0.123@1796210730.${n}`);
@@ -240,6 +245,46 @@ export const escrowStoreContract = (name: string, make: () => EscrowStore): void
       const tried = amend(e, { payoutTriedAt: new Date(t0.getTime() + 400_000) });
       await store.save(tried, 0);
       expect(await store.get(pid(1))).toEqual(tried);
+    });
+  });
+
+  describe(`${name} reputation store`, () => {
+    const rep = (n: number) =>
+      Array.from({ length: n }).reduce<SellerReputation>(
+        (r) => applyVerdict(r, "pass", t0),
+        emptyReputation(),
+      );
+
+    test("an unknown seller is absent, a saved one comes back with its version", async () => {
+      const store = make();
+      expect((await store.reputations(["a.epitropos.eth"])).size).toBe(0);
+      await store.saveReputation("a.epitropos.eth", rep(2), 0);
+      const hit = (await store.reputations(["a.epitropos.eth", "b.epitropos.eth"])).get(
+        "a.epitropos.eth",
+      );
+      expect(hit?.version).toBe(1);
+      expect(hit?.rep.passes).toBe(2);
+    });
+
+    test("a save with the wrong version is refused, the right one bumps it", async () => {
+      const store = make();
+      await store.saveReputation("a.epitropos.eth", rep(1), 0);
+      await expect(store.saveReputation("a.epitropos.eth", rep(2), 0)).rejects.toBeInstanceOf(
+        StaleWrite,
+      );
+      await expect(store.saveReputation("a.epitropos.eth", rep(2), 5)).rejects.toBeInstanceOf(
+        StaleWrite,
+      );
+      await store.saveReputation("a.epitropos.eth", rep(2), 1);
+      const hit = (await store.reputations(["a.epitropos.eth"])).get("a.epitropos.eth");
+      expect(hit).toMatchObject({ version: 2 });
+      expect(hit?.rep.passes).toBe(2);
+    });
+
+    test("a first save for a seller that has none and expects a version is refused", async () => {
+      await expect(make().saveReputation("z.epitropos.eth", rep(1), 3)).rejects.toBeInstanceOf(
+        StaleWrite,
+      );
     });
   });
 };

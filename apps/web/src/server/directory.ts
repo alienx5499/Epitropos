@@ -1,3 +1,4 @@
+import type { ReputationSource } from "@epitropos/escrow";
 import { EnsResolver, viemTextReader } from "@epitropos/escrow/infrastructure/ens";
 import { SystemClock } from "@epitropos/shared-kernel";
 
@@ -11,14 +12,35 @@ export const demoSellers = () => ({
   sus: process.env.DEMO_SUS_SELLER || "sus.epitropos.eth",
 });
 
-let ens: EnsResolver | null = null;
+const rpcUrl = (): string => {
+  const url = process.env.SEPOLIA_RPC_URL;
+  if (!url) throw new Error("missing env var SEPOLIA_RPC_URL");
+  return url;
+};
 
-// Needs only the public Sepolia RPC, so pages can show live promises without any Hedera key.
+// Local sellers on http://localhost are for a laptop demo only, never on a deployment.
+const allowLocal = () => process.env.ALLOW_LOCAL_SELLERS === "1" && !process.env.VERCEL;
+
+let display: EnsResolver | null = null;
+let quoting: EnsResolver | null = null;
+
+// For pages: needs only the public Sepolia RPC, so they can show live promises without any
+// Hedera key or database. It never decides a payment, so it reads reputation from ENS alone.
 export const directory = (): EnsResolver => {
-  const rpcUrl = process.env.SEPOLIA_RPC_URL;
-  if (!rpcUrl) throw new Error("missing env var SEPOLIA_RPC_URL");
-  // Local sellers on http://localhost are for a laptop demo only, never on a deployment.
-  const allowLocal = process.env.ALLOW_LOCAL_SELLERS === "1" && !process.env.VERCEL;
-  ens ??= new EnsResolver(viemTextReader(rpcUrl), SystemClock, { allowLocal });
-  return ens;
+  display ??= new EnsResolver(viemTextReader(rpcUrl()), SystemClock, {
+    allowLocal: allowLocal(),
+  });
+  return display;
+};
+
+// For quoting and paying: the store's reputation is the source of truth, the ENS record only a
+// fallback for sellers the store has not seen.
+export const quoteDirectory = (reputations: ReputationSource): EnsResolver => {
+  quoting ??= new EnsResolver(
+    viemTextReader(rpcUrl()),
+    SystemClock,
+    { allowLocal: allowLocal() },
+    reputations,
+  );
+  return quoting;
 };

@@ -33,7 +33,7 @@ import {
 import { Permanent, parseAccountId, SystemClock } from "@epitropos/shared-kernel";
 import { demoRunner } from "./demo.ts";
 import { demoBuyer } from "./demo-buyer.ts";
-import { demoSellers, directory } from "./directory.ts";
+import { demoSellers, quoteDirectory } from "./directory.ts";
 import type { PaidCallDeps } from "./paid-call.ts";
 import { type Step, throttledSteps } from "./reconcile.ts";
 
@@ -118,7 +118,7 @@ const build = () => {
     payouts: new HederaTreasury(runner, escrow),
     balance: new HederaBalance(client, escrow),
     checkLog: topic ? new HederaHcs(runner, topic) : noTopic,
-    directory: directory(),
+    directory: quoteDirectory(store),
     gateway: x402OrgFacilitator(escrow),
     seller: new SellerClient({ allowLocal }),
     agent: agent(),

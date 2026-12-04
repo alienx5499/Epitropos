@@ -3,11 +3,14 @@ import { createPublicClient, http } from "viem";
 import { sepolia } from "viem/chains";
 import { normalize } from "viem/ens";
 import type { PromiseDirectory } from "../../application/ports.ts";
+import type { ReputationSource, StoredReputation } from "../../application/reputation-writer.ts";
 import { type ParseOptions, type PromiseParse, parsePromise } from "../../domain/promise.ts";
 import {
   decodeReputation,
   REPUTATION_KEY,
   type SellerReputation,
+  unreadableReputation,
+  withEffectiveStatus,
 } from "../../domain/reputation.ts";
 
 export const PROMISE_KEYS = [
@@ -24,13 +27,20 @@ const MAX_NAMES = 256;
 // How long the last good read may stand in for display while the RPC is down.
 const MAX_STALE_MS = 5 * 60_000;
 
-type Cached = { value: PromiseParse; reputation: SellerReputation | null; readAt: number };
+// What the public ENS mirror said: nothing, something unreadable, or a valid record.
+type EnsReputation = { kind: "none" } | { kind: "invalid" } | { kind: "ok"; rep: SellerReputation };
+
+type Cached = { value: PromiseParse; ens: EnsReputation; readAt: number };
+
+// One ENS read of a name, before the store is consulted.
+type EnsRead = { value: PromiseParse; ens: EnsReputation; readAt: Date | null; stale: boolean };
 
 // `readAt` is when the record was read from ENS; null when it never was. `stale` means the RPC
 // failed just now and this is an older read, which only a display may use.
 export type PromiseRead = {
   value: PromiseParse;
-  // Null when the seller has no valid reputation record yet.
+  // The store's entry when there is one, else the ENS mirror; null when neither exists. A record
+  // that exists but cannot be read shows as pruned, so it is refused rather than trusted.
   reputation: SellerReputation | null;
   readAt: Date | null;
   stale: boolean;
@@ -60,46 +70,99 @@ export const viemTextReader = (
     (await client.getEnsText({ name, key, universalResolverAddress })) ?? null;
 };
 
+// The name as the store keys it, or "" when it is not a valid ENS name.
+const storeKey = (raw: string): string => {
+  try {
+    return normalize(raw);
+  } catch {
+    return "";
+  }
+};
+
+// The store is the source of truth; the ENS mirror counts only when the store has no entry.
+const decide = (
+  stored: StoredReputation | undefined,
+  ens: EnsReputation,
+): SellerReputation | null => {
+  if (stored) return withEffectiveStatus(stored.rep);
+  if (ens.kind === "invalid") return unreadableReputation();
+  return ens.kind === "ok" ? ens.rep : null;
+};
+
 export class EnsResolver implements PromiseDirectory {
   private readonly cache = new Map<string, Cached>();
-  private readonly inFlight = new Map<string, Promise<PromiseRead>>();
+  private readonly inFlight = new Map<string, Promise<EnsRead>>();
 
+  // `reputations` is Epitropos's own record of each seller and wins over the ENS mirror; without
+  // it the mirror alone decides.
   constructor(
     private readonly read: TextReader,
     private readonly clock: Clock,
     private readonly options: ParseOptions = {},
+    private readonly reputations: ReputationSource | null = null,
   ) {}
 
   // For quoting and paying: never a stale promise, since its payTo or price may have changed, and
-  // never a pruned seller.
+  // never a pruned seller. If the store cannot be read, no seller is quoted.
   async lookup(names: readonly string[]): Promise<Map<string, PromiseParse>> {
-    const reads = await Promise.all(names.map((n) => this.one(n)));
+    const { reads, stored } = await this.gather(names);
     return new Map(
-      names.map((n, i) => {
-        const r = reads[i] as PromiseRead;
+      names.map((n, i): [string, PromiseParse] => {
+        const r = reads[i] as EnsRead;
         if (r.stale) return [n, READ_FAILED];
-        if (r.value.ok && r.reputation?.status === "pruned") {
-          return [n, { ok: false, reason: "pruned", detail: PRUNED_DETAIL }];
+        if (!r.value.ok) return [n, r.value];
+        if (stored === null) {
+          return [
+            n,
+            { ok: false, reason: "missing_record", detail: "reputation store unavailable" },
+          ];
         }
-        return [n, r.value];
+        const rep = decide(stored.get(storeKey(n)), r.ens);
+        return rep?.status === "pruned"
+          ? [n, { ok: false, reason: "pruned", detail: PRUNED_DETAIL }]
+          : [n, r.value];
       }),
     );
   }
 
   // For display only: may serve the last good read for a few minutes while the RPC is down, and
   // says when that read actually happened.
-  display(name: string): Promise<PromiseRead> {
-    return this.one(name);
+  async display(name: string): Promise<PromiseRead> {
+    const { reads, stored } = await this.gather([name]);
+    const r = reads[0] as EnsRead;
+    const reputation = decide(stored?.get(storeKey(name)), r.ens);
+    return { value: r.value, reputation, readAt: r.readAt, stale: r.stale };
   }
 
-  private one(raw: string): Promise<PromiseRead> {
+  // The ENS reads and the store read run together, never one after the other.
+  private async gather(names: readonly string[]) {
+    const keys = names.map(storeKey).filter((k) => k !== "");
+    const [reads, stored] = await Promise.all([
+      Promise.all(names.map((n) => this.one(n))),
+      this.stored(keys),
+    ]);
+    return { reads, stored };
+  }
+
+  // Null means the store failed, which a quote must treat as "refuse".
+  private async stored(keys: string[]): Promise<Map<string, StoredReputation> | null> {
+    if (!this.reputations || keys.length === 0) return new Map();
+    try {
+      return await this.reputations.reputations(keys);
+    } catch (e) {
+      console.warn(`reputation store read failed: ${safeErrorText(e)}`);
+      return null;
+    }
+  }
+
+  private one(raw: string): Promise<EnsRead> {
     let name: string;
     try {
       name = normalize(raw);
     } catch {
       return Promise.resolve({
         value: { ok: false, reason: "bad_field", detail: "not a valid ENS name" },
-        reputation: null,
+        ens: { kind: "none" },
         readAt: null,
         stale: false,
       });
@@ -108,7 +171,7 @@ export class EnsResolver implements PromiseDirectory {
     if (hit && hit.readAt + TTL_MS > this.clock.now().getTime()) {
       return Promise.resolve({
         value: hit.value,
-        reputation: hit.reputation,
+        ens: hit.ens,
         readAt: new Date(hit.readAt),
         stale: false,
       });
@@ -120,7 +183,7 @@ export class EnsResolver implements PromiseDirectory {
     return fetching;
   }
 
-  private async fetch(name: string): Promise<PromiseRead> {
+  private async fetch(name: string): Promise<EnsRead> {
     let values: (string | null)[];
     try {
       values = await Promise.all([...PROMISE_KEYS, REPUTATION_KEY].map((k) => this.read(name, k)));
@@ -130,13 +193,8 @@ export class EnsResolver implements PromiseDirectory {
       console.warn(`ens read for ${name} failed: ${safeErrorText(e)}`);
       const last = this.cache.get(name);
       return last && last.readAt + MAX_STALE_MS > this.clock.now().getTime()
-        ? {
-            value: last.value,
-            reputation: last.reputation,
-            readAt: new Date(last.readAt),
-            stale: true,
-          }
-        : { value: READ_FAILED, reputation: null, readAt: null, stale: false };
+        ? { value: last.value, ens: last.ens, readAt: new Date(last.readAt), stale: true }
+        : { value: READ_FAILED, ens: { kind: "none" }, readAt: null, stale: false };
     }
     const [context, endpoint, promise, reputationText] = values;
     const value = parsePromise(
@@ -144,20 +202,24 @@ export class EnsResolver implements PromiseDirectory {
       { context: context ?? null, endpoint: endpoint ?? null, promise: promise ?? null },
       this.options,
     );
-    // A malformed record counts as none: the seller cannot be refused on text nobody wrote.
-    const reputation = reputationText ? decodeReputation(reputationText) : null;
-    const readAt = this.remember(name, value, reputation);
-    return { value, reputation, readAt, stale: false };
+    // Present but unreadable, out of range or inconsistent: fail closed, never treat as absent.
+    let ens: EnsReputation = { kind: "none" };
+    if (reputationText) {
+      const rep = decodeReputation(reputationText, this.clock.now());
+      ens = rep ? { kind: "ok", rep } : { kind: "invalid" };
+    }
+    const readAt = this.remember(name, value, ens);
+    return { value, ens, readAt, stale: false };
   }
 
-  private remember(name: string, value: PromiseParse, reputation: SellerReputation | null): Date {
+  private remember(name: string, value: PromiseParse, ens: EnsReputation): Date {
     this.cache.delete(name);
     if (this.cache.size >= MAX_NAMES) {
       const oldest = this.cache.keys().next().value;
       if (oldest !== undefined) this.cache.delete(oldest);
     }
     const readAt = this.clock.now();
-    this.cache.set(name, { value, reputation, readAt: readAt.getTime() });
+    this.cache.set(name, { value, ens, readAt: readAt.getTime() });
     return readAt;
   }
 }

@@ -5,6 +5,7 @@ import type { Escrow, EscrowState } from "../domain/escrow.ts";
 import type { LedgerEntry, LedgerTotals } from "../domain/ledger.ts";
 import type { PromiseParse, SellerPromise } from "../domain/promise.ts";
 import type { VerdictReceipt } from "../domain/receipt.ts";
+import type { ReputationStore } from "./reputation-writer.ts";
 
 export type SettledPayment = {
   paymentId: PaymentId;
@@ -118,7 +119,7 @@ export interface TxFeeReader {
   fees(txIds: readonly string[]): Promise<Map<string, Money>>;
 }
 
-export interface EscrowStore {
+export interface EscrowStore extends ReputationStore {
   insertIfAbsent(e: Escrow): Promise<{ inserted: boolean; escrow: Escrow }>;
   get(id: PaymentId): Promise<Escrow | null>;
   // Throws StaleWrite when the stored version is not expectedVersion.

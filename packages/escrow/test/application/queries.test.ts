@@ -26,6 +26,8 @@ const readOnly = (store: EscrowStore): EscrowStore => {
     ledgerPage: (c, l) => store.ledgerPage(c, l),
     ledgerTotals: (b) => store.ledgerTotals(b),
     saveWithinSellerCap: deny,
+    reputations: (s) => store.reputations(s),
+    saveReputation: deny,
   };
 };
 

@@ -7,9 +7,11 @@ import {
   MAX_RECORD_BYTES,
   type ReputationVerdict,
   type SellerReputation,
+  withEffectiveStatus,
 } from "../../src/domain/reputation.ts";
 
 const T = new Date("2026-12-07T09:00:00Z");
+const NOW = new Date("2026-12-07T09:01:00Z");
 
 const run = (verdicts: ReputationVerdict[], from: SellerReputation = emptyReputation()) =>
   verdicts.reduce((rep, v) => applyVerdict(rep, v, T), from);
@@ -63,8 +65,8 @@ describe("applyVerdict", () => {
 describe("record encoding", () => {
   test("round trips", () => {
     const rep = run(["pass", "fail", "cancelled_by_agent", "pass"]);
-    expect(decodeReputation(encodeReputation(rep))).toEqual(rep);
-    expect(decodeReputation(encodeReputation(emptyReputation()))).toEqual(emptyReputation());
+    expect(decodeReputation(encodeReputation(rep), NOW)).toEqual(rep);
+    expect(decodeReputation(encodeReputation(emptyReputation()), NOW)).toEqual(emptyReputation());
   });
 
   test("is compact and canonical", () => {
@@ -94,7 +96,41 @@ describe("record encoding", () => {
       '{"v":1,"p":0,"f":0,"c":0,"l":"p","r":"","s":"a"}',
       `{"v":1,"p":0,"f":0,"c":0,"r":"","s":"a","x":"${"a".repeat(300)}"}`,
     ]) {
-      expect(decodeReputation(bad)).toBeNull();
+      expect(decodeReputation(bad, NOW)).toBeNull();
     }
+  });
+});
+
+describe("a record that cannot be trusted", () => {
+  const rec = (o: Record<string, unknown>) =>
+    JSON.stringify({ v: 1, p: 1, f: 0, c: 0, l: "p", t: 1796634000, r: "p", s: "a", ...o });
+
+  test("a time in the future beyond a small skew, or before the project, is refused", () => {
+    expect(decodeReputation(rec({ t: Math.floor(NOW.getTime() / 1000) + 600 }), NOW)).toBeNull();
+    expect(decodeReputation(rec({ t: Math.floor(NOW.getTime() / 1000) + 60 }), NOW)).not.toBeNull();
+    expect(decodeReputation(rec({ t: 1_000_000_000 }), NOW)).toBeNull();
+  });
+
+  test("counts above the cap are refused", () => {
+    expect(decodeReputation(rec({ p: 1_000_000_001 }), NOW)).toBeNull();
+  });
+
+  test("counts, window and last verdict must agree", () => {
+    expect(decodeReputation(rec({ r: "pp" }), NOW)).toBeNull();
+    expect(decodeReputation(rec({ r: "f" }), NOW)).toBeNull();
+    expect(decodeReputation(rec({ l: "f", r: "p" }), NOW)).toBeNull();
+    expect(decodeReputation(rec({ p: 0, f: 0, c: 0, r: "" }), NOW)).toBeNull();
+  });
+
+  test("a status of active over a failing history is read as pruned", () => {
+    const rep = decodeReputation(rec({ p: 0, f: 3, c: 0, l: "f", r: "fff", s: "a" }), NOW);
+    expect(rep?.status).toBe("pruned");
+  });
+
+  test("withEffectiveStatus recomputes from the window and keeps a prune", () => {
+    const failing = { ...emptyReputation(), recent: ["fail", "fail", "fail"] as const };
+    expect(withEffectiveStatus({ ...failing, recent: [...failing.recent] }).status).toBe("pruned");
+    expect(withEffectiveStatus({ ...emptyReputation(), status: "pruned" }).status).toBe("pruned");
+    expect(withEffectiveStatus(emptyReputation()).status).toBe("active");
   });
 });

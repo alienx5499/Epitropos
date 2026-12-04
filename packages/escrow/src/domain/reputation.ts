@@ -100,8 +100,51 @@ export const encodeReputation = (rep: SellerReputation): string => {
 const count = (v: unknown): v is number =>
   typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= MAX_COUNT;
 
-// The record is untrusted input: anything not exactly what encodeReputation writes gives null.
-export const decodeReputation = (raw: string): SellerReputation | null => {
+// No record can be newer than a few minutes of clock skew, or older than the project itself.
+export const MAX_FUTURE_SKEW_MS = 5 * 60_000;
+const EARLIEST_AT_MS = Date.UTC(2026, 0, 1);
+
+const total = (r: SellerReputation) => r.passes + r.fails + r.cancels;
+const tally = (r: readonly ReputationVerdict[], v: ReputationVerdict) =>
+  r.filter((x) => x === v).length;
+
+// The stored status is never trusted alone: a seller is pruned when the record says so (a prune
+// sticks) or when its recent verdicts trip the rule, so a record that says "active" over a
+// failing history still counts as pruned.
+export const withEffectiveStatus = (
+  rep: SellerReputation,
+  rule: PruneRule = DEFAULT_PRUNE_RULE,
+): SellerReputation => {
+  const bad = rep.recent.slice(-rule.window).filter((v) => v !== "pass").length;
+  const status = rep.status === "pruned" || bad >= rule.maxBad ? "pruned" : "active";
+  return status === rep.status ? rep : { ...rep, status };
+};
+
+// What stands in for a record that exists but cannot be read: refuse, never quote.
+export const unreadableReputation = (): SellerReputation => ({
+  ...emptyReputation(),
+  status: "pruned",
+});
+
+// True when the counts, the recent window and the last verdict agree with each other.
+const consistent = (r: SellerReputation): boolean => {
+  const n = total(r);
+  if (r.recent.length > n) return false;
+  if (tally(r.recent, "pass") > r.passes) return false;
+  if (tally(r.recent, "fail") > r.fails) return false;
+  if (tally(r.recent, "cancelled_by_agent") > r.cancels) return false;
+  if ((n === 0) !== (r.lastVerdict === null)) return false;
+  return r.recent.length === 0 || r.recent.at(-1) === r.lastVerdict;
+};
+
+// The record is untrusted input: anything not exactly what encodeReputation writes, out of range,
+// from the future or inconsistent gives null, and the caller treats null as a reason to refuse.
+export const decodeReputation = (
+  raw: string,
+  // Null skips the clock bounds, for records Epitropos wrote to its own store.
+  now: Date | null,
+  rule: PruneRule = DEFAULT_PRUNE_RULE,
+): SellerReputation | null => {
   if (new TextEncoder().encode(raw).length > MAX_RECORD_BYTES) return null;
   let b: unknown;
   try {
@@ -122,16 +165,21 @@ export const decodeReputation = (raw: string): SellerReputation | null => {
   if (o.s !== "a" && o.s !== "p") return null;
   const hasLast = o.l !== undefined || o.t !== undefined;
   const last = typeof o.l === "string" ? FROM_CODE[o.l] : undefined;
-  if (hasLast && (!last || typeof o.t !== "number" || !Number.isInteger(o.t) || o.t < 0)) {
-    return null;
+  let lastAt: Date | null = null;
+  if (hasLast) {
+    if (!last || typeof o.t !== "number" || !Number.isInteger(o.t)) return null;
+    const ms = o.t * 1000;
+    if (ms < EARLIEST_AT_MS || (now && ms > now.getTime() + MAX_FUTURE_SKEW_MS)) return null;
+    lastAt = new Date(ms);
   }
-  return {
+  const rep: SellerReputation = {
     passes: o.p,
     fails: o.f,
     cancels: o.c,
     lastVerdict: hasLast ? (last as ReputationVerdict) : null,
-    lastAt: hasLast ? new Date((o.t as number) * 1000) : null,
+    lastAt,
     recent,
     status: o.s === "p" ? "pruned" : "active",
   };
+  return consistent(rep) ? withEffectiveStatus(rep, rule) : null;
 };

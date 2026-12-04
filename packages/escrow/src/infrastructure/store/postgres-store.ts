@@ -8,9 +8,12 @@ import {
 import { neon } from "@neondatabase/serverless";
 import { StaleWrite } from "../../application/errors.ts";
 import type { EscrowStore } from "../../application/ports.ts";
+import type { StoredReputation } from "../../application/reputation-writer.ts";
 import type { AgentDecision } from "../../domain/decision.ts";
 import { type Escrow, type EscrowState, FINAL_STATES } from "../../domain/escrow.ts";
 import type { LedgerEntry, LedgerTotals } from "../../domain/ledger.ts";
+import type { SellerReputation } from "../../domain/reputation.ts";
+import { readReputations, writeReputation } from "./postgres-reputation.ts";
 
 export type Sql = (text: string, params: unknown[]) => Promise<Record<string, unknown>[]>;
 
@@ -109,6 +112,7 @@ export class PostgresEscrowStore implements EscrowStore {
   private readonly escrows: string;
   private readonly ledger: string;
   private readonly spend: string;
+  private readonly reputation: string;
 
   constructor(
     private readonly sql: Sql,
@@ -118,6 +122,7 @@ export class PostgresEscrowStore implements EscrowStore {
     this.escrows = `${prefix}escrows`;
     this.ledger = `${prefix}ledger`;
     this.spend = `${prefix}seller_spend`;
+    this.reputation = `${prefix}reputation`;
   }
 
   async insertIfAbsent(e: Escrow): Promise<{ inserted: boolean; escrow: Escrow }> {
@@ -264,5 +269,13 @@ export class PostgresEscrowStore implements EscrowStore {
       net: { minor: all - costs - inference, asset: "HBAR" },
       outsidePayers: (r.outside_payers as string[] | undefined) ?? [],
     };
+  }
+
+  reputations(sellers: readonly string[]): Promise<Map<string, StoredReputation>> {
+    return readReputations(this.sql, this.reputation, sellers);
+  }
+
+  saveReputation(seller: string, rep: SellerReputation, expectedVersion: number): Promise<void> {
+    return writeReputation(this.sql, this.reputation, seller, rep, expectedVersion);
   }
 }

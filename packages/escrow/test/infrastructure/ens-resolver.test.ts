@@ -1,11 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { FixedClock, must } from "@epitropos/testing";
-import {
-  applyVerdict,
-  emptyReputation,
-  encodeReputation,
-  REPUTATION_KEY,
-} from "../../src/domain/reputation.ts";
+import { REPUTATION_KEY } from "../../src/domain/reputation.ts";
 import {
   EnsResolver,
   PROMISE_KEYS,
@@ -169,48 +164,6 @@ describe("EnsResolver", () => {
       "rates.epitropos.eth",
     ]);
     expect(local.get("rates.epitropos.eth")?.ok).toBe(true);
-  });
-});
-
-describe("EnsResolver reputation", () => {
-  const AT = new Date("2026-12-07T09:00:00Z");
-  const withReputation = (text: string | null) => {
-    const clock = new FixedClock(new Date("2026-12-05T09:00:00Z"));
-    const read = async (_n: string, key: string) =>
-      key === REPUTATION_KEY ? text : (records[key] ?? null);
-    return new EnsResolver(read, clock);
-  };
-  const pruned = encodeReputation(
-    (["fail", "fail", "fail"] as const).reduce((r, v) => applyVerdict(r, v, AT), emptyReputation()),
-  );
-  const NAME = "rates.epitropos.eth";
-
-  test("refuses to quote a pruned seller with a fixed reason", async () => {
-    const out = (await withReputation(pruned).lookup([NAME])).get(NAME);
-    expect(out).toEqual({
-      ok: false,
-      reason: "pruned",
-      detail: "seller pruned after repeated failures",
-    });
-  });
-
-  test("quotes an active seller and exposes its reputation for display", async () => {
-    const active = encodeReputation(applyVerdict(emptyReputation(), "pass", AT));
-    const resolver = withReputation(active);
-    expect(must((await resolver.lookup([NAME])).get(NAME)).ok).toBe(true);
-    const shown = await resolver.display(NAME);
-    expect(shown.reputation).toMatchObject({ passes: 1, status: "active" });
-  });
-
-  test("no record or a malformed one does not block the seller", async () => {
-    for (const text of [null, "garbage"]) {
-      expect(must((await withReputation(text).lookup([NAME])).get(NAME)).ok).toBe(true);
-    }
-  });
-
-  test("display still shows a pruned seller's reputation", async () => {
-    const shown = await withReputation(pruned).display(NAME);
-    expect(shown.reputation?.status).toBe("pruned");
   });
 });
 

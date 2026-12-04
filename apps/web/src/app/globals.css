@@ -17,7 +17,8 @@
   --rule: color-mix(in srgb, var(--ink) 22%, var(--paper));
   --shadow: color-mix(in srgb, var(--ink) 20%, transparent);
   --display: var(--font-geist-serif), "Iowan Old Style", Georgia, serif;
-  --text: var(--font-text), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* One family everywhere: Geist Serif for headings and text alike; code keeps its monospace. */
+  --text: var(--font-geist-serif), "Iowan Old Style", Georgia, serif;
   --code: ui-monospace, "SF Mono", Menlo, monospace;
   --measure: 40rem;
   --header-h: 4rem;
@@ -50,7 +51,7 @@ body {
   color: var(--ink);
   font:
     1.0625rem / 1.55 var(--text),
-    sans-serif;
+    serif;
   -webkit-font-smoothing: antialiased;
   /* Paper grain: two offset dot layers. */
   background-color: var(--paper);

@@ -417,29 +417,21 @@
     opacity: 1;
   }
 }
+/* Each cloud is placed by the planner (size, height, opacity, speed); one drift, then it leaves. */
 .cloud {
+  position: absolute;
   left: 0;
-  animation: footer-cloud-drift linear infinite;
+  top: var(--cloud-top);
+  width: var(--cloud-w);
+  opacity: var(--cloud-opacity);
+  animation: footer-cloud-drift var(--cloud-duration) linear var(--cloud-delay) 1 both;
 }
-.cloud-1 {
-  top: 18%;
-  width: 34vw;
-  animation-duration: 140s;
-  animation-delay: -40s;
+.cloud picture {
+  position: static;
 }
-.cloud-2 {
-  top: 46%;
-  width: 26vw;
-  opacity: 0.75;
-  animation-duration: 95s;
-  animation-delay: -70s;
-}
-.cloud-3 {
-  top: 64%;
-  width: 20vw;
-  opacity: 0.5;
-  animation-duration: 65s;
-  animation-delay: -15s;
+.cloud[data-still] {
+  animation: none;
+  translate: calc(var(--cloud-top) * 6) 0;
 }
 /* The wind blows right to left: every cloud travels head first, its puffy wide end leading and
    the thin tail trailing behind, and the receipts blow the same way. */
@@ -505,15 +497,6 @@
   .sun-b,
   .gull {
     display: none;
-  }
-  .cloud-1 {
-    translate: 30vw 0;
-  }
-  .cloud-2 {
-    translate: 5vw 0;
-  }
-  .cloud-3 {
-    translate: 70vw 0;
   }
   .page {
     display: none;

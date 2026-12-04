@@ -131,7 +131,8 @@ table.ledger th {
   font-weight: 500;
 }
 table.ledger td.figure {
-  font-family: var(--code);
+  font-family: var(--text);
+  font-variant-numeric: tabular-nums;
   font-size: 0.85rem;
 }
 table.ledger tbody tr {

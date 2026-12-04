@@ -1,5 +1,4 @@
 import { GeistSerif } from "geist/font/serif";
-import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import { WalletProvider } from "../components/wallet-provider.tsx";
 import "./globals.css";
@@ -9,8 +8,6 @@ import "./hourglass.css";
 import "./scenes.css";
 import "./home.css";
 import "./ledger.css";
-
-const text = Inter({ subsets: ["latin"], variable: "--font-text", display: "swap" });
 
 const description =
   "Escrow for x402 agent payments on Hedera. A scheduled refund returns the money by itself unless the seller's answer keeps the promise in its ENS name.";
@@ -28,7 +25,7 @@ export const viewport = { themeColor: "#f2ede2" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${GeistSerif.variable} ${text.variable}`}>
+    <html lang="en" className={GeistSerif.variable}>
       <body>
         <a className="skip-link" href="#main">
           Skip to content

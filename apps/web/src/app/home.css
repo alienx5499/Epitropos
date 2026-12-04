@@ -226,7 +226,8 @@
   line-height: 1.15;
 }
 .choice-seller {
-  font-family: var(--code);
+  font-family: var(--text);
+  font-variant-numeric: tabular-nums;
   font-size: 0.85rem;
   color: var(--mid);
   overflow-wrap: anywhere;
@@ -248,7 +249,8 @@
   font-size: 0.94rem;
 }
 .wallet-account strong {
-  font-family: var(--code);
+  font-family: var(--text);
+  font-variant-numeric: tabular-nums;
   font-size: 0.95em;
   color: var(--mid);
 }
@@ -517,8 +519,8 @@
   border: 1.5px solid currentColor;
   border-radius: 52% 48% 55% 45% / 47% 56% 44% 53%;
   color: var(--mid);
-  font-family: var(--code);
-  font-size: 0.8rem;
+  font-family: var(--text);
+  font-size: 0.85rem;
 }
 .postcard h3 .n {
   translate: 0 -0.125rem;
@@ -846,7 +848,8 @@
   font-size: 0.94rem;
 }
 .strip-latest li > :first-child {
-  font-family: var(--code);
+  font-family: var(--text);
+  font-variant-numeric: tabular-nums;
   font-size: 0.85rem;
   color: var(--mid);
 }

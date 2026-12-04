@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Sprite } from "./art.tsx";
 import { ConnectHashpack } from "./connect-hashpack.tsx";
 import { Crabs } from "./crabs.tsx";
+import { FooterClouds } from "./footer-clouds.tsx";
 import { Gull } from "./gull.tsx";
 import { ShoreFriends } from "./shore-friends.tsx";
 
@@ -79,9 +80,7 @@ function FooterSky() {
         <Sprite name="sun-a" vw={13} className="sun-a" />
         <Sprite name="sun-b" vw={13} className="sun-b" />
       </span>
-      <Sprite name="sand" vw={70} className="cloud cloud-1" />
-      <Sprite name="cloud-b" vw={55} className="cloud cloud-2" />
-      <Sprite name="sand" vw={40} className="cloud cloud-3" />
+      <FooterClouds />
       <Sprite name="page1" vw={8} className="page page-1" />
       <Sprite name="page2" vw={7} className="page page-2" />
       <Sprite name="page3" vw={6} className="page page-3" />

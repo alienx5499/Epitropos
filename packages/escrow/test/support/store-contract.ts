@@ -138,10 +138,19 @@ export const escrowStoreContract = (name: string, make: () => EscrowStore): void
       await store.save(next, 0);
       const failed = transition(next, "failed", {
         verdict: { kind: "fail", reasons: ["stale"] },
+        measured: { latencyMs: 300, ageSec: 610, at: new Date(t0.getTime() + 10_000) },
         logPending: true,
       });
       await store.save(failed, 1);
       expect(await store.get(pid(1))).toEqual(failed);
+    });
+
+    test("listLogPending returns only escrows whose log entry is still owed", async () => {
+      const store = make();
+      for (const n of [1, 2]) await store.insertIfAbsent(escrowFor(n));
+      await store.save(amend(escrowFor(2), { logPending: true }), 0);
+      expect((await store.listLogPending(10)).map((e) => e.paymentId)).toEqual([pid(2)]);
+      expect(await store.listLogPending(0)).toHaveLength(0);
     });
 
     test("the payee survives insert and a payout attempt time survives save", async () => {

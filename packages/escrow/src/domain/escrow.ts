@@ -1,5 +1,5 @@
 import type { AccountId, Money, PaymentId } from "@epitropos/shared-kernel";
-import type { Verdict } from "./check.ts";
+import type { CheckMeasure, Verdict } from "./check.ts";
 
 export type EscrowState =
   | "opened"
@@ -26,6 +26,7 @@ export type Escrow = {
   readonly scheduleId: string | null;
   readonly expiresAt: Date | null;
   readonly verdict: Verdict | null;
+  readonly measured: CheckMeasure | null;
   readonly txs: Readonly<Partial<Record<TxKind, string>>>;
   readonly logPending: boolean;
   // True once the Hedera fees this escrow caused are booked as one ledger cost row.
@@ -72,6 +73,7 @@ export const newEscrow = (
   scheduleId: null,
   expiresAt: null,
   verdict: null,
+  measured: null,
   txs: {},
   logPending: false,
   costed: false,

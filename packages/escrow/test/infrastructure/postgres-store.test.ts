@@ -20,7 +20,11 @@ describe("postgres row mapping", () => {
     const e = transition(
       await stored(mem, 1, "clock_running", { payTo: "0.0.7001" as AccountId }),
       "failed",
-      { verdict: { kind: "fail", reasons: ["stale", "too_slow"] }, logPending: true },
+      {
+        verdict: { kind: "fail", reasons: ["stale", "too_slow"] },
+        measured: { latencyMs: 2400, ageSec: 700, at: new Date("2026-12-05T09:00:10Z") },
+        logPending: true,
+      },
     );
     const p = toParams(e);
     const row = {
@@ -40,6 +44,7 @@ describe("postgres row mapping", () => {
       created_at: new Date(p[13] as string),
       pay_to: p[14],
       payout_tried_at: p[15] === null ? null : new Date(p[15] as string),
+      measured: p[16] === null ? null : JSON.parse(p[16] as string),
     };
     expect(fromRow(row)).toEqual(e);
   });

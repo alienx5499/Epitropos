@@ -43,6 +43,10 @@ export class MemoryEscrowStore implements EscrowStore {
     return out;
   }
 
+  async listLogPending(limit: number): Promise<Escrow[]> {
+    return [...this.escrows.values()].filter((e) => e.logPending).slice(0, limit);
+  }
+
   async listUncosted(limit: number): Promise<Escrow[]> {
     const final = await this.listByState(FINAL_STATES, Number.MAX_SAFE_INTEGER);
     return final.filter((e) => !e.costed).slice(0, limit);

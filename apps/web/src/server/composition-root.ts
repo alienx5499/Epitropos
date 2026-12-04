@@ -4,6 +4,7 @@ import {
   MemoryEscrowStore,
   reconcileRefunds,
   recoverPayouts,
+  retryCheckLogs,
 } from "@epitropos/escrow";
 import {
   EnsResolver,
@@ -103,7 +104,8 @@ export const app = () => {
 let lastReconcile = 0;
 
 // Pages call this before reading, so refunds Hedera ran by itself show up without a cron job, and
-// a seller whose payout failed after the refund schedule was deleted still gets paid.
+// a seller whose payout failed after the refund schedule was deleted still gets paid, and check
+// log entries HCS refused earlier are written.
 export const reconcileNow = async (): Promise<void> => {
   const now = Date.now();
   if (now - lastReconcile < 10_000) return;
@@ -123,4 +125,5 @@ export const reconcileNow = async (): Promise<void> => {
     },
     50,
   );
+  await retryCheckLogs({ store: deps.store, checkLog: deps.checkLog }, 20);
 };

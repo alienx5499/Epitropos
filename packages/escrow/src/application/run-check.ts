@@ -1,32 +1,13 @@
-import { type PaymentId, tinybar, withRetry } from "@epitropos/shared-kernel";
+import { type PaymentId, withRetry } from "@epitropos/shared-kernel";
 import { ageSec, judge, type SellerResponse } from "../domain/check.ts";
 import { amend, type Escrow, transition } from "../domain/escrow.ts";
-import { splitPayment } from "../domain/fee.ts";
 import type { SellerPromise } from "../domain/promise.ts";
+import { checkLogEntry } from "./check-log-entry.ts";
 import { StaleWrite, UnknownEscrow } from "./errors.ts";
-import type { CheckLog, CheckLogEntry } from "./ports.ts";
+import type { CheckLog } from "./ports.ts";
 import { type SettlePassDeps, settlePass } from "./settle-pass.ts";
 
 export type RunCheckDeps = SettlePassDeps & { readonly checkLog: CheckLog };
-
-const zeroLike = (e: Escrow) =>
-  e.price.asset === "HBAR" ? tinybar(0n) : { ...e.price, minor: 0n };
-
-const logEntry = (e: Escrow, p: SellerPromise, r: SellerResponse, now: Date): CheckLogEntry => {
-  const pass = e.verdict?.kind === "pass";
-  return {
-    paymentId: e.paymentId,
-    seller: e.seller,
-    verdict: pass ? "pass" : "fail",
-    reasons: e.verdict?.kind === "fail" ? e.verdict.reasons : [],
-    latencyMs: r.latencyMs,
-    ageSec: ageSec(p, r.body, now),
-    price: e.price,
-    fee: pass ? splitPayment(e.price).fee : zeroLike(e),
-    scheduleId: e.scheduleId,
-    at: now,
-  };
-};
 
 // Writes the log outcome onto whatever state the escrow reached, retrying once on a race.
 const recordLog = async (
@@ -62,7 +43,13 @@ export const runCheck = async (
 
   const now = deps.clock.now();
   const verdict = judge(p, r, now);
-  const judged = transition(e, verdict.kind === "pass" ? "passed" : "failed", { verdict });
+  const measured = { latencyMs: r.latencyMs, ageSec: ageSec(p, r.body, now), at: now };
+  const judged = transition(e, verdict.kind === "pass" ? "passed" : "failed", {
+    verdict,
+    measured,
+  });
+  const entry = checkLogEntry(judged);
+  if (!entry) throw new Error(`judged escrow ${paymentId} has no log entry`);
   try {
     await deps.store.save(judged, e.version);
   } catch (err) {
@@ -71,7 +58,7 @@ export const runCheck = async (
   }
 
   const [logged, settled] = await Promise.allSettled([
-    withRetry(() => deps.checkLog.append(logEntry(judged, p, r, now)), {
+    withRetry(() => deps.checkLog.append(entry), {
       attempts: 3,
       baseMs: deps.retryBaseMs ?? 250,
       maxMs: 2000,

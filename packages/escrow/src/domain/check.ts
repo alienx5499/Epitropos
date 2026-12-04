@@ -9,6 +9,13 @@ export type SellerResponse = {
 
 export type FailReason = "status_not_ok" | "bad_json" | "missing_field" | "too_slow" | "stale";
 
+// What the check saw, kept so a check log entry can be written again later exactly as it was.
+export type CheckMeasure = {
+  readonly latencyMs: number;
+  readonly ageSec: number | null;
+  readonly at: Date;
+};
+
 export type Verdict = { kind: "pass" } | { kind: "fail"; reasons: readonly FailReason[] };
 
 // Seller clocks drift a little; a stamp further ahead than this is not trusted as fresh.

@@ -1,3 +1,4 @@
+export * from "./check-log-entry.ts";
 export * from "./errors.ts";
 export * from "./get-escrow.ts";
 export * from "./list-ledger.ts";
@@ -6,5 +7,6 @@ export * from "./payout.ts";
 export * from "./ports.ts";
 export * from "./reconcile-refunds.ts";
 export * from "./recover-payouts.ts";
+export * from "./retry-check-logs.ts";
 export * from "./run-check.ts";
 export * from "./settle-pass.ts";

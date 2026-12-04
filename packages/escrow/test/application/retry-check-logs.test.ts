@@ -64,14 +64,16 @@ describe("retryCheckLogs", () => {
     ]);
   });
 
-  test("an entry that fails again stays pending and the rest still go out", async () => {
+  test("a refused write stops the run; every entry stays pending for the next one", async () => {
     const deps = setup();
     await pendingCheck(deps, 1);
     await pendingCheck(deps, 2);
     deps.checkLog.failNext(new Permanent("TOPIC_EXPIRED"));
-    expect(await retryCheckLogs(deps)).toBe(1);
+    expect(await retryCheckLogs(deps)).toBe(0);
+    expect(deps.checkLog.entries).toHaveLength(0);
     expect(must(await deps.store.get(pid(1))).logPending).toBe(true);
-    expect(must(await deps.store.get(pid(2))).logPending).toBe(false);
+    expect(must(await deps.store.get(pid(2))).logPending).toBe(true);
+    expect(await retryCheckLogs(deps)).toBe(2);
   });
 
   test("nothing pending means no writes", async () => {

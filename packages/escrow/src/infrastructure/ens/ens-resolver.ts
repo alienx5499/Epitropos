@@ -16,16 +16,17 @@ export type TextReader = (name: string, key: string) => Promise<string | null>;
 const TTL_MS = 60_000;
 const MAX_NAMES = 256;
 
-type Cached = { value: PromiseParse; expiresAt: number };
+type Cached = { value: PromiseParse; readAt: number };
 
 // Reads go through the Universal Resolver; multicall batching folds same-tick reads into one call.
+// No retries: viem's default 3 retries turn the 4 s budget into 17 s while an RPC hangs.
 export const viemTextReader = (
   rpcUrl: string,
   universalResolverAddress?: `0x${string}`,
 ): TextReader => {
   const client = createPublicClient({
     chain: sepolia,
-    transport: http(rpcUrl, { timeout: 4000 }),
+    transport: http(rpcUrl, { timeout: 4000, retryCount: 0 }),
     batch: { multicall: true },
   });
   return async (name, key) =>
@@ -55,7 +56,7 @@ export class EnsResolver implements PromiseDirectory {
       return Promise.resolve({ ok: false, reason: "bad_field", detail: "not a valid ENS name" });
     }
     const hit = this.cache.get(name);
-    if (hit && hit.expiresAt > this.clock.now().getTime()) return Promise.resolve(hit.value);
+    if (hit && hit.readAt + TTL_MS > this.clock.now().getTime()) return Promise.resolve(hit.value);
     const pending = this.inFlight.get(name);
     if (pending) return pending;
     const fetching = this.fetch(name).finally(() => this.inFlight.delete(name));
@@ -71,7 +72,9 @@ export class EnsResolver implements PromiseDirectory {
       // An RPC hiccup is not the seller's fault, so it is not cached against them. The error can name
       // the RPC URL and its key: only redacted text reaches the log, and none reaches `detail`.
       console.warn(`ens read for ${name} failed: ${safeErrorText(e)}`);
-      return { ok: false, reason: "missing_record", detail: "ens read failed" };
+      // The last good answer, even expired, beats blaming the seller for an RPC outage.
+      const last = this.cache.get(name);
+      return last ? last.value : { ok: false, reason: "missing_record", detail: "ens read failed" };
     }
     const [context, endpoint, promise] = values;
     const value = parsePromise(
@@ -89,6 +92,6 @@ export class EnsResolver implements PromiseDirectory {
       const oldest = this.cache.keys().next().value;
       if (oldest !== undefined) this.cache.delete(oldest);
     }
-    this.cache.set(name, { value, expiresAt: this.clock.now().getTime() + TTL_MS });
+    this.cache.set(name, { value, readAt: this.clock.now().getTime() });
   }
 }

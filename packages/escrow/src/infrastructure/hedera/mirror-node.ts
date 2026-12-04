@@ -1,4 +1,4 @@
-import { type Money, Transient, tinybar } from "@epitropos/shared-kernel";
+import { type Money, safeErrorText, Transient, tinybar } from "@epitropos/shared-kernel";
 import type {
   PayoutHistory,
   PayoutQuery,
@@ -25,8 +25,34 @@ const MEMO_PAGES = 5;
 
 const entityNum = (id: string) => Number(id.split(".")[2]);
 
+// Runs `fn` over `items`, at most FEE_CONCURRENCY at once. An item that fails is skipped, so one
+// mirror hiccup does not throw away the rest; callers treat a missing answer as "not known yet".
+const eachCapped = async (
+  items: readonly string[],
+  fn: (item: string) => Promise<void>,
+): Promise<void> => {
+  const queue = [...items];
+  const failed: string[] = [];
+  const worker = async () => {
+    for (let item = queue.shift(); item !== undefined; item = queue.shift()) {
+      try {
+        await fn(item);
+      } catch (e) {
+        failed.push(safeErrorText(e));
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(FEE_CONCURRENCY, queue.length) }, worker));
+  if (failed.length > 0) console.warn(`mirror: ${failed.length} lookups skipped: ${failed[0]}`);
+};
+
 // Mirror timestamps are "seconds.nanos"; millisecond precision is enough for display and order.
 const fromStamp = (s: string) => new Date(Math.floor(Number(s) * 1000));
+
+const toStatus = (s: MirrorSchedule): Status => {
+  const at = s.executed_timestamp;
+  return { executedAt: at ? fromStamp(at) : null, deleted: s.deleted, txId: at };
+};
 
 // "0.0.1@123.456" is the SDK form; the mirror wants "0.0.1-123-456".
 const mirrorTxPath = (id: string) => {
@@ -87,31 +113,27 @@ export class MirrorNode implements ScheduleStatusReader, TxFeeReader, PayoutHist
       const body: { schedules?: MirrorSchedule[]; links?: { next: string | null } } | null =
         await this.get(path);
       for (const s of body?.schedules ?? []) {
-        if (!wanted.has(s.schedule_id)) continue;
-        const at = s.executed_timestamp;
-        out.set(s.schedule_id, {
-          executedAt: at ? fromStamp(at) : null,
-          deleted: s.deleted,
-          txId: at,
-        });
+        if (wanted.has(s.schedule_id)) out.set(s.schedule_id, toStatus(s));
       }
       path = body?.links?.next ?? null;
     }
+    // One old row widens the range past the page cap; the ids it left unread are fetched directly.
+    const missing = [...wanted].filter((id) => !out.has(id));
+    await eachCapped(missing, async (id) => {
+      const s = await this.get<MirrorSchedule>(`/api/v1/schedules/${id}`);
+      if (s) out.set(id, toStatus(s));
+    });
     return out;
   }
 
   // The mirror has no multi-id transaction filter, so lookups run in parallel with a cap.
   async fees(txIds: readonly string[]): Promise<Map<string, Money>> {
     const out = new Map<string, Money>();
-    const queue = [...txIds];
-    const worker = async () => {
-      for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
-        const body = await this.get<{ transactions?: MirrorTx[] }>(mirrorTxPath(id));
-        const tx = body?.transactions?.[0];
-        if (tx) out.set(id, tinybar(BigInt(tx.charged_tx_fee)));
-      }
-    };
-    await Promise.all(Array.from({ length: Math.min(FEE_CONCURRENCY, queue.length) }, worker));
+    await eachCapped(txIds, async (id) => {
+      const body = await this.get<{ transactions?: MirrorTx[] }>(mirrorTxPath(id));
+      const tx = body?.transactions?.[0];
+      if (tx) out.set(id, tinybar(BigInt(tx.charged_tx_fee)));
+    });
     return out;
   }
 

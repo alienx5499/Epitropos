@@ -82,6 +82,32 @@ describe("MirrorNode.statuses", () => {
     expect(must(out.get("0.0.11701319")).deleted).toBe(true);
   });
 
+  test("ids the capped range scan did not reach are read one by one", async () => {
+    // One old stuck schedule plus a new one, with 1,000 other escrow schedules between them.
+    const f = fakeFetch((url) => {
+      const one = url.pathname.match(/\/schedules\/0\.0\.(\d+)$/);
+      if (one) return schedule(Number(one[1]), one[1] === "5000" ? "1796218736.000000001" : null);
+      const after = Number(url.searchParams.get("after") ?? 3000);
+      return {
+        schedules: Array.from({ length: 100 }, (_, i) => schedule(after + 1 + i, null)),
+        links: { next: `/api/v1/schedules?account.id=${ESCROW}&after=${after + 100}` },
+      };
+    });
+    const out = await new MirrorNode(ESCROW, f.fn).statuses(["0.0.3001", "0.0.5000"]);
+    expect(out.size).toBe(2);
+    expect(must(out.get("0.0.5000")).executedAt).toEqual(new Date(1796218736000));
+    expect(f.urls.filter((u) => u.pathname.endsWith("/schedules/0.0.5000"))).toHaveLength(1);
+    expect(f.urls.some((u) => u.pathname.endsWith("/schedules/0.0.3001"))).toBe(false);
+  });
+
+  test("an id the mirror does not know stays out of the answer", async () => {
+    const f = fakeFetch((url) =>
+      url.pathname.endsWith("/schedules") ? { schedules: [], links: { next: null } } : undefined,
+    );
+    expect((await new MirrorNode(ESCROW, f.fn).statuses(["0.0.1"])).size).toBe(0);
+    expect(f.urls).toHaveLength(2);
+  });
+
   test("no ids means no request", async () => {
     const f = fakeFetch(() => ({}));
     expect((await new MirrorNode(ESCROW, f.fn).statuses([])).size).toBe(0);
@@ -123,6 +149,17 @@ describe("MirrorNode.fees", () => {
     const ids = Array.from({ length: 12 }, (_, i) => `0.0.1@1.${i}`);
     expect((await new MirrorNode(ESCROW, f.fn).fees(ids)).size).toBe(12);
     expect(f.peak()).toBeLessThanOrEqual(5);
+  });
+
+  test("one failed lookup skips that id and keeps the fees that did come back", async () => {
+    const f = fakeFetch((url) => {
+      if (url.pathname.endsWith("-1-3")) throw new Error("socket hang up");
+      return { transactions: [{ charged_tx_fee: 7, scheduled: false }] };
+    });
+    const ids = Array.from({ length: 6 }, (_, i) => `0.0.1@1.${i}`);
+    const out = await new MirrorNode(ESCROW, f.fn).fees(ids);
+    expect(out.size).toBe(5);
+    expect(out.has("0.0.1@1.3")).toBe(false);
   });
 });
 

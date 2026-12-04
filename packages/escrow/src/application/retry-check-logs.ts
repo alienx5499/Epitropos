@@ -24,7 +24,9 @@ export const retryCheckLogs = async (deps: RetryCheckLogsDeps, limit = 20): Prom
       done++;
     } catch (err) {
       if (err instanceof StaleWrite) continue;
+      // If HCS refused this write it will refuse the next; the rest wait for the next run.
       console.warn(`check log retry failed for ${e.paymentId}: ${safeErrorText(err)}`);
+      break;
     }
   }
   return done;

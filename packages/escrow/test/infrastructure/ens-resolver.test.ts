@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { FixedClock, must } from "@epitropos/testing";
-import { EnsResolver, PROMISE_KEYS } from "../../src/infrastructure/ens/ens-resolver.ts";
+import {
+  EnsResolver,
+  PROMISE_KEYS,
+  viemTextReader,
+} from "../../src/infrastructure/ens/ens-resolver.ts";
 
 const PROMISE = JSON.stringify({
   v: 1,
@@ -20,7 +24,8 @@ const records: Record<string, string> = {
   "eth.epitropos.promise": PROMISE,
 };
 
-const setup = (delayMs = 0, fail = false) => {
+const setup = (delayMs = 0, failFirst = false) => {
+  let fail = failFirst;
   const reads: string[] = [];
   const clock = new FixedClock(new Date("2026-12-05T09:00:00Z"));
   const read = async (name: string, key: string) => {
@@ -29,7 +34,10 @@ const setup = (delayMs = 0, fail = false) => {
     if (fail) throw new Error("HTTP request failed. URL: https://rpc.example/v2/SECRETKEY");
     return name.endsWith("epitropos.eth") ? (records[key] ?? null) : null;
   };
-  return { reads, clock, resolver: new EnsResolver(read, clock) };
+  const failReads = (on: boolean) => {
+    fail = on;
+  };
+  return { reads, clock, failReads, resolver: new EnsResolver(read, clock) };
 };
 
 describe("EnsResolver", () => {
@@ -83,6 +91,16 @@ describe("EnsResolver", () => {
     expect(reads).toHaveLength(6);
   });
 
+  test("a read error after the cache expired serves the last good value", async () => {
+    const { resolver, reads, clock, failReads } = setup();
+    await resolver.lookup(["rates.epitropos.eth"]);
+    clock.advance(61_000);
+    failReads(true);
+    const out = must((await resolver.lookup(["rates.epitropos.eth"])).get("rates.epitropos.eth"));
+    expect(out.ok).toBe(true);
+    expect(reads).toHaveLength(6);
+  });
+
   test("names are normalised so case does not split the cache", async () => {
     const { resolver, reads } = setup();
     await resolver.lookup(["Rates.Epitropos.eth"]);
@@ -110,5 +128,25 @@ describe("EnsResolver", () => {
       "rates.epitropos.eth",
     ]);
     expect(local.get("rates.epitropos.eth")?.ok).toBe(true);
+  });
+});
+
+describe("viemTextReader", () => {
+  test("a failing RPC is asked once per call, not retried", async () => {
+    let hits = 0;
+    const srv = Bun.serve({
+      port: 0,
+      fetch: () => {
+        hits++;
+        return new Response("down", { status: 503 });
+      },
+    });
+    try {
+      const read = viemTextReader(`http://127.0.0.1:${srv.port}`);
+      await expect(read("rates.epitropos.eth", "agent-context")).rejects.toThrow();
+      expect(hits).toBe(1);
+    } finally {
+      srv.stop(true);
+    }
   });
 });

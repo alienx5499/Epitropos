@@ -136,5 +136,5 @@ export const reconcileNow = async (): Promise<void> => {
     },
     50,
   );
-  await retryCheckLogs({ store: deps.store, checkLog: deps.checkLog }, 20);
+  await retryCheckLogs({ store: deps.store, checkLog: deps.checkLog }, 5);
 };

@@ -10,6 +10,7 @@ export * from "./ports.ts";
 export * from "./reconcile-refunds.ts";
 export * from "./record-receipts.ts";
 export * from "./recover-agent-cancels.ts";
+export * from "./recover-opened.ts";
 export * from "./recover-payouts.ts";
 export * from "./release-pass.ts";
 export * from "./reputation-writer.ts";

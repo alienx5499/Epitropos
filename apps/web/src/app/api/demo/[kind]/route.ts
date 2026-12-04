@@ -3,7 +3,8 @@ import { app, reputationSettled } from "../../../../server/composition-root.ts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 30;
+// Settle, schedule, judge, delete and pay are each a Hedera round trip of a few seconds.
+export const maxDuration = 60;
 
 export async function POST(_req: Request, ctx: { params: Promise<{ kind: string }> }) {
   const { kind } = await ctx.params;

@@ -8,6 +8,7 @@ import {
   reconcileRefunds,
   recordReceipts,
   recoverAgentCancels,
+  recoverOpened,
   recoverPayouts,
   retryCheckLogs,
   retryReputations,
@@ -177,6 +178,8 @@ export const reputationSettled = (): Promise<void> =>
 export const reconcileNow = throttledSteps(() => {
   const { deps, mirror, receipts } = app();
   const steps: Step[] = [
+    // First, so an open that stopped half way gets its refund clock before anything else.
+    ["opens", () => recoverOpened(deps, 50)],
     [
       "refunds",
       () =>

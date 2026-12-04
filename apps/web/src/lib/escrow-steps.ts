@@ -112,7 +112,8 @@ const outcomeSteps = (e: EscrowView): Step[] => {
     {
       key: "clock",
       title: "Refund clock set on Hedera",
-      detail: e.expiresAt ? `Refund scheduled for ${utcTime(e.expiresAt)}` : undefined,
+      detail:
+        e.scheduleId && e.expiresAt ? `Refund scheduled for ${utcTime(e.expiresAt)}` : undefined,
       status: e.scheduleId ? "done" : "active",
       link: e.scheduleId
         ? {

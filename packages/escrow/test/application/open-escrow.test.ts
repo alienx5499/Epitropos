@@ -9,6 +9,7 @@ import {
 import { FakeBalance, FakePayouts, FakeRefundClock, FixedClock, must } from "@epitropos/testing";
 import { openEscrow } from "../../src/application/open-escrow.ts";
 import type { SettledPayment } from "../../src/application/ports.ts";
+import { recoverOpened } from "../../src/application/recover-opened.ts";
 import { MemoryEscrowStore } from "../../src/infrastructure/store/memory-store.ts";
 import { promise } from "../support/promise.ts";
 
@@ -68,24 +69,19 @@ describe("openEscrow", () => {
       openEscrow(deps, settled, promise()),
     ]);
     expect(deps.refundClock.created).toBe(1);
-    expect(a.scheduleId).toBe(b.scheduleId);
+    expect(deps.refundClock.starts).toHaveLength(1);
+    expect([a.state, b.state].sort()).toEqual(["clock_running", "opened"]);
     expect(must(await deps.store.get(settled.paymentId)).state).toBe("clock_running");
   });
 
-  test("three Transient start failures refund the buyer directly", async () => {
+  test("three Transient start failures leave the escrow opened and pay nothing", async () => {
     const deps = setup();
     deps.refundClock.failNext(new Transient("BUSY"), 3);
     const e = await openEscrow(deps, settled, promise());
     expect(deps.refundClock.starts).toHaveLength(3);
-    expect(deps.payouts.paid).toEqual([
-      {
-        to: settled.payer,
-        amount: settled.amount,
-        memo: `epitropos:refund:${settled.paymentId}`,
-      },
-    ]);
-    expect(e.state).toBe("refunded_direct");
-    expect(e.txs.refund).toBe("0.0.1@3.1");
+    expect(deps.payouts.paid).toHaveLength(0);
+    expect(e.state).toBe("opened");
+    expect(e.expiresAt).toEqual(new Date(now.getTime() + 180_000));
   });
 
   test("a Permanent start failure refunds directly without retrying", async () => {
@@ -94,6 +90,10 @@ describe("openEscrow", () => {
     const e = await openEscrow(deps, settled, promise());
     expect(deps.refundClock.starts).toHaveLength(1);
     expect(e.state).toBe("refunded_direct");
+    expect(e.payoutTriedAt).toEqual(now);
+    expect(deps.payouts.paid).toEqual([
+      { to: settled.payer, amount: settled.amount, memo: `epitropos:refund:${settled.paymentId}` },
+    ]);
   });
 
   test("a balance below price plus the 1 HBAR reserve refunds without a clock", async () => {
@@ -114,5 +114,51 @@ describe("openEscrow", () => {
     deps.payouts.failNext(new Permanent("INSUFFICIENT_PAYER_BALANCE"));
     await expect(openEscrow(deps, settled, promise())).rejects.toThrow(Permanent);
     expect(must(await deps.store.get(settled.paymentId)).state).toBe("opened");
+  });
+});
+
+describe("recoverOpened", () => {
+  const stalled = async () => {
+    const deps = setup();
+    deps.refundClock.failNext(new Transient("timeout"), 3);
+    await openEscrow(deps, settled, promise());
+    return deps;
+  };
+
+  test("waits out a fresh open, then starts the clock with the expiry from the purchase", async () => {
+    const deps = await stalled();
+    expect(await recoverOpened(deps)).toBe(0);
+    deps.clock.advance(60_000);
+    expect(await recoverOpened(deps)).toBe(1);
+    const e = must(await deps.store.get(settled.paymentId));
+    expect(e.state).toBe("clock_running");
+    expect(deps.refundClock.starts.at(-1)?.expiresAt).toEqual(new Date(now.getTime() + 180_000));
+    expect(deps.payouts.paid).toHaveLength(0);
+    expect(await recoverOpened(deps)).toBe(0);
+  });
+
+  test("a retry of the same payment never starts a clock of its own", async () => {
+    const deps = await stalled();
+    deps.clock.advance(5_000);
+    expect((await openEscrow(deps, settled, promise())).state).toBe("opened");
+    expect(deps.refundClock.starts).toHaveLength(3);
+  });
+
+  test("too close to expiry it leaves the escrow alone rather than guess", async () => {
+    const deps = await stalled();
+    deps.clock.advance(170_000);
+    expect(await recoverOpened(deps)).toBe(0);
+    expect(deps.refundClock.starts).toHaveLength(3);
+    expect(deps.payouts.paid).toHaveLength(0);
+  });
+
+  test("an escrow whose direct refund was tried is never started again", async () => {
+    const deps = setup(0n);
+    deps.payouts.failNext(new Transient("timeout"));
+    await expect(openEscrow(deps, settled, promise())).rejects.toThrow(Transient);
+    deps.balance.balance = tinybar(100_000_000_000n);
+    deps.clock.advance(60_000);
+    expect(await recoverOpened(deps)).toBe(0);
+    expect(deps.refundClock.starts).toHaveLength(0);
   });
 });

@@ -1,5 +1,6 @@
 import type { Money, PaymentId } from "@epitropos/shared-kernel";
 import type { FailReason } from "./check.ts";
+import { decisionHash } from "./decision.ts";
 import { type Escrow, type EscrowState, FINAL_STATES } from "./escrow.ts";
 
 // What an escrow's final outcome says, written once per payment to an outside ledger.
@@ -21,9 +22,12 @@ export const receiptOf = (e: Escrow): VerdictReceipt | null => {
   if (!FINAL_STATES.includes(e.state) || !e.verdict || !e.txs.log || e.txs.receipt || !settleTx) {
     return null;
   }
+  // The promise check may pass while the agent still pulls the money back; the receipt says so.
+  const verdict = e.state === "cancelled_by_agent" ? "cancelled_by_agent" : e.verdict.kind;
   return {
     paymentId: e.paymentId,
-    verdict: e.verdict.kind,
+    verdict,
+    ...(e.decision ? { decisionHash: decisionHash(e.decision) } : {}),
     reasons: e.verdict.kind === "fail" ? e.verdict.reasons : [],
     outcome: e.state,
     price: e.price,

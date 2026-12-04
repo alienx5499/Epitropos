@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { parseAccountId, parsePaymentId, tinybar } from "@epitropos/shared-kernel";
+import { decisionHash } from "../../src/domain/decision.ts";
 import { type Escrow, type EscrowState, newEscrow } from "../../src/domain/escrow.ts";
 import { owesReceipt, receiptOf } from "../../src/domain/receipt.ts";
 
@@ -80,5 +81,29 @@ describe("receiptOf", () => {
 
   test("an escrow that owes no receipt has none", () => {
     expect(receiptOf(at("passed"))).toBe(null);
+  });
+});
+
+describe("receiptOf with an agent decision", () => {
+  const decision = {
+    verdict: "cancel",
+    reason: "rate is far from the reference",
+    model: "m",
+    inputHash: "0xab",
+    rate: { usdPerHbar: 0.2, source: "coingecko", at: "2026-12-05T09:00:00.000Z" },
+    costMicroUsd: 12,
+  } as const;
+
+  test("an agent cancel is receipted as cancelled_by_agent with the decision hash", () => {
+    const r = receiptOf(
+      at("cancelled_by_agent", { decision, txs: { log: "0.0.1@4.1", refund: "0.0.1@5.1" } }),
+    );
+    expect(r?.verdict).toBe("cancelled_by_agent");
+    expect(r?.settleTx).toBe("0.0.1@5.1");
+    expect(r?.decisionHash).toBe(decisionHash(decision));
+  });
+
+  test("a pass with no decision carries no hash", () => {
+    expect(receiptOf(at("paid_out"))?.decisionHash).toBeUndefined();
   });
 });

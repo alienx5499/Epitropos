@@ -7,7 +7,6 @@ import { Motion } from "../components/motion.tsx";
 import { PaymentStory } from "../components/payment-story.tsx";
 import { SiteFooter, SiteHeader } from "../components/site-chrome.tsx";
 import { SystemMap } from "../components/system-map.tsx";
-import { VisitorBuy } from "../components/visitor-buy.tsx";
 import { demoSellers, directory } from "../server/directory.ts";
 import { promiseTerms } from "../server/promise-terms.ts";
 
@@ -93,11 +92,17 @@ export default async function Home() {
                 Try a paid call
               </h2>
               <p data-reveal>
-                Each button makes one real testnet payment from the demo buyer and follows it from
-                payment to payout or refund. Every step links to HashScan.
+                Each button makes one real testnet payment and follows it from payment to payout or
+                refund. The demo buyer pays for you, or connect HashPack and pay from your own
+                account. Every step links to HashScan.
               </p>
             </div>
-            <DemoPanel sellers={sellers} />
+            <DemoPanel
+              sellers={[
+                { kind: "good", name: sellers.good, priceTinybars: hbarPrice(live) },
+                { kind: "stale", name: sellers.stale, priceTinybars: hbarPrice(stale) },
+              ]}
+            />
           </div>
         </section>
 
@@ -214,13 +219,6 @@ export default async function Home() {
             </a>
           </div>
         </section>
-
-        <VisitorBuy
-          sellers={[
-            { kind: "good", name: sellers.good, priceTinybars: hbarPrice(live) },
-            { kind: "stale", name: sellers.stale, priceTinybars: hbarPrice(stale) },
-          ]}
-        />
       </main>
       <SiteFooter />
       <Motion />

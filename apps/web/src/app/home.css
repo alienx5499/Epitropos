@@ -22,6 +22,49 @@
     gap: 3rem;
   }
 }
+.demo-controls {
+  display: grid;
+  gap: 1rem;
+}
+/* Who pays: two segments; the chosen one is a paper tab on the ink field. */
+.payer {
+  display: inline-grid;
+  grid-auto-flow: column;
+  justify-self: start;
+  gap: 0;
+  margin: 0;
+  padding: 0.25rem;
+  border: 1.5px solid var(--soft);
+  border-radius: 999px;
+}
+.payer legend {
+  margin-bottom: 0.5rem;
+  color: var(--soft);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+.payer-option {
+  position: relative;
+  padding: 0.5rem 1.125rem;
+  border-radius: 999px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 200ms var(--ease),
+    color 200ms var(--ease);
+}
+.payer-option input {
+  position: absolute;
+  opacity: 0;
+}
+.payer-option:has(input:checked) {
+  background: var(--paper);
+  color: var(--ink);
+}
+.payer-option:has(input:focus-visible) {
+  outline: 0.1875rem solid var(--soft);
+  outline-offset: 0.125rem;
+}
 .choices {
   display: grid;
   gap: 0.75rem;
@@ -647,4 +690,12 @@
 }
 .wallet-cli[open] summary {
   margin-bottom: 1rem;
+}
+
+/* The wallet controls sit on the demo's ink field. */
+.demo .wallet-account strong {
+  color: var(--soft);
+}
+.demo .wallet-cli summary {
+  color: var(--soft);
 }

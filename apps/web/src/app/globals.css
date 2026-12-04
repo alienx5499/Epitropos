@@ -166,3 +166,30 @@ ol.timeline li:first-child {
 .error {
   color: var(--rose);
 }
+.totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+}
+table.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  display: block;
+  overflow-x: auto;
+}
+table.ledger th,
+table.ledger td {
+  text-align: left;
+  padding: 6px 10px 6px 0;
+  border-bottom: 1px solid var(--soft);
+  white-space: nowrap;
+}
+table.ledger th {
+  color: var(--mid);
+  font-weight: 500;
+}
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

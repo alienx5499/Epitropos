@@ -1,4 +1,11 @@
 import type { LedgerPage } from "@epitropos/escrow";
+import {
+  formatHbar,
+  formatUsdPerHbar,
+  hashscanTx,
+  tinybar,
+  usdOfTinybars,
+} from "@epitropos/shared-kernel";
 
 // Plain JSON for the ledger: tinybars as strings so no amount passes through a float.
 export const ledgerJson = (page: LedgerPage) => ({
@@ -19,3 +26,55 @@ export const ledgerJson = (page: LedgerPage) => ({
     outsidePayers: page.totals.outsidePayers,
   },
 });
+
+type Amount = { hbar: string; usd: string };
+export type LedgerViewModel = {
+  readonly rows: readonly {
+    key: string;
+    at: string;
+    kind: string;
+    payer: string;
+    hbar: string;
+    txId: string;
+    txHref: string;
+  }[];
+  readonly nextHref: string | null;
+  readonly totals: { allIncome: Amount; outsideIncome: Amount; costs: Amount; net: Amount };
+  readonly outsidePayers: readonly string[];
+  readonly hbarUsd: string;
+};
+
+// Net can be negative, which tinybar() refuses, so the sign is handled here.
+const signedHbar = (minor: bigint) =>
+  `${minor < 0n ? "-" : ""}${formatHbar(tinybar(minor < 0n ? -minor : minor))}`;
+
+export const ledgerViewModel = (
+  page: LedgerPage,
+  rate: { cents: bigint; hbars: bigint },
+): LedgerViewModel => {
+  const amount = (minor: bigint): Amount => ({
+    hbar: signedHbar(minor),
+    usd: usdOfTinybars(minor, rate.cents, rate.hbars),
+  });
+  const t = page.totals;
+  return {
+    rows: page.rows.map((r) => ({
+      key: `${r.paymentId}|${r.kind}`,
+      at: r.at.toISOString().replace("T", " ").slice(0, 19),
+      kind: r.kind.replace("_", " "),
+      payer: r.payer,
+      hbar: formatHbar(r.amount),
+      txId: r.txId,
+      txHref: hashscanTx(r.txId),
+    })),
+    nextHref: page.next ? `/ledger?cursor=${encodeURIComponent(page.next)}` : null,
+    totals: {
+      allIncome: amount(t.allIncome.minor),
+      outsideIncome: amount(t.outsideIncome.minor),
+      costs: amount(t.costs.minor),
+      net: amount(t.net.minor),
+    },
+    outsidePayers: t.outsidePayers,
+    hbarUsd: formatUsdPerHbar(rate.cents, rate.hbars),
+  };
+};

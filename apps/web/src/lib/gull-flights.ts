@@ -1,5 +1,7 @@
 // The footer sky's gulls: up to six on screen, mostly small flocks of two to four in a loose V, now and then one alone.
 // Depth is one number: a far gull is small, high and slow, a near one big, low and quick.
+import { between, type Rand, type Span } from "./random-range.ts";
+
 export type FlockBird = {
   // Where the bird sits behind the leader, in bird widths (positive x is behind, the wind comes from there).
   readonly dx: number;
@@ -16,7 +18,6 @@ export type Flight = {
   readonly birds: readonly FlockBird[];
 };
 
-type Span = readonly [number, number];
 export const GULLS = {
   max: 6,
   firstMs: [800, 2500],
@@ -35,8 +36,6 @@ export const GULLS = {
   durationS: Span;
 };
 
-type Rand = () => number;
-const between = (r: Rand, [lo, hi]: Span) => lo + r() * (hi - lo);
 const lerp = ([lo, hi]: Span, t: number) => lo + t * (hi - lo);
 
 export const birdsOnScreen = (flights: readonly Flight[]) =>

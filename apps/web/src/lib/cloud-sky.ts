@@ -1,5 +1,7 @@
 // The footer sky's clouds: random within limits, so the sky is never empty and never overcast.
 // Three depths: far wisps are small, faint and slow; near heaps are big, solid and fast.
+import { between, type Rand, type Span } from "./random-range.ts";
+
 export type CloudLayer = "far" | "middle" | "near";
 export type CloudSprite = "sand" | "cloud-b" | `cloud-${"a" | "b"}${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}`;
 export type Cloud = {
@@ -15,7 +17,6 @@ export type Cloud = {
   readonly delayS: number;
 };
 
-type Span = readonly [number, number];
 type LayerRule = {
   readonly sprites: readonly CloudSprite[];
   readonly widthVw: Span;
@@ -80,8 +81,6 @@ export const SKY = {
   layers: Record<CloudLayer, LayerRule>;
 };
 
-type Rand = () => number;
-const between = (r: Rand, [lo, hi]: Span) => lo + r() * (hi - lo);
 const pick = <T>(r: Rand, items: readonly T[]): T | undefined =>
   items[Math.floor(r() * items.length)];
 

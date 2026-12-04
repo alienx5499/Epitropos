@@ -32,7 +32,7 @@ import {
   tachiRpc,
   x402OrgFacilitator,
 } from "@epitropos/escrow/infrastructure";
-import { Permanent, parseAccountId, SystemClock } from "@epitropos/shared-kernel";
+import { Permanent, parseAccountId, required, SystemClock } from "@epitropos/shared-kernel";
 import { demoRunner } from "./demo.ts";
 import { demoBuyer } from "./demo-buyer.ts";
 import { demoSellers, quoteDirectory } from "./directory.ts";
@@ -40,11 +40,7 @@ import type { PaidCallDeps } from "./paid-call.ts";
 import { type Step, throttledSteps } from "./reconcile.ts";
 import { reputationMirror } from "./reputation.ts";
 
-const need = (name: string): string => {
-  const v = process.env[name];
-  if (!v) throw new Error(`missing env var ${name}`);
-  return v;
-};
+const need = (name: string): string => required(name, process.env[name]);
 
 // Before the topic exists every verdict is still made, and marked logPending until it does.
 const noTopic: CheckLog = {

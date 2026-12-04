@@ -1,8 +1,9 @@
 import { safeErrorText } from "@epitropos/shared-kernel";
 import { amend, type Escrow, transition } from "../domain/escrow.ts";
 import { agentCancelMemo, finishAgentCancel } from "./agent-cancel.ts";
+import { sentBefore } from "./mirror-sent.ts";
 import type { PayoutHistory, ScheduleStatusReader } from "./ports.ts";
-import { claimAttempt, RECOVER_AFTER_SEC, waited } from "./recover-payouts.ts";
+import { claimAttempt, waited } from "./recover-payouts.ts";
 import { deleteSchedule, type SettlePassDeps } from "./settle-pass.ts";
 
 export type RecoverAgentCancelsDeps = SettlePassDeps & {
@@ -36,13 +37,12 @@ const recover = async (deps: RecoverAgentCancelsDeps, stuck: Escrow): Promise<bo
   const e = await ensureDeleted(deps, stuck);
   if (!e) return true;
   const last = e.payoutTriedAt?.getTime() ?? 0;
-  const sent = await deps.history.sentWithMemo({
-    memo: agentCancelMemo(e.paymentId),
-    to: e.buyer,
-    amount: e.price,
-    from: e.createdAt,
-    until: new Date(last + RECOVER_AFTER_SEC * 1000),
-  });
+  const sent = await sentBefore(
+    deps.history,
+    e,
+    { memo: agentCancelMemo(e.paymentId), to: e.buyer, amount: e.price },
+    last,
+  );
   const claimed = await claimAttempt(deps.store, e, deps.clock.now());
   if (!claimed) return false;
   const done = await finishAgentCancel(deps, claimed, sent);

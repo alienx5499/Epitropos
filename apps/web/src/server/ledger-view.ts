@@ -22,6 +22,7 @@ export const ledgerJson = (page: LedgerPage) => ({
     allIncome: page.totals.allIncome.minor.toString(),
     outsideIncome: page.totals.outsideIncome.minor.toString(),
     costs: page.totals.costs.minor.toString(),
+    inferenceCosts: page.totals.inferenceCosts.minor.toString(),
     net: page.totals.net.minor.toString(),
     outsidePayers: page.totals.outsidePayers,
   },
@@ -39,7 +40,13 @@ export type LedgerViewModel = {
     txHref: string;
   }[];
   readonly nextHref: string | null;
-  readonly totals: { allIncome: Amount; outsideIncome: Amount; costs: Amount; net: Amount };
+  readonly totals: {
+    allIncome: Amount;
+    outsideIncome: Amount;
+    costs: Amount;
+    inferenceCosts: Amount;
+    net: Amount;
+  };
   readonly outsidePayers: readonly string[];
   readonly hbarUsd: string;
 };
@@ -72,6 +79,7 @@ export const ledgerViewModel = (
       allIncome: amount(t.allIncome.minor),
       outsideIncome: amount(t.outsideIncome.minor),
       costs: amount(t.costs.minor),
+      inferenceCosts: amount(t.inferenceCosts.minor),
       net: amount(t.net.minor),
     },
     outsidePayers: t.outsidePayers,

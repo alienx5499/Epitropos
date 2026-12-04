@@ -29,6 +29,11 @@ describe("rateSource", () => {
     expect(s.calls()).toBe(2);
   });
 
+  test("the sus rate is fresh but 50 percent above the real one", async () => {
+    const s = setup();
+    expect(await s.source.sus()).toEqual({ hbarUsd: "0.076364", asOf: boot.toISOString() });
+  });
+
   test("the cached route keeps the boot snapshot, so its asOf only gets older", async () => {
     const s = setup();
     await s.source.boot();

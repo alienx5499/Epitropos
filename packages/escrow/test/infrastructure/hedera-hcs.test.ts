@@ -50,6 +50,47 @@ describe("encodeEntry", () => {
   });
 });
 
+describe("encodeEntry with an agent decision", () => {
+  const withAgent = (reason: string): CheckLogEntry => ({
+    ...entry([]),
+    verdict: "pass",
+    agent: {
+      decision: {
+        verdict: "cancel",
+        reason,
+        model: "openai/gpt-oss-20b",
+        inputHash: `0x${"ab".repeat(32)}`,
+        rate: { usdPerHbar: 0.0499212, source: "coingecko", at: "2026-12-07T01:00:00.000Z" },
+        costMicroUsd: 123,
+      },
+      decisionHash: `0x${"cd".repeat(32)}`,
+      cancelTx: "0.0.9185802@1796218621.641600380",
+      refundTx: "0.0.9185802@1796218622.641600380",
+    },
+  });
+
+  test("carries every evidence field", () => {
+    const json = JSON.parse(encodeEntry(withAgent("rate is off")));
+    expect(json.agent).toMatchObject({
+      verdict: "cancel",
+      reason: "rate is off",
+      model: "openai/gpt-oss-20b",
+      costMicroUsd: 123,
+      rate: { usdPerHbar: 0.0499212, source: "coingecko" },
+      cancelTx: "0.0.9185802@1796218621.641600380",
+      refundTx: "0.0.9185802@1796218622.641600380",
+    });
+    expect(json.agent.inputHash).toMatch(/^0x[0-9a-f]{64}$/);
+    expect(json.agent.decisionHash).toMatch(/^0x[0-9a-f]{64}$/);
+  });
+
+  test("a 200 character reason of wide characters still fits in 1024 bytes", () => {
+    const text = encodeEntry(withAgent("₿".repeat(200)));
+    expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(1024);
+    expect(JSON.parse(text).agent.reason.length).toBeGreaterThan(0);
+  });
+});
+
 describe("HederaHcs", () => {
   test("submits the entry to the topic and returns the sequence number", async () => {
     const runner = new Runner({

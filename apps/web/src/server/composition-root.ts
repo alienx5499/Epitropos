@@ -1,14 +1,19 @@
 import {
+  type AgentDeps,
   type CheckLog,
   type EscrowStore,
   MemoryEscrowStore,
+  RELEASE_POLICY,
   type ReceiptLedger,
   reconcileRefunds,
   recordReceipts,
+  recoverAgentCancels,
   recoverPayouts,
   retryCheckLogs,
 } from "@epitropos/escrow";
 import {
+  CoinGeckoRate,
+  GroqJudge,
   HederaBalance,
   HederaHcs,
   HederaSchedule,
@@ -65,6 +70,30 @@ const receipts = (): { ledger: ReceiptLedger; contract: string } | null => {
   return { ledger: new TachiReceipts({ rpc: tachiRpc(url), key, contract }), contract };
 };
 
+const price = (name: string, fallback: number): number => {
+  const raw = process.env[name];
+  const n = Number(raw);
+  return raw && Number.isFinite(n) && n >= 0 ? n : fallback;
+};
+
+// The AI judge is on only when GROQ_API_KEY is set; otherwise every payment follows the
+// deterministic path alone. The key goes straight into the adapter and is never logged.
+// Defaults are Groq's price for the default model, in dollars per million tokens.
+const agent = (): AgentDeps | undefined => {
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) return undefined;
+  return {
+    judge: new GroqJudge({
+      apiKey,
+      model: process.env.GROQ_MODEL || "openai/gpt-oss-20b",
+      inUsdPerMTok: price("GROQ_PRICE_IN_USD_PER_MTOK", 0.17),
+      outUsdPerMTok: price("GROQ_PRICE_OUT_USD_PER_MTOK", 0.36),
+    }),
+    rate: new CoinGeckoRate(),
+    policy: RELEASE_POLICY,
+  };
+};
+
 const build = () => {
   const escrow = need("ESCROW_ACCOUNT_ID");
   const key = need("ESCROW_PRIVATE_KEY");
@@ -92,6 +121,7 @@ const build = () => {
     directory: directory(),
     gateway: x402OrgFacilitator(escrow),
     seller: new SellerClient({ allowLocal }),
+    agent: agent(),
   };
   // Parsed like every other account id, so a checksummed id pasted from HashPack still matches the
   // plain id payments carry; a typo fails at startup instead of counting as outside income.
@@ -147,6 +177,20 @@ export const reconcileNow = throttledSteps(() => {
             statusReader: mirror,
             history: mirror,
             payouts: deps.payouts,
+            clock: deps.clock,
+          },
+          50,
+        ),
+    ],
+    [
+      "agent cancels",
+      () =>
+        recoverAgentCancels(
+          {
+            store: deps.store,
+            refundClock: deps.refundClock,
+            payouts: deps.payouts,
+            history: mirror,
             clock: deps.clock,
           },
           50,

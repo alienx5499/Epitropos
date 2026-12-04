@@ -4,10 +4,11 @@ import { SystemClock } from "@epitropos/shared-kernel";
 // Kept apart from the composition root so the home page loads viem only, not the Hedera SDK,
 // x402 or Neon.
 
-// The two ENS names the demo buttons pay; set per deployment, read live from Sepolia when used.
+// The ENS names the demo buttons pay; set per deployment, read live from Sepolia when used.
 export const demoSellers = () => ({
   good: process.env.DEMO_GOOD_SELLER || "weather.epitropos.eth",
   stale: process.env.DEMO_STALE_SELLER || "stale.epitropos.eth",
+  sus: process.env.DEMO_SUS_SELLER || "sus.epitropos.eth",
 });
 
 let ens: EnsResolver | null = null;

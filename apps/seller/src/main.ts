@@ -1,4 +1,4 @@
-// Demo seller: /rate answers with the live HBAR/USD rate, /rate-cached with the rate taken at
+// Demo seller: /rate-sus answers with a fresh stamp on an inflated rate. /rate answers with the live HBAR/USD rate, /rate-cached with the rate taken at
 // boot, whose asOf grows older every second. Run: bun apps/seller/src/main.ts
 import { rateSource } from "./rate.ts";
 
@@ -24,6 +24,7 @@ const server = Bun.serve({
   async fetch(req) {
     const path = new URL(req.url).pathname;
     if (path === "/rate") return Response.json(await rates.live());
+    if (path === "/rate-sus") return Response.json(await rates.sus());
     if (path === "/rate-cached") return Response.json(await rates.cached());
     return new Response("not found", { status: 404 });
   },

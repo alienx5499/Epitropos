@@ -15,7 +15,7 @@ const setup = () => {
         verdict: "pass",
       } satisfies DemoResult;
     },
-    { good: "weather.epitropos.eth", stale: "stale.epitropos.eth" },
+    { good: "weather.epitropos.eth", stale: "stale.epitropos.eth", sus: "sus.epitropos.eth" },
     ORIGIN,
     () => now,
   );
@@ -30,6 +30,12 @@ describe("demoRunner", () => {
     await run2("stale");
     expect(paid.map((p) => p.name)).toEqual(["weather.epitropos.eth"]);
     expect(paid2.map((p) => p.name)).toEqual(["stale.epitropos.eth"]);
+  });
+
+  test("sus pays the seller whose answer passes the check but is far from the reference", async () => {
+    const { run, paid } = setup();
+    await run("sus");
+    expect(paid.map((p) => p.name)).toEqual(["sus.epitropos.eth"]);
   });
 
   test("every payment goes to the configured origin, never one from the request", async () => {

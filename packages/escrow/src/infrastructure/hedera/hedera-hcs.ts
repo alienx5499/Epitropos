@@ -7,7 +7,9 @@ import {
 import type { CheckLog, CheckLogEntry } from "../../application/ports.ts";
 import { classifyStatus, type HederaRunner } from "./client.ts";
 
-export const encodeEntry = (e: CheckLogEntry): string =>
+const MAX_BYTES = 1024;
+
+const build = (e: CheckLogEntry, reason: string | null): string =>
   JSON.stringify({
     v: 1,
     paymentId: e.paymentId,
@@ -21,7 +23,27 @@ export const encodeEntry = (e: CheckLogEntry): string =>
     fee: e.fee.minor.toString(),
     scheduleId: e.scheduleId,
     at: e.at.toISOString(),
+    ...(e.agent && {
+      agent: {
+        ...e.agent.decision,
+        reason: reason ?? e.agent.decision.reason,
+        decisionHash: e.agent.decisionHash,
+        cancelTx: e.agent.cancelTx,
+        refundTx: e.agent.refundTx,
+      },
+    }),
   });
+
+// The judge's free text is the only unbounded part, so it alone is cut to keep the message in HCS's limit.
+export const encodeEntry = (e: CheckLogEntry): string => {
+  let text = build(e, null);
+  let reason = e.agent?.decision.reason ?? "";
+  while (new TextEncoder().encode(text).length > MAX_BYTES && reason.length > 0) {
+    reason = reason.slice(0, Math.max(0, reason.length - 20));
+    text = build(e, reason);
+  }
+  return text;
+};
 
 export class HederaHcs implements CheckLog {
   constructor(

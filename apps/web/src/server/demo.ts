@@ -1,4 +1,4 @@
-export type DemoKind = "good" | "stale";
+export type DemoKind = "good" | "stale" | "sus";
 export type DemoResult = {
   readonly status: number;
   readonly escrowId: string | null;
@@ -25,7 +25,7 @@ export const demoRunner = (
   const running = new Map<DemoKind, { at: number; result: Promise<DemoResult> }>();
   const paidAt: number[] = [];
   return (kind: string): DemoOutcome => {
-    if (kind !== "good" && kind !== "stale") return "unknown";
+    if (kind !== "good" && kind !== "stale" && kind !== "sus") return "unknown";
     const t = now();
     const last = running.get(kind);
     if (last && t - last.at < DEDUPE_MS) return last.result;

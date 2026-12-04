@@ -23,6 +23,12 @@ export const rateSource = (fetchRate: () => Promise<ExchangeRate>, now: () => Da
       snapshot ??= await read();
       return snapshot;
     },
+    // A fresh stamp on a rate 50 percent above the real one: it passes every promised field and
+    // freshness rule, and only a check against an outside price can tell it is wrong.
+    async sus(): Promise<Rate> {
+      const r = await fetchRate();
+      return { hbarUsd: formatUsdPerHbar(r.cents * 3n, r.hbars * 2n), asOf: now().toISOString() };
+    },
     async cached(): Promise<Rate> {
       return this.boot();
     },

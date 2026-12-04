@@ -127,6 +127,7 @@ export const ledgerTotals = async (deps: McpToolDeps): Promise<ToolResult> => {
       unit: "tinybar (100000000 tinybar = 1 HBAR)",
       income: totals.allIncome,
       costs: totals.costs,
+      inferenceCosts: totals.inferenceCosts,
       net: totals.net,
       outsideIncome: totals.outsideIncome,
       outsidePayers: totals.outsidePayers.slice(0, MAX_OUTSIDE_PAYERS),

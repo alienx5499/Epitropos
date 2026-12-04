@@ -1,9 +1,10 @@
 import { listLedger } from "@epitropos/escrow";
 import { hashscanAccount, hashscanTopic } from "@epitropos/shared-kernel";
+import { after } from "next/server";
 import { Sprite } from "../../components/art.tsx";
 import { LedgerTable } from "../../components/ledger-table.tsx";
 import { SiteFooter, SiteHeader } from "../../components/site-chrome.tsx";
-import { app, reconcileNow } from "../../server/composition-root.ts";
+import { app, reconcileNow, reputationSettled } from "../../server/composition-root.ts";
 import { ledgerViewModel } from "../../server/ledger-view.ts";
 
 export const runtime = "nodejs";
@@ -17,6 +18,7 @@ export default async function LedgerPage({
 }) {
   const { cursor } = await searchParams;
   await reconcileNow();
+  after(reputationSettled);
   const { deps, builders, mirror, escrow, topic } = app();
   const [page, rate] = await Promise.all([
     listLedger({ store: deps.store, builders }, cursor ?? null),

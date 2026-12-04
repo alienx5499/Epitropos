@@ -10,6 +10,7 @@ import { amend, canCancel, type Escrow, transition } from "../domain/escrow.ts";
 import { StaleWrite, UnknownEscrow } from "./errors.ts";
 import { finishPayout } from "./payout.ts";
 import type { EscrowStore, Payouts, RefundClock } from "./ports.ts";
+import type { ReputationWriter } from "./reputation-writer.ts";
 
 export type SettlePassDeps = {
   readonly store: EscrowStore;
@@ -17,6 +18,7 @@ export type SettlePassDeps = {
   readonly payouts: Payouts;
   readonly clock: Clock;
   readonly retryBaseMs?: number;
+  readonly reputation?: ReputationWriter;
 };
 
 const GUARD_SEC = 20;

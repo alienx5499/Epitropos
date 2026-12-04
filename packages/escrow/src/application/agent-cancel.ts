@@ -1,5 +1,6 @@
 import type { PaymentId } from "@epitropos/shared-kernel";
 import { amend, type Escrow, transition } from "../domain/escrow.ts";
+import { reportVerdict } from "./reputation-writer.ts";
 import type { SettlePassDeps } from "./settle-pass.ts";
 import { claim, deleteSchedule, reread } from "./settle-pass.ts";
 
@@ -23,14 +24,16 @@ export const finishAgentCancel = async (
   const done = transition(e, "cancelled_by_agent", { txs: { ...e.txs, refund: refund.txId } });
   // Sequential on purpose: the refund is booked only after the version check let this run own it.
   await deps.store.save(done, e.version);
+  const at = deps.clock.now();
   await deps.store.appendLedger({
     paymentId: e.paymentId,
-    at: deps.clock.now(),
+    at,
     payer: e.buyer,
     kind: "refund",
     amount: e.price,
     txId: refund.txId,
   });
+  await reportVerdict(deps.reputation, done, at);
   return done;
 };
 

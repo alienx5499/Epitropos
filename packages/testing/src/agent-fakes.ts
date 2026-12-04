@@ -4,6 +4,8 @@ import type {
   JudgeInput,
   RateReading,
   ReferenceRate,
+  ReputationVerdict,
+  ReputationWriter,
 } from "@epitropos/escrow";
 
 export const reading = (usdPerHbar = 0.05): RateReading => ({
@@ -47,5 +49,16 @@ export class FakeJudge implements AnswerJudge {
       rate: input.reference,
       costMicroUsd: this.costMicroUsd,
     };
+  }
+}
+
+// Keeps every verdict it was given; with failWith set it rejects, which the real writer never does.
+export class FakeReputationWriter implements ReputationWriter {
+  readonly recorded: { seller: string; verdict: ReputationVerdict }[] = [];
+  failWith: Error | null = null;
+
+  async record(seller: string, verdict: ReputationVerdict): Promise<void> {
+    if (this.failWith) throw this.failWith;
+    this.recorded.push({ seller, verdict });
   }
 }

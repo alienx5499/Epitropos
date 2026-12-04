@@ -1,7 +1,7 @@
 import { getEscrow } from "@epitropos/escrow";
 import { parsePaymentId } from "@epitropos/shared-kernel";
 import { after } from "next/server";
-import { app, reconcileNow } from "../../../../server/composition-root.ts";
+import { app, reconcileThenSettle } from "../../../../server/composition-root.ts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     return Response.json({ error: "bad_id" }, { status: 400 });
   }
   // After the response, so a reconcile run never holds up a poll.
-  after(reconcileNow);
+  after(reconcileThenSettle);
   const { deps, receipts } = app();
   const view = await getEscrow(
     { store: deps.store, receiptContract: receipts?.contract ?? null },

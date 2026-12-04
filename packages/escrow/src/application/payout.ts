@@ -2,10 +2,16 @@ import type { AccountId, Clock, PaymentId } from "@epitropos/shared-kernel";
 import { type Escrow, transition } from "../domain/escrow.ts";
 import { splitPayment } from "../domain/fee.ts";
 import type { EscrowStore, Payouts } from "./ports.ts";
+import { type ReputationWriter, reportVerdict } from "./reputation-writer.ts";
 
 export const payoutMemo = (id: PaymentId) => `epitropos:payout:${id}`;
 
-type PayoutDeps = { readonly store: EscrowStore; readonly payouts: Payouts; readonly clock: Clock };
+type PayoutDeps = {
+  readonly store: EscrowStore;
+  readonly payouts: Payouts;
+  readonly clock: Clock;
+  readonly reputation?: ReputationWriter;
+};
 
 // Pays the seller share of an escrow whose refund schedule is gone and books fee and payout.
 // `sent` is a payout Hedera already ran for this escrow; it is booked instead of sent again.
@@ -48,5 +54,6 @@ export const finishPayout = async (
       txId,
     });
   }
+  await reportVerdict(deps.reputation, paid, at);
   return paid;
 };

@@ -74,6 +74,26 @@ export const fromRow = (r: Record<string, unknown>): Escrow => ({
   createdAt: date(r.created_at),
 });
 
+const SET = `state=$2, version=$3, schedule_id=$4, expires_at=$5, verdict=$6, txs=$7,
+  log_pending=$8, costed=$9, payout_tried_at=$10, measured=$11, decision=$12, updated_at=now()`;
+
+// Postgres cannot type a parameter the statement never uses, so only the columns that change go.
+const saveParams = (p: unknown[], expectedVersion: number): unknown[] => [
+  p[0],
+  p[1],
+  p[2],
+  p[7],
+  p[8],
+  p[9],
+  p[10],
+  p[11],
+  p[12],
+  p[15],
+  p[16],
+  p[17],
+  expectedVersion,
+];
+
 const ledgerFromRow = (r: Record<string, unknown>): LedgerEntry => ({
   paymentId: String(r.payment_id) as PaymentId,
   at: date(r.at),
@@ -88,6 +108,7 @@ const cursorOf = (r: LedgerEntry) => `${r.at.toISOString()}|${r.paymentId}|${r.k
 export class PostgresEscrowStore implements EscrowStore {
   private readonly escrows: string;
   private readonly ledger: string;
+  private readonly spend: string;
 
   constructor(
     private readonly sql: Sql,
@@ -96,6 +117,7 @@ export class PostgresEscrowStore implements EscrowStore {
     if (!/^[a-z0-9_]*$/.test(prefix)) throw new RangeError("table prefix must be [a-z0-9_]");
     this.escrows = `${prefix}escrows`;
     this.ledger = `${prefix}ledger`;
+    this.spend = `${prefix}seller_spend`;
   }
 
   async insertIfAbsent(e: Escrow): Promise<{ inserted: boolean; escrow: Escrow }> {
@@ -120,27 +142,9 @@ export class PostgresEscrowStore implements EscrowStore {
 
   // The version check in the WHERE clause is what lets only one of two racing requests win.
   async save(e: Escrow, expectedVersion: number): Promise<void> {
-    const p = toParams(e);
-    // Postgres cannot type a parameter the statement never uses, so pass only the columns that change.
     const rows = await this.sql(
-      `UPDATE ${this.escrows} SET state=$2, version=$3, schedule_id=$4, expires_at=$5, verdict=$6,
-       txs=$7, log_pending=$8, costed=$9, payout_tried_at=$10, measured=$11,
-       decision=$12, updated_at=now() WHERE payment_id=$1 AND version=$13 RETURNING payment_id`,
-      [
-        p[0],
-        p[1],
-        p[2],
-        p[7],
-        p[8],
-        p[9],
-        p[10],
-        p[11],
-        p[12],
-        p[15],
-        p[16],
-        p[17],
-        expectedVersion,
-      ],
+      `UPDATE ${this.escrows} SET ${SET} WHERE payment_id=$1 AND version=$13 RETURNING payment_id`,
+      saveParams(toParams(e), expectedVersion),
     );
     if (rows.length === 0) throw new StaleWrite(e.paymentId);
   }
@@ -182,13 +186,33 @@ export class PostgresEscrowStore implements EscrowStore {
     return rows.map(fromRow);
   }
 
-  async paidOutTotal(seller: string): Promise<Money> {
+  // One statement: the seller's reserved total is bumped by a conditional upsert, whose row lock
+  // makes two racing claims take turns, and the escrow moves only if the bump happened.
+  // shortcut: a reservation is never released, so an escrow whose schedule ran after the claim
+  // still counts toward the cap; the cap is a conservative ceiling. Release it if caps must be exact.
+  async saveWithinSellerCap(e: Escrow, expectedVersion: number, cap: Money): Promise<boolean> {
     const rows = await this.sql(
-      `SELECT COALESCE(SUM(price), 0) AS total FROM ${this.escrows}
-       WHERE seller = $1 AND state = 'paid_out' AND asset = 'HBAR'`,
-      [seller],
+      `WITH gate AS (
+         INSERT INTO ${this.spend} (seller, reserved)
+         SELECT $14::text, $15::bigint
+         WHERE $15::bigint <= $16::bigint
+           AND EXISTS (SELECT 1 FROM ${this.escrows} WHERE payment_id=$1 AND version=$13)
+         ON CONFLICT (seller) DO UPDATE SET reserved = ${this.spend}.reserved + $15::bigint
+           WHERE ${this.spend}.reserved + $15::bigint <= $16::bigint
+         RETURNING 1)
+       UPDATE ${this.escrows} SET ${SET} WHERE payment_id=$1 AND version=$13
+         AND EXISTS (SELECT 1 FROM gate) RETURNING payment_id`,
+      [
+        ...saveParams(toParams(e), expectedVersion),
+        e.seller,
+        e.price.minor.toString(),
+        cap.minor.toString(),
+      ],
     );
-    return tinybar(BigInt(String(rows[0]?.total ?? 0)));
+    if (rows.length > 0) return true;
+    if ((await this.get(e.paymentId))?.version !== expectedVersion)
+      throw new StaleWrite(e.paymentId);
+    return false;
   }
 
   async appendLedger(r: LedgerEntry): Promise<void> {

@@ -36,7 +36,9 @@ export type AgentDecision = {
 };
 
 export const MAX_REASON = 200;
-const MAX_ANSWER_CHARS = 4000;
+const MAX_FIELD_CHARS = 200;
+const MAX_OTHER_KEYS = 10;
+const MAX_OTHER_CHARS = 100;
 
 export const clampReason = (s: string): string => s.trim().slice(0, MAX_REASON);
 
@@ -54,17 +56,41 @@ export const canonicalJson = (v: unknown): string => {
   return JSON.stringify(v) ?? "null";
 };
 
+const asRecord = (v: unknown): Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+
+const promisedNames = (p: SellerPromise): string[] => [
+  ...new Set([...p.fields, ...(p.freshField === null ? [] : [p.freshField])]),
+];
+
+const clip = (v: unknown, max: number): unknown => {
+  const text = canonicalJson(v);
+  return text.length > max ? { truncated: text.slice(0, max) } : v;
+};
+
+// Promised fields the answer does not carry. Padding cannot hide one, since fields are looked up by name.
+export const missingPromised = (p: SellerPromise, answer: unknown): string[] => {
+  const o = asRecord(answer);
+  return promisedNames(p).filter((n) => o[n] === undefined || o[n] === null);
+};
+
 export const decisionHash = (d: AgentDecision): string => sha256Hex(canonicalJson(d));
 
 export const inputHashOf = (i: JudgeInput): string => sha256Hex(canonicalJson(i));
 
-// A seller can answer with a megabyte; the judge sees a bounded slice, and the hash covers that slice.
+// The judge sees every promised field by name, each bounded, and only a small sample of the
+// rest, so a seller cannot push the fields it promised out of view by padding the answer.
 export const judgeInputOf = (
   p: SellerPromise,
   answer: unknown,
   reference: RateReading,
 ): JudgeInput => {
-  const text = canonicalJson(answer);
+  const o = asRecord(answer);
+  const names = promisedNames(p);
+  const promised = new Set(names);
+  const rest = Object.keys(o)
+    .filter((k) => !promised.has(k))
+    .sort();
   return {
     terms: {
       seller: p.name,
@@ -74,11 +100,26 @@ export const judgeInputOf = (
       maxAgeSec: p.maxAgeSec,
       maxLatencyMs: p.maxLatencyMs,
     },
-    answer:
-      text.length > MAX_ANSWER_CHARS ? { truncated: text.slice(0, MAX_ANSWER_CHARS) } : answer,
+    answer: {
+      promised: Object.fromEntries(names.map((n) => [n, clip(o[n] ?? null, MAX_FIELD_CHARS)])),
+      other: Object.fromEntries(
+        rest.slice(0, MAX_OTHER_KEYS).map((k) => [k, clip(o[k], MAX_OTHER_CHARS)]),
+      ),
+      otherKeyCount: rest.length,
+    },
     reference,
   };
 };
+
+// An answer that lacks a promised field is not trusted and the model is not asked.
+export const rejectedDecision = (input: JudgeInput, reason: string): AgentDecision => ({
+  verdict: "cancel",
+  reason: clampReason(reason),
+  model: "none",
+  inputHash: inputHashOf(input),
+  rate: input.reference,
+  costMicroUsd: 0,
+});
 
 // The judge could not be asked or did not answer; the scheduled refund is the backstop, so
 // the payment follows the deterministic path.

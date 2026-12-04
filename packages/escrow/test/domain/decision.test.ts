@@ -9,6 +9,7 @@ import {
   judgeInputOf,
   MAX_REASON,
   microUsdToTinybars,
+  missingPromised,
   unavailableDecision,
 } from "../../src/domain/decision.ts";
 import { promise } from "../support/promise.ts";
@@ -52,15 +53,41 @@ describe("decisionHash", () => {
 });
 
 describe("judgeInputOf", () => {
-  test("bounds a huge answer, and the hash covers what the judge sees", () => {
-    const big = judgeInputOf(promise(), { blob: "x".repeat(10_000) }, rate);
-    expect(JSON.stringify(big.answer).length).toBeLessThan(4100);
-    const again = judgeInputOf(promise(), { blob: "x".repeat(10_000) }, rate);
-    expect(inputHashOf(big)).toBe(inputHashOf(again));
+  const answerView = (i: ReturnType<typeof judgeInputOf>) =>
+    i.answer as { promised: Record<string, unknown>; other: Record<string, unknown> };
+
+  test("padding cannot push the promised fields out of the judge's view", () => {
+    const padded = { aaa: "x".repeat(50_000), hbarUsd: "0.0750", asOf: "2026-12-07T01:00:00Z" };
+    const input = judgeInputOf(promise(), padded, rate);
+    expect(answerView(input).promised).toEqual({
+      hbarUsd: "0.0750",
+      asOf: "2026-12-07T01:00:00Z",
+    });
+    expect(JSON.stringify(input).length).toBeLessThan(2000);
   });
 
-  test("keeps a small answer as it is", () => {
-    expect(judgeInputOf(promise(), { hbarUsd: "0.05" }, rate).answer).toEqual({ hbarUsd: "0.05" });
+  test("a huge promised value is bounded, and many extra keys give a small sample", () => {
+    const body: Record<string, unknown> = { hbarUsd: "9".repeat(5000), asOf: "t" };
+    for (let i = 0; i < 100; i++) body[`k${i}`] = "y".repeat(1000);
+    const input = judgeInputOf(promise(), body, rate);
+    expect(JSON.stringify(answerView(input).promised.hbarUsd).length).toBeLessThan(300);
+    expect(Object.keys(answerView(input).other)).toHaveLength(10);
+    expect(JSON.stringify(input).length).toBeLessThan(4000);
+  });
+
+  test("the hash is the same for the same answer", () => {
+    const a = judgeInputOf(promise(), { hbarUsd: "1", asOf: "t" }, rate);
+    expect(inputHashOf(a)).toBe(
+      inputHashOf(judgeInputOf(promise(), { asOf: "t", hbarUsd: "1" }, rate)),
+    );
+  });
+});
+
+describe("missingPromised", () => {
+  test("lists promised fields that are absent or null, by name", () => {
+    expect(missingPromised(promise(), { hbarUsd: null, junk: 1 })).toEqual(["hbarUsd", "asOf"]);
+    expect(missingPromised(promise(), { hbarUsd: "1", asOf: "t" })).toEqual([]);
+    expect(missingPromised(promise(), "not an object")).toEqual(["hbarUsd", "asOf"]);
   });
 });
 

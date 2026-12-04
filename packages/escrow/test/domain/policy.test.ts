@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { tinybar } from "@epitropos/shared-kernel";
 import type { AgentDecision } from "../../src/domain/decision.ts";
 import { type Escrow, newEscrow } from "../../src/domain/escrow.ts";
-import { guardDecision, holdReason, RELEASE_POLICY } from "../../src/domain/policy.ts";
+import { guardDecision, needsApproval, RELEASE_POLICY } from "../../src/domain/policy.ts";
 import { buyer, pid, t0 } from "../support/escrows.ts";
 
 const decision = (verdict: "trust" | "cancel"): AgentDecision => ({
@@ -47,23 +47,15 @@ describe("guardDecision", () => {
   });
 });
 
-describe("holdReason", () => {
-  const paid = tinybar(0n);
-
+describe("needsApproval", () => {
   test("a price at the threshold is paid, one above waits for a person", () => {
     const at = RELEASE_POLICY.approvalThreshold;
-    expect(holdReason(RELEASE_POLICY, at, paid)).toBe(null);
-    expect(holdReason(RELEASE_POLICY, tinybar(at.minor + 1n), paid)).toBe("over_threshold");
-  });
-
-  test("a seller that would pass the cap waits for a person", () => {
-    const nearCap = tinybar(RELEASE_POLICY.sellerCap.minor - 100_000_000n);
-    expect(holdReason(RELEASE_POLICY, tinybar(100_000_000n), nearCap)).toBe(null);
-    expect(holdReason(RELEASE_POLICY, tinybar(100_000_001n), nearCap)).toBe("over_seller_cap");
+    expect(needsApproval(RELEASE_POLICY, at)).toBe(false);
+    expect(needsApproval(RELEASE_POLICY, tinybar(at.minor + 1n))).toBe(true);
   });
 
   test("an amount in another asset has no known value and is held", () => {
     const usdc = { minor: 1n, asset: { hts: "0.0.429274", decimals: 6 } } as const;
-    expect(holdReason(RELEASE_POLICY, usdc, paid)).toBe("over_threshold");
+    expect(needsApproval(RELEASE_POLICY, usdc)).toBe(true);
   });
 });

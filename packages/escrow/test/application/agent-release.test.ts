@@ -11,6 +11,7 @@ import {
   must,
 } from "@epitropos/testing";
 import { agentCancelMemo } from "../../src/application/agent-cancel.ts";
+import { askJudge } from "../../src/application/agent-judge.ts";
 import { recoverAgentCancels } from "../../src/application/recover-agent-cancels.ts";
 import { RECOVER_AFTER_SEC } from "../../src/application/recover-payouts.ts";
 import { runCheck } from "../../src/application/run-check.ts";
@@ -103,7 +104,7 @@ describe("the judge cancels a suspicious payment", () => {
     await run(d);
     const seen = must(d.judge.seen[0]);
     expect(seen.terms.seller).toBe("rates.epitropos.eth");
-    expect(seen.answer).toEqual(answer.body);
+    expect((seen.answer as { promised: unknown }).promised).toEqual(answer.body);
     expect(seen.reference.source).toBe("fake-rate");
   });
 
@@ -190,6 +191,34 @@ describe("the judge trusts or is unavailable", () => {
   });
 });
 
+describe("what the judge is shown", () => {
+  test("a padded answer still shows the promised fields to the judge", async () => {
+    const d = setup("trust");
+    await stored(d.store, 1, "clock_running");
+    const padded = {
+      ...answer,
+      body: { aaa: "x".repeat(100_000), ...(answer.body as object) },
+    };
+    await runCheck(withAgent(d), pid(1), promise(), padded);
+    const seen = must(d.judge.seen[0]);
+    expect(JSON.stringify(seen).length).toBeLessThan(2000);
+    expect((seen.answer as { promised: Record<string, unknown> }).promised.hbarUsd).toBe("0.0750");
+  });
+
+  test("an answer missing a promised field is not trusted and the model is not asked", async () => {
+    const d = setup("trust");
+    const decision = await askJudge(
+      withAgent(d).agent,
+      promise(),
+      { asOf: "2026-12-07T01:00:00Z" },
+      now,
+    );
+    expect(decision).toMatchObject({ verdict: "cancel", model: "none", costMicroUsd: 0 });
+    expect(decision.reason).toContain("hbarUsd");
+    expect(d.judge.seen).toHaveLength(0);
+  });
+});
+
 describe("a payment above the approval threshold", () => {
   test("is never auto-paid: it waits as awaiting_approval with its refund schedule intact", async () => {
     const d = setup("trust");
@@ -203,18 +232,29 @@ describe("a payment above the approval threshold", () => {
     expect(must(await d.store.get(pid(1))).state).toBe("awaiting_approval");
   });
 
-  test("a seller that reached its spend cap waits too", async () => {
+  test("two passes racing for a seller's cap: one is paid, the other is held", async () => {
     const d = setup("trust");
-    await stored(d.store, 1, "paid_out", {
-      price: tinybar(RELEASE_POLICY.approvalThreshold.minor),
-    });
     const full = withAgent(d);
-    full.agent.policy = { ...RELEASE_POLICY, sellerCap: tinybar(5_400_000_000n) };
-    await stored(d.store, 2, "clock_running", {
-      price: tinybar(RELEASE_POLICY.approvalThreshold.minor),
-    });
-    const e = await runCheck(full, pid(2), promise(), answer);
+    // Room for one 5 HBAR payment but not two.
+    full.agent.policy = { ...RELEASE_POLICY, sellerCap: tinybar(600_000_000n) };
+    await stored(d.store, 1, "clock_running");
+    await stored(d.store, 2, "clock_running");
+    const [a, b] = await Promise.all([
+      runCheck(full, pid(1), promise(), answer),
+      runCheck(full, pid(2), promise(), answer),
+    ]);
+    expect([a.state, b.state].sort()).toEqual(["awaiting_approval", "paid_out"]);
+    expect(d.payouts.paid).toHaveLength(1);
+  });
+
+  test("a held escrow keeps its refund schedule untouched", async () => {
+    const d = setup("trust");
+    const full = withAgent(d);
+    full.agent.policy = { ...RELEASE_POLICY, sellerCap: tinybar(100n) };
+    await stored(d.store, 1, "clock_running");
+    const e = await runCheck(full, pid(1), promise(), answer);
     expect(e.state).toBe("awaiting_approval");
+    expect(d.refundClock.cancels).toHaveLength(0);
   });
 
   test("a cancel still wins over a hold", async () => {

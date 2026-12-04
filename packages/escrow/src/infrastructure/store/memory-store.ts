@@ -1,4 +1,4 @@
-import { type Money, type PaymentId, tinybar } from "@epitropos/shared-kernel";
+import type { Money, PaymentId } from "@epitropos/shared-kernel";
 import { StaleWrite } from "../../application/errors.ts";
 import type { EscrowStore } from "../../application/ports.ts";
 import { type Escrow, type EscrowState, FINAL_STATES } from "../../domain/escrow.ts";
@@ -13,6 +13,7 @@ const orderKey = (r: LedgerEntry) => `${r.at.toISOString()}|${r.paymentId}|${r.k
 export class MemoryEscrowStore implements EscrowStore {
   private readonly escrows = new Map<PaymentId, Escrow>();
   private readonly ledger = new Map<string, LedgerEntry>();
+  private readonly reserved = new Map<string, bigint>();
 
   async insertIfAbsent(e: Escrow): Promise<{ inserted: boolean; escrow: Escrow }> {
     const existing = this.escrows.get(e.paymentId);
@@ -57,14 +58,17 @@ export class MemoryEscrowStore implements EscrowStore {
     return [...this.escrows.values()].filter(owesReceipt).slice(0, limit);
   }
 
-  async paidOutTotal(seller: string): Promise<Money> {
-    let total = 0n;
-    for (const e of this.escrows.values()) {
-      if (e.seller === seller && e.state === "paid_out" && e.price.asset === "HBAR") {
-        total += e.price.minor;
-      }
+  // Nothing awaits between the check and the write, so two racing claims cannot both fit.
+  async saveWithinSellerCap(e: Escrow, expectedVersion: number, cap: Money): Promise<boolean> {
+    if (this.escrows.get(e.paymentId)?.version !== expectedVersion) {
+      throw new StaleWrite(e.paymentId);
     }
-    return tinybar(total);
+    const reserved = (this.reserved.get(e.seller) ?? 0n) + e.price.minor;
+    if (reserved > cap.minor) return false;
+    this.reserved.set(e.seller, reserved);
+    this.escrows.delete(e.paymentId);
+    this.escrows.set(e.paymentId, e);
+    return true;
   }
 
   async appendLedger(row: LedgerEntry): Promise<void> {

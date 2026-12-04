@@ -1,6 +1,7 @@
 import {
   type AccountId,
   type Clock,
+  type Money,
   type PaymentId,
   Transient,
   withRetry,
@@ -52,10 +53,13 @@ export const deleteSchedule = (deps: SettlePassDeps, e: Escrow, scheduleId: stri
 
 // Order is fixed: the refund schedule is deleted before the seller is paid, so a refund that
 // already ran can never be followed by a payout.
+// With a cap, the claim also reserves the price against the seller's cap in one atomic step and,
+// when it does not fit, parks the escrow awaiting approval instead of paying.
 export const settlePass = async (
   deps: SettlePassDeps,
   paymentId: PaymentId,
   payTo: AccountId,
+  sellerCap: Money | null = null,
 ): Promise<Escrow> => {
   const e = await reread(deps.store, paymentId);
   if (e.state !== "passed" || e.scheduleId === null) return e;
@@ -65,8 +69,23 @@ export const settlePass = async (
       (await claim(deps.store, transition(e, "refunded_late"), e)) ?? reread(deps.store, paymentId)
     );
   }
-  const cancelling = await claim(deps.store, transition(e, "cancelling"), e);
-  if (!cancelling) return reread(deps.store, paymentId);
+  const toCancelling = transition(e, "cancelling");
+  if (sellerCap !== null) {
+    let fits: boolean;
+    try {
+      fits = await deps.store.saveWithinSellerCap(toCancelling, e.version, sellerCap);
+    } catch (err) {
+      if (err instanceof StaleWrite) return reread(deps.store, paymentId);
+      throw err;
+    }
+    if (!fits) {
+      const held = await claim(deps.store, transition(e, "awaiting_approval"), e);
+      return held ?? reread(deps.store, paymentId);
+    }
+  } else if (!(await claim(deps.store, toCancelling, e))) {
+    return reread(deps.store, paymentId);
+  }
+  const cancelling = toCancelling;
 
   const scheduleId = e.scheduleId;
   const result = await deleteSchedule(deps, e, scheduleId);

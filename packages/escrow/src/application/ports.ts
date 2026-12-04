@@ -131,8 +131,10 @@ export interface EscrowStore {
   // Final escrows with a verdict, a logged check and a booked payout or refund, whose receipt is
   // not written yet.
   listUnreceipted(limit: number): Promise<Escrow[]>;
-  // What the seller was paid in HBAR across every paid out escrow, for the per-seller spend cap.
-  paidOutTotal(seller: string): Promise<Money>;
+  // Like save, and also reserves e.price against the seller's cap in the same atomic step. The
+  // reserved total counts every payout ever claimed for that seller, in flight or paid. Returns
+  // false and changes nothing when it would pass the cap; throws StaleWrite like save.
+  saveWithinSellerCap(e: Escrow, expectedVersion: number, cap: Money): Promise<boolean>;
   // Keeps one row per payment id and kind.
   appendLedger(row: LedgerEntry): Promise<void>;
   ledgerPage(

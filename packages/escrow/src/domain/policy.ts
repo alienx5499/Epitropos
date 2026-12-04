@@ -5,7 +5,7 @@ import { canCancel, type Escrow } from "./escrow.ts";
 export type ReleasePolicy = {
   // A payment above this is never auto-paid; it waits for a person.
   readonly approvalThreshold: Money;
-  // The most one seller may be paid in total without a person.
+  // The most one seller may be paid, counting payments already claimed, without a person.
   readonly sellerCap: Money;
 };
 
@@ -14,19 +14,11 @@ export const RELEASE_POLICY: ReleasePolicy = {
   sellerCap: tinybar(100_000_000_000n),
 };
 
-export type HoldReason = "over_threshold" | "over_seller_cap";
-
-// Only HBAR has a limit here; an amount in any other asset has no known value, so it is held.
-export const holdReason = (
-  policy: ReleasePolicy,
-  price: Money,
-  paidToSeller: Money,
-): HoldReason | null => {
-  if (price.asset !== "HBAR" || paidToSeller.asset !== "HBAR") return "over_threshold";
-  if (price.minor > policy.approvalThreshold.minor) return "over_threshold";
-  if (paidToSeller.minor + price.minor > policy.sellerCap.minor) return "over_seller_cap";
-  return null;
-};
+// A payment above the threshold, or in an asset with no known value, always waits for a person.
+// The per-seller cap is not checked here: it needs every claim in flight, so the store enforces
+// it atomically when the payout is claimed.
+export const needsApproval = (policy: ReleasePolicy, price: Money): boolean =>
+  price.asset !== "HBAR" || price.minor > policy.approvalThreshold.minor;
 
 export type DecisionGuard = { readonly ok: true } | { readonly ok: false; readonly reason: string };
 

@@ -25,7 +25,7 @@ const readOnly = (store: EscrowStore): EscrowStore => {
     listUnreceipted: (l) => store.listUnreceipted(l),
     ledgerPage: (c, l) => store.ledgerPage(c, l),
     ledgerTotals: (b) => store.ledgerTotals(b),
-    paidOutTotal: (seller) => store.paidOutTotal(seller),
+    saveWithinSellerCap: deny,
   };
 };
 

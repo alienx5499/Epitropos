@@ -3,6 +3,8 @@ import {
   type AgentDecision,
   judgeInputOf,
   microUsdToTinybars,
+  missingPromised,
+  rejectedDecision,
   unavailableDecision,
 } from "../domain/decision.ts";
 import { amend, type Escrow } from "../domain/escrow.ts";
@@ -27,7 +29,12 @@ export const askJudge = async (
   now: Date,
 ): Promise<AgentDecision> => {
   try {
-    return await agent.judge.judge(judgeInputOf(p, answer, await agent.rate.current()));
+    const input = judgeInputOf(p, answer, await agent.rate.current());
+    const missing = missingPromised(p, answer);
+    if (missing.length > 0) {
+      return rejectedDecision(input, `promised field missing: ${missing.join(", ")}`);
+    }
+    return await agent.judge.judge(input);
   } catch (err) {
     console.warn(`judge failed for ${p.name}: ${safeErrorText(err)}`);
     return unavailableDecision(now, "none", null);

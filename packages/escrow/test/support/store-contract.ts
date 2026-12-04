@@ -156,14 +156,31 @@ export const escrowStoreContract = (name: string, make: () => EscrowStore): void
       expect(await store.listUnreceipted(0)).toHaveLength(0);
     });
 
-    test("paidOutTotal adds only paid out HBAR escrows of that seller", async () => {
+    test("saveWithinSellerCap reserves per seller and refuses the claim that would pass the cap", async () => {
       const store = make();
-      await store.insertIfAbsent({ ...escrowFor(1), state: "paid_out" });
-      await store.insertIfAbsent({ ...escrowFor(2), state: "paid_out" });
-      await store.insertIfAbsent({ ...escrowFor(3), state: "refunded" });
-      await store.insertIfAbsent({ ...escrowFor(4), state: "paid_out", seller: "other.eth" });
-      expect((await store.paidOutTotal("rates.epitropos.eth")).minor).toBe(1_000_000_000n);
-      expect((await store.paidOutTotal("nobody.eth")).minor).toBe(0n);
+      const cap = tinybar(1_000_000_000n);
+      for (const n of [1, 2, 3]) await store.insertIfAbsent(escrowFor(n));
+      await store.insertIfAbsent({ ...escrowFor(4), seller: "other.eth" });
+      const claim = (n: number, seller?: string) => {
+        const e = seller ? { ...escrowFor(n), seller } : escrowFor(n);
+        return store.saveWithinSellerCap(amend(e, { costed: true }), 0, cap);
+      };
+      expect(await claim(1)).toBe(true);
+      expect(await claim(2)).toBe(true);
+      expect(await claim(3)).toBe(false);
+      expect((await store.get(pid(3)))?.costed).toBe(false);
+      expect(await claim(4, "other.eth")).toBe(true);
+    });
+
+    test("saveWithinSellerCap throws StaleWrite on a wrong version and reserves nothing", async () => {
+      const store = make();
+      await store.insertIfAbsent(escrowFor(1));
+      await store.insertIfAbsent(escrowFor(2));
+      const cap = tinybar(500_000_000n);
+      await expect(store.saveWithinSellerCap(amend(escrowFor(1), {}), 7, cap)).rejects.toThrow(
+        StaleWrite,
+      );
+      expect(await store.saveWithinSellerCap(amend(escrowFor(2), {}), 0, cap)).toBe(true);
     });
 
     test("save keeps the judge decision", async () => {

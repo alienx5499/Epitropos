@@ -118,6 +118,15 @@ contract VerdictReceiptsTest {
         require(receipts.verdictOf(id) == 2, "cancelled verdict");
     }
 
+    function testReceiptOfReturnsEverythingInOneRead() public {
+        bytes32 h = bytes32(uint256(0xabc));
+        receipts.record(one(entryWith("0.0.1@1.1", 2, bytes32(uint256(1)), h)));
+        (bytes32 d, bytes32 dh, uint8 v) = receipts.receiptOf(keccak256(bytes("0.0.1@1.1")));
+        require(d == bytes32(uint256(1)) && dh == h && v == 2, "receiptOf");
+        (d,,) = receipts.receiptOf(keccak256(bytes("unknown")));
+        require(d == bytes32(0), "unknown id has no digest");
+    }
+
     function testNoAiDecisionStoresZeroHash() public {
         receipts.record(one(entry("0.0.1@1.1", true, bytes32(uint256(1)))));
         require(receipts.decisionOf(keccak256(bytes("0.0.1@1.1"))) == bytes32(0), "zero hash");

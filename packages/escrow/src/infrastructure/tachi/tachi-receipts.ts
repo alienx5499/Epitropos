@@ -17,8 +17,7 @@ export const RECEIPTS_ABI = parseAbi([
   "struct Entry { string paymentId; uint8 verdict; bytes32 digest; bytes32 decisionHash; }",
   "function record(Entry[] entries) returns (uint256 added)",
   "function digestOf(bytes32 id) view returns (bytes32)",
-  "function decisionOf(bytes32 id) view returns (bytes32)",
-  "function verdictOf(bytes32 id) view returns (uint8)",
+  "function receiptOf(bytes32 id) view returns (bytes32 digest, bytes32 decisionHash, uint8 verdict)",
   "event Receipt(bytes32 indexed id, string paymentId, uint8 verdict, bytes32 digest, bytes32 decisionHash)",
 ]);
 

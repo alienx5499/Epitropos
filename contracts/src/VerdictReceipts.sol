@@ -49,6 +49,11 @@ contract VerdictReceipts {
         _store(e);
     }
 
+    // One call for a verifier, so a read costs a single request. Digest zero means no receipt.
+    function receiptOf(bytes32 id) external view returns (bytes32 digest, bytes32 decisionHash, uint8 verdict) {
+        return (digestOf[id], decisionOf[id], verdictOf[id]);
+    }
+
     function _store(Entry calldata e) private {
         if (e.digest == bytes32(0)) revert EmptyDigest();
         if (e.verdict > CANCELLED_BY_AGENT) revert InvalidVerdict(e.verdict);

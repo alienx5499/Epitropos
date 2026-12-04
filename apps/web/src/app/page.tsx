@@ -1,5 +1,5 @@
 import { type Money, safeErrorText } from "@epitropos/shared-kernel";
-import { Sprite } from "../components/art.tsx";
+import { Art, Sprite } from "../components/art.tsx";
 import { DemoPanel } from "../components/demo-panel.tsx";
 import { HeroStage } from "../components/hero-stage.tsx";
 import { HowItWorks } from "../components/how-it-works.tsx";
@@ -90,6 +90,50 @@ export default async function Home() {
             promises in ENS. When the sand runs out it turns itself over.
           </p>
         ) : null}
+
+        <section id="why" className="section" aria-labelledby="why-title">
+          <div className="wrap split why">
+            <figure className="taped why-plate">
+              <Art
+                name="problem"
+                widths={[1200, 2400]}
+                ratio={[2400, 1350]}
+                sizes="(min-width: 860px) 34rem, 100vw"
+                alt="An empty market stall on a quay. A coin chute drops into a locked strongbox, and the causeway behind it lies broken in the shallows with nobody standing in between."
+              />
+              <figcaption>Paid, and nobody on the other side.</figcaption>
+            </figure>
+            <div className="why-text">
+              <h2 id="why-title">Agents pay each other now. Few of them answer.</h2>
+              <ol className="facts">
+                <li>
+                  x402 on Base passed 100 million cumulative transactions through Q1 2026, a large
+                  share of them from pay-to-mint token farming.{" "}
+                  <a
+                    href="https://www.chainalysis.com/blog/x402-agentic-payments-adoption/"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Chainalysis, Inside x402
+                  </a>
+                </li>
+                <li>
+                  Only 3% of ERC-8004 agent registrations on Ethereum, 4% on BSC and 15% on Base
+                  expose a valid registration file with a live service endpoint.{" "}
+                  <a href="https://arxiv.org/abs/2606.26028" target="_blank" rel="noreferrer">
+                    arXiv 2606.26028
+                  </a>
+                </li>
+              </ol>
+              <p>
+                An x402 payment is a plain transfer. Once it is sent there is no built-in way back,
+                so a buyer agent that pays a seller who never answers simply loses the money.
+                Epitropos makes the refund the default: the money comes home by itself unless the
+                answer keeps the seller's promise.
+              </p>
+            </div>
+          </div>
+        </section>
 
         <section id="demo" className="section" aria-labelledby="demo-title">
           <div className="wrap">

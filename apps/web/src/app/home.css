@@ -1,5 +1,52 @@
-/* Home page: the demo sheets, the escrow sheet, the six postcards, the promise notice, the map
+/* Home page: the demo sheets, the escrow sheet, the postcards, the promise notice, the map
    and the ledger strip. */
+
+/* Why it matters: the problem plate taped beside two numbered, sourced facts. */
+.why-plate figcaption {
+  padding: 0.625rem 0.25rem 0.125rem;
+  font-family: var(--display);
+  font-size: 1.05rem;
+}
+.why-text {
+  display: grid;
+  gap: 1.25rem;
+  max-width: var(--measure);
+}
+.why-text > p {
+  color: color-mix(in srgb, var(--ink) 82%, var(--paper));
+}
+.facts {
+  display: grid;
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: fact;
+}
+.facts li {
+  position: relative;
+  padding-left: 2.75rem;
+  counter-increment: fact;
+}
+.facts li::before {
+  content: counter(fact);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  border: 1.5px solid var(--mid);
+  border-radius: 52% 48% 55% 45% / 47% 56% 44% 53%;
+  color: var(--mid);
+  font-family: var(--code);
+  font-size: 0.85rem;
+}
+.facts a {
+  color: var(--mid);
+  font-weight: 600;
+  white-space: nowrap;
+}
 
 /* Demo: the calls on one notice sheet, the escrow they open on a second sheet beside it. */
 .demo-grid {
@@ -332,19 +379,30 @@
   font-weight: 500;
 }
 
-/* How it works: six postcards in two rows, each turned a little. */
+/* How it works: six postcards in two rows, each turned a little. Row two opens with the fork:
+   the pass and the fail card side by side under one "either / or" label, a dashed split and an
+   "or" seal between them. */
 .postcards {
+  --gaps: 3.5rem;
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: 2.25rem 1.75rem;
   padding: 0;
   list-style: none;
 }
+.postcards > li {
+  flex: 0 0 calc(var(--share) * (100% - var(--gaps)));
+  min-width: 0;
+}
+.branch,
+.branch ~ li {
+  --gaps: 1.75rem;
+}
 .postcard {
+  position: relative;
   display: flex;
   flex-direction: column;
-  flex: 0 0 calc(var(--share) * (100% - 3.5rem));
-  min-width: 0;
   padding: 0.625rem 0.625rem 1rem;
   background: var(--sheet);
   border: 2px solid var(--ink);
@@ -371,29 +429,97 @@
   font-size: 0.94rem;
   color: color-mix(in srgb, var(--ink) 82%, var(--paper));
 }
-.postcard .n {
+.postcards .n {
   flex: none;
   display: inline-grid;
   place-items: center;
-  width: 1.75rem;
+  min-width: 1.75rem;
   height: 1.75rem;
+  padding: 0 0.3rem;
   border: 1.5px solid currentColor;
   border-radius: 52% 48% 55% 45% / 47% 56% 44% 53%;
   color: var(--mid);
   font-family: var(--code);
   font-size: 0.8rem;
+}
+.postcard h3 .n {
   translate: 0 -0.125rem;
 }
 .postcard[data-refund] .n {
   color: var(--rose);
 }
+.branch {
+  display: grid;
+  gap: 0.875rem;
+}
+/* The label runs a dashed rule across both branches, like a bracket over the pair. */
+.branch-label {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-family: var(--display);
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+.branch-label::after {
+  content: "";
+  flex: 1;
+  border-top: 2px dashed var(--soft);
+}
+.branch-cards {
+  position: relative;
+  display: flex;
+  gap: 2.75rem;
+  padding: 0;
+  list-style: none;
+}
+.branch-cards > li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.branch-cards::before {
+  content: "";
+  position: absolute;
+  top: -0.5rem;
+  bottom: 0;
+  left: 50%;
+  border-left: 2px dashed var(--soft);
+}
+.branch-or {
+  position: absolute;
+  z-index: 1;
+  top: 38%;
+  left: calc(-1.375rem - 2px);
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 2px solid var(--ink);
+  border-radius: 52% 48% 55% 45% / 47% 56% 44% 53%;
+  background: var(--paper);
+  box-shadow: 2px 2px 0 var(--shadow);
+  font-family: var(--display);
+  font-size: 1rem;
+  font-style: italic;
+  translate: -50% -50%;
+  rotate: -4deg;
+}
+/* The last step's picture lines up with the fork's pictures, below the fork's label. */
+@media (min-width: 900px) {
+  .branch + li {
+    margin-top: 2.5rem;
+  }
+}
 @media (max-width: 899px) {
-  .postcard {
+  .postcards > li {
     flex-basis: calc(50% - 0.875rem);
+  }
+  .postcards > .branch {
+    flex-basis: 100%;
   }
 }
 @media (max-width: 559px) {
-  .postcard {
+  .postcards > li {
     flex-basis: 100%;
   }
   .postcard:nth-child(even) {
@@ -401,6 +527,16 @@
   }
   .postcard:nth-child(odd) {
     rotate: -0.4deg;
+  }
+  .branch-cards {
+    flex-direction: column;
+  }
+  .branch-cards::before {
+    display: none;
+  }
+  .branch-or {
+    top: calc(-1.375rem - 2px);
+    left: 50%;
   }
 }
 

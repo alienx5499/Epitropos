@@ -1,8 +1,8 @@
-import { Inter, Newsreader } from "next/font/google";
+import { GeistSerif } from "geist/font/serif";
+import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
 
-const display = Newsreader({ subsets: ["latin"], variable: "--font-display", display: "swap" });
 const text = Inter({ subsets: ["latin"], variable: "--font-text", display: "swap" });
 
 const description =
@@ -21,7 +21,7 @@ export const viewport = { themeColor: "#f2ede2" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${text.variable}`}>
+    <html lang="en" className={`${GeistSerif.variable} ${text.variable}`}>
       <body>
         <a className="skip-link" href="#main">
           Skip to content

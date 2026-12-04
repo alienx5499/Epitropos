@@ -16,7 +16,6 @@ import {
 import {
   CoinGeckoRate,
   GroqJudge,
-  HederaBalance,
   HederaHcs,
   HederaSchedule,
   HederaTreasury,
@@ -115,7 +114,7 @@ const build = () => {
       mirror,
     ),
     payouts: new HederaTreasury(runner, escrow),
-    balance: new HederaBalance(client, escrow),
+    balance: mirror,
     checkLog: topic ? new HederaHcs(runner, topic) : noTopic,
     directory: quoteDirectory(store),
     gateway: x402OrgFacilitator(escrow),

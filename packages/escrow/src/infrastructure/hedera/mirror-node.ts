@@ -1,5 +1,6 @@
 import { type Money, safeErrorText, Transient, tinybar } from "@epitropos/shared-kernel";
 import type {
+  EscrowBalance,
   PayoutHistory,
   PayoutQuery,
   ScheduleStatusReader,
@@ -67,7 +68,7 @@ const sdkTxId = (id: string) => {
   return `${account}@${secs}.${nanos}`;
 };
 
-export class MirrorNode implements ScheduleStatusReader, TxFeeReader, PayoutHistory {
+export class MirrorNode implements ScheduleStatusReader, TxFeeReader, PayoutHistory, EscrowBalance {
   private readonly timeoutMs: number;
   private readonly base: string;
 
@@ -92,6 +93,18 @@ export class MirrorNode implements ScheduleStatusReader, TxFeeReader, PayoutHist
     if (res.status === 404) return null;
     if (!res.ok) throw new Transient(`mirror ${path}: HTTP ${res.status}`);
     return (await res.json()) as T;
+  }
+
+  // Hedera nodes no longer answer balance queries, so the escrow's balance comes from the mirror.
+  // It can lag a few seconds; the check it feeds keeps a reserve well above that.
+  async hbar(): Promise<Money> {
+    const a = await this.get<{ balance?: { balance?: number | string } }>(
+      `/api/v1/accounts/${this.escrowAccount}`,
+    );
+    if (a?.balance?.balance === undefined) {
+      throw new Transient(`mirror has no balance for ${this.escrowAccount}`);
+    }
+    return tinybar(BigInt(a.balance.balance));
   }
 
   // One range query over the escrow's own schedules, filtered in memory, instead of one per id.

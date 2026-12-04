@@ -75,4 +75,33 @@ describe("a crash between the schedule delete and the refund", () => {
     expect(d.payouts.paid).toHaveLength(0);
     expect(must(await d.store.get(pid(1))).state).toBe("refunded_late");
   });
+
+  // After expiry Hedera purges the schedule, so a second delete would answer INVALID_SCHEDULE_ID.
+  test("a delete that landed but was never saved refunds once, without deleting again", async () => {
+    const d = setup();
+    await stored(d.store, 1, "agent_cancelling", { payoutTriedAt: now });
+    d.statusReader.set("0.0.5001", { executedAt: null, deleted: true, txId: null });
+    d.clock.advance(RECOVER_AFTER_SEC * 1000);
+    expect(await recoverAgentCancels(d)).toBe(1);
+    expect(d.refundClock.cancels).toHaveLength(0);
+    expect(d.payouts.paid).toHaveLength(1);
+    expect(must(await d.store.get(pid(1))).state).toBe("cancelled_by_agent");
+    expect(await recoverAgentCancels(d)).toBe(0);
+    expect(d.payouts.paid).toHaveLength(1);
+  });
+
+  test("a schedule the mirror shows as executed ends refunded_late with no delete or refund", async () => {
+    const d = setup();
+    await stored(d.store, 1, "agent_cancelling", { payoutTriedAt: now });
+    d.statusReader.set("0.0.5001", {
+      executedAt: new Date(now.getTime() + 170_000),
+      deleted: false,
+      txId: "1796218736.012106881",
+    });
+    d.clock.advance(RECOVER_AFTER_SEC * 1000);
+    await recoverAgentCancels(d);
+    expect(d.refundClock.cancels).toHaveLength(0);
+    expect(d.payouts.paid).toHaveLength(0);
+    expect(must(await d.store.get(pid(1))).state).toBe("refunded_late");
+  });
 });

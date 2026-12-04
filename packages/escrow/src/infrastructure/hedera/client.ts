@@ -7,6 +7,7 @@ import {
   StatusError,
   type Transaction,
   type TransactionId,
+  TransactionReceiptQuery,
 } from "@hiero-ledger/sdk";
 
 export type Submitted = {
@@ -22,6 +23,9 @@ export interface HederaRunner {
   freeze(tx: Transaction): void;
   // Returns the final status, success or not; throws Transient only when the outcome is unknown.
   submit(tx: Transaction): Promise<Submitted>;
+  // The consensus status of an already submitted transaction, success or not; throws Transient
+  // only when it cannot be read.
+  receipt(tx: Transaction): Promise<Submitted>;
 }
 
 const TRANSIENT = new Set(["BUSY", "PLATFORM_TRANSACTION_NOT_CREATED", "PLATFORM_NOT_ACTIVE"]);
@@ -65,6 +69,16 @@ export const fromReceipt = (receipt: ReceiptFields, txId: string): Submitted => 
   return out;
 };
 
+const statusOf = (e: unknown, txId: string): Submitted => {
+  if (e instanceof ReceiptStatusError) {
+    const scheduleId = e.transactionReceipt.scheduleId?.toString() ?? null;
+    return { status: e.status.toString(), scheduleId, txId };
+  }
+  if (e instanceof StatusError) return { status: e.status.toString(), scheduleId: null, txId };
+  // Network errors and SDK timeouts: the transaction may or may not have reached consensus.
+  throw new Transient(e instanceof Error ? e.message : String(e));
+};
+
 export const hederaRunner = (client: Client): HederaRunner => ({
   freeze(tx) {
     if (!tx.isFrozen()) tx.freezeWith(client);
@@ -76,13 +90,19 @@ export const hederaRunner = (client: Client): HederaRunner => ({
       const receipt = await (await tx.execute(client)).getReceipt(client);
       return fromReceipt(receipt, txId);
     } catch (e) {
-      if (e instanceof ReceiptStatusError) {
-        const scheduleId = e.transactionReceipt.scheduleId?.toString() ?? null;
-        return { status: e.status.toString(), scheduleId, txId };
-      }
-      if (e instanceof StatusError) return { status: e.status.toString(), scheduleId: null, txId };
-      // Network errors and SDK timeouts: the transaction may or may not have reached consensus.
-      throw new Transient(e instanceof Error ? e.message : String(e));
+      return statusOf(e, txId);
+    }
+  },
+  async receipt(tx) {
+    const txId = txIdString(tx.transactionId);
+    try {
+      const receipt = await new TransactionReceiptQuery()
+        .setTransactionId(txId)
+        .setValidateStatus(false)
+        .execute(client);
+      return fromReceipt(receipt, txId);
+    } catch (e) {
+      return statusOf(e, txId);
     }
   },
 });

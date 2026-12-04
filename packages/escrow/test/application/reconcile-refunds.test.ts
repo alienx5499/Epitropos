@@ -46,6 +46,20 @@ describe("reconcileRefunds", () => {
     expect(must(await deps.store.get(pid(1))).state).toBe("refunded_late");
   });
 
+  test("a clock_running escrow whose schedule ran on its own becomes refunded_late", async () => {
+    const deps = setup();
+    await stored(deps.store, 1, "clock_running");
+    await stored(deps.store, 2, "clock_running");
+    deps.statusReader.set("0.0.5001", executed);
+    deps.statusReader.set("0.0.5002", waiting);
+    expect(await reconcileRefunds(deps)).toBe(1);
+    const e = must(await deps.store.get(pid(1)));
+    expect(e.state).toBe("refunded_late");
+    expect(e.txs.refund).toBe(executed.txId);
+    expect(must(await deps.store.get(pid(2))).state).toBe("clock_running");
+    expect((await deps.store.ledgerPage(null, 10)).rows.map((r) => r.kind)).toEqual(["refund"]);
+  });
+
   test("nothing open makes no status call", async () => {
     const deps = setup();
     expect(await reconcileRefunds(deps)).toBe(0);

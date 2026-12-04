@@ -76,7 +76,10 @@ const bookCost = async (deps: ReconcileDeps, e: Escrow, fees: Map<string, bigint
 // mirror read per kind instead of one per escrow.
 export const reconcileRefunds = async (deps: ReconcileDeps, limit = 50): Promise<number> => {
   const [open, uncosted] = await Promise.all([
-    deps.store.listByState(["failed", "passed", "cancelling", "awaiting_approval"], limit),
+    deps.store.listByState(
+      ["clock_running", "failed", "passed", "cancelling", "awaiting_approval"],
+      limit,
+    ),
     deps.store.listUncosted(limit),
   ]);
   const watch = [...open, ...uncosted.filter(needsRefundTx)].filter((e) => e.scheduleId !== null);

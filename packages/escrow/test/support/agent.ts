@@ -5,6 +5,7 @@ import {
   FakePayouts,
   FakeReferenceRate,
   FakeRefundClock,
+  FakeStatusReader,
   FixedClock,
 } from "@epitropos/testing";
 import { runCheck } from "../../src/application/run-check.ts";
@@ -31,6 +32,7 @@ export const setup = (verdict: "trust" | "cancel" = "trust", costMicroUsd = 0) =
     payouts: new FakePayouts(order),
     checkLog: new FakeCheckLog(),
     history: new FakePayoutHistory(),
+    statusReader: new FakeStatusReader(),
     clock: new FixedClock(now),
     retryBaseMs: 0,
     judge: new FakeJudge(verdict, costMicroUsd),

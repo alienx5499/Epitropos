@@ -53,7 +53,8 @@ export class IllegalTransition extends Error {
 
 const ALLOWED: Readonly<Record<EscrowState, readonly EscrowState[]>> = {
   opened: ["clock_running", "refunded_direct"],
-  clock_running: ["passed", "failed"],
+  // refunded_late: the schedule ran on its own before the check was saved.
+  clock_running: ["passed", "failed", "refunded_late"],
   passed: ["cancelling", "refunded_late", "awaiting_approval", "agent_cancelling"],
   cancelling: ["paid_out", "refunded_late"],
   awaiting_approval: ["refunded_late"],

@@ -27,6 +27,9 @@ class Runner implements HederaRunner {
     this.sent.push(tx);
     return this.result;
   }
+  async receipt(): Promise<Submitted> {
+    return this.result;
+  }
 }
 
 describe("encodeEntry", () => {

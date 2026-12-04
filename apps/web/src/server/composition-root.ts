@@ -218,6 +218,7 @@ export const reconcileNow = throttledSteps(() => {
             refundClock: deps.refundClock,
             payouts: deps.payouts,
             history: mirror,
+            statusReader: mirror,
             clock: deps.clock,
             reputationMirror: deps.reputationMirror,
           },

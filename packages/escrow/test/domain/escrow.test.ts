@@ -45,6 +45,7 @@ describe("transition", () => {
     ["opened", "refunded_direct"],
     ["clock_running", "passed"],
     ["clock_running", "failed"],
+    ["clock_running", "refunded_late"],
     ["passed", "cancelling"],
     ["passed", "refunded_late"],
     ["passed", "awaiting_approval"],

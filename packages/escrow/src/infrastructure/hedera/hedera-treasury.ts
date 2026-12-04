@@ -20,8 +20,13 @@ export class HederaTreasury implements Payouts {
         attempt++;
         const r = await this.runner.submit(tx);
         if (r.status === "SUCCESS") return { txId: r.txId };
-        if (r.status === "DUPLICATE_TRANSACTION" && attempt > 1) return { txId: r.txId };
-        throw classifyStatus(r.status, "payout");
+        if (r.status !== "DUPLICATE_TRANSACTION" || attempt === 1) {
+          throw classifyStatus(r.status, "payout");
+        }
+        // A duplicate only says a node saw this id; the first submission may have failed.
+        const first = await this.runner.receipt(tx);
+        if (first.status === "SUCCESS") return { txId: first.txId };
+        throw classifyStatus(first.status, "payout");
       },
       {
         attempts: 3,

@@ -34,8 +34,12 @@ const expiresAt = new Date("2026-12-05T09:03:00Z");
 
 class FakeRunner implements HederaRunner {
   readonly sent: Transaction[] = [];
+  readonly asked: Transaction[] = [];
   frozen = 0;
-  constructor(private readonly results: (Submitted | Error)[]) {}
+  constructor(
+    private readonly results: (Submitted | Error)[],
+    private readonly receipts: Submitted[] = [],
+  ) {}
 
   // Freezes offline, the way a client would, so signing works without a network.
   freeze(tx: Transaction): void {
@@ -50,6 +54,13 @@ class FakeRunner implements HederaRunner {
     const next = this.results.shift();
     if (!next) throw new Error("no result queued");
     if (next instanceof Error) throw next;
+    return next;
+  }
+
+  async receipt(tx: Transaction): Promise<Submitted> {
+    this.asked.push(tx);
+    const next = this.receipts.shift();
+    if (!next) throw new Error("no receipt queued");
     return next;
   }
 }
@@ -162,15 +173,24 @@ describe("HederaTreasury", () => {
     expect(tx.transactionMemo).toBe("epitropos:payout:x");
   });
 
-  test("a retry resends the same transaction, so a duplicate means it already paid", async () => {
-    const runner = new FakeRunner([
-      new Transient("timeout"),
-      ok({ status: "DUPLICATE_TRANSACTION" }),
-    ]);
+  test("a duplicate on retry is paid only when the first submission's receipt says SUCCESS", async () => {
+    const runner = new FakeRunner(
+      [new Transient("timeout"), ok({ status: "DUPLICATE_TRANSACTION" })],
+      [ok()],
+    );
     const t = new HederaTreasury(runner, escrow, 0);
     expect((await t.pay(pay)).txId).toBe("0.0.11640687@1796218580.977391713");
     expect(runner.frozen).toBe(1);
     expect(runner.sent[0]).toBe(runner.sent[1] as Transaction);
+    expect(runner.asked[0]).toBe(runner.sent[0] as Transaction);
+  });
+
+  test("a duplicate whose first submission failed at consensus is Permanent, never paid", async () => {
+    const runner = new FakeRunner(
+      [new Transient("timeout"), ok({ status: "DUPLICATE_TRANSACTION" })],
+      [ok({ status: "INSUFFICIENT_ACCOUNT_BALANCE" })],
+    );
+    await expect(new HederaTreasury(runner, escrow, 0).pay(pay)).rejects.toThrow(Permanent);
   });
 
   test("INSUFFICIENT_PAYER_BALANCE is Permanent", async () => {

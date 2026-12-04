@@ -1,7 +1,7 @@
 import type { SellerPromise } from "@epitropos/escrow";
 import { formatHbar, type Money } from "@epitropos/shared-kernel";
 
-const priceText = (m: Money) =>
+export const priceText = (m: Money) =>
   m.asset === "HBAR" ? `${formatHbar(m)} HBAR` : `${m.minor} units of token ${m.asset.hts}`;
 
 const list = (xs: readonly string[]) =>

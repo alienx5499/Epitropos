@@ -40,7 +40,9 @@ export const parseKey = (raw: string): PrivateKey => PrivateKey.fromStringECDSA(
 export const hederaClient = (accountId: string, privateKey: string): Client =>
   Client.forTestnet()
     .setOperator(AccountId.fromString(accountId), parseKey(privateKey))
-    .setRequestTimeout(10_000)
+    // One gRPC attempt may take 8 s; the whole request, retries included, gets 15 s.
+    .setGrpcDeadline(8_000)
+    .setRequestTimeout(15_000)
     .setMaxAttempts(3);
 
 export const hederaRunner = (client: Client): HederaRunner => ({

@@ -45,6 +45,26 @@ export const hederaClient = (accountId: string, privateKey: string): Client =>
     .setRequestTimeout(15_000)
     .setMaxAttempts(3);
 
+type ReceiptFields = {
+  status: { toString(): string };
+  scheduleId?: { toString(): string } | null;
+  topicId?: { toString(): string } | null;
+  topicSequenceNumber?: { toNumber(): number } | null;
+};
+
+// Topic create and topic message receipts carry the topic id and sequence; dropping them breaks the HCS log.
+export const fromReceipt = (receipt: ReceiptFields, txId: string): Submitted => {
+  const out: Submitted = {
+    status: receipt.status.toString(),
+    scheduleId: receipt.scheduleId?.toString() ?? null,
+    txId,
+  };
+  if (receipt.topicId) out.topicId = receipt.topicId.toString();
+  const seq = receipt.topicSequenceNumber?.toNumber();
+  if (seq !== undefined && seq > 0) out.sequence = seq;
+  return out;
+};
+
 export const hederaRunner = (client: Client): HederaRunner => ({
   freeze(tx) {
     if (!tx.isFrozen()) tx.freezeWith(client);
@@ -54,11 +74,7 @@ export const hederaRunner = (client: Client): HederaRunner => ({
     const txId = txIdString(tx.transactionId);
     try {
       const receipt = await (await tx.execute(client)).getReceipt(client);
-      return {
-        status: receipt.status.toString(),
-        scheduleId: receipt.scheduleId?.toString() ?? null,
-        txId,
-      };
+      return fromReceipt(receipt, txId);
     } catch (e) {
       if (e instanceof ReceiptStatusError) {
         const scheduleId = e.transactionReceipt.scheduleId?.toString() ?? null;

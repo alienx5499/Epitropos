@@ -40,6 +40,10 @@ html {
   font-size: clamp(100%, 0.8334vw, 200%);
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: calc(var(--header-h) + 1rem);
+  /* The page edges never bounce away to show bare white: no rubber-band overscroll, and the root
+     itself is paper in case a browser bounces anyway. */
+  background-color: var(--paper);
+  overscroll-behavior-y: none;
 }
 body {
   margin: 0;

@@ -1,4 +1,4 @@
-export { ENDPOINT_KEY, ESCROW_ENS_NAME, type TextReader } from "./endpoint.ts";
+export { checkEndpoint, ENDPOINT_KEY, ESCROW_ENS_NAME, type TextReader } from "./endpoint.ts";
 export { CallFailedError, EndpointNotFoundError } from "./errors.ts";
 export {
   createProtectedFetch,

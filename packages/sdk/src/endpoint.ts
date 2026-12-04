@@ -21,6 +21,27 @@ const textReaderFor = (src: EndpointSource): TextReader => {
   return viemTextReader(src.ensRpcUrl);
 };
 
+// The base comes from ENS or the caller and decides where money is sent, so it must be an https
+// URL on the paid-call path. Plain http is allowed only for a loopback host during local runs.
+export const checkEndpoint = (base: string): string => {
+  let url: URL;
+  try {
+    url = new URL(base);
+  } catch {
+    throw new Error("escrow endpoint is not a valid URL");
+  }
+  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) {
+    throw new Error("escrow endpoint must use https");
+  }
+  if (!url.pathname.endsWith("/api/call/") || url.search || url.hash || url.username) {
+    throw new Error(
+      "escrow endpoint must end in /api/call/ with no query, fragment or credentials",
+    );
+  }
+  return url.href;
+};
+
 // Returns a resolver for the URL of one seller. The ENS record holds the base URL that ends in
 // /api/call/, so the seller name is appended. An explicit endpoint skips ENS.
 export const sellerUrlResolver = (src: EndpointSource) => {
@@ -28,6 +49,6 @@ export const sellerUrlResolver = (src: EndpointSource) => {
   return async (seller: string): Promise<string> => {
     const base = src.endpoint ?? (await read?.(ESCROW_ENS_NAME, ENDPOINT_KEY));
     if (!base) throw new EndpointNotFoundError(ESCROW_ENS_NAME, ENDPOINT_KEY);
-    return `${base}${encodeURIComponent(seller)}`;
+    return `${checkEndpoint(base)}${encodeURIComponent(seller)}`;
   };
 };

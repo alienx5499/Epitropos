@@ -2,6 +2,7 @@ import type {
   CheckLog,
   CheckLogEntry,
   EscrowBalance,
+  PayoutHistory,
   Payouts,
   PromiseDirectory,
   PromiseParse,
@@ -181,5 +182,19 @@ export class FakeFeeReader implements TxFeeReader {
       if (fee) out.set(id, fee);
     }
     return out;
+  }
+}
+
+export class FakePayoutHistory implements PayoutHistory {
+  readonly calls: { memo: string; since: Date }[] = [];
+  private readonly known = new Map<string, string>();
+
+  set(memo: string, txId: string): void {
+    this.known.set(memo, txId);
+  }
+
+  async sentWithMemo(memo: string, since: Date): Promise<string | null> {
+    this.calls.push({ memo, since });
+    return this.known.get(memo) ?? null;
   }
 }

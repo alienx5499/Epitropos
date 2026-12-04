@@ -6,8 +6,8 @@ import {
   withRetry,
 } from "@epitropos/shared-kernel";
 import { amend, canCancel, type Escrow, transition } from "../domain/escrow.ts";
-import { splitPayment } from "../domain/fee.ts";
 import { StaleWrite, UnknownEscrow } from "./errors.ts";
+import { finishPayout } from "./payout.ts";
 import type { EscrowStore, Payouts, RefundClock } from "./ports.ts";
 
 export type SettlePassDeps = {
@@ -70,37 +70,5 @@ export const settlePass = async (
 
   const deleted = amend(cancelling, { txs: { ...cancelling.txs, cancel: result.txId } });
   await deps.store.save(deleted, cancelling.version);
-
-  const { fee, seller } = splitPayment(e.price);
-  // A price at or under the fee floor leaves the seller nothing to send.
-  const payout =
-    seller.minor > 0n
-      ? await deps.payouts.pay({ to: payTo, amount: seller, memo: `epitropos:payout:${paymentId}` })
-      : null;
-  const paid = transition(deleted, "paid_out", {
-    txs: payout ? { ...deleted.txs, payout: payout.txId } : deleted.txs,
-  });
-  await deps.store.save(paid, deleted.version);
-
-  const now = deps.clock.now();
-  const txId = payout?.txId ?? result.txId;
-  await deps.store.appendLedger({
-    paymentId,
-    at: now,
-    payer: e.buyer,
-    kind: "fee_income",
-    amount: fee,
-    txId,
-  });
-  if (payout) {
-    await deps.store.appendLedger({
-      paymentId,
-      at: now,
-      payer: e.buyer,
-      kind: "payout",
-      amount: seller,
-      txId,
-    });
-  }
-  return paid;
+  return finishPayout(deps, deleted, payTo);
 };

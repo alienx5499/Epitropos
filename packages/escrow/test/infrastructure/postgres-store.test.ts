@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { tinybar } from "@epitropos/shared-kernel";
+import { type AccountId, tinybar } from "@epitropos/shared-kernel";
 import type { EscrowStore } from "../../src/application/ports.ts";
 import { transition } from "../../src/domain/escrow.ts";
 import { MemoryEscrowStore } from "../../src/infrastructure/store/memory-store.ts";
@@ -17,10 +17,11 @@ import { escrowStoreContract } from "../support/store-contract.ts";
 describe("postgres row mapping", () => {
   test("an escrow survives a trip through its row form", async () => {
     const mem = new MemoryEscrowStore();
-    const e = transition(await stored(mem, 1, "clock_running"), "failed", {
-      verdict: { kind: "fail", reasons: ["stale", "too_slow"] },
-      logPending: true,
-    });
+    const e = transition(
+      await stored(mem, 1, "clock_running", { payTo: "0.0.7001" as AccountId }),
+      "failed",
+      { verdict: { kind: "fail", reasons: ["stale", "too_slow"] }, logPending: true },
+    );
     const p = toParams(e);
     const row = {
       payment_id: p[0],
@@ -37,6 +38,8 @@ describe("postgres row mapping", () => {
       log_pending: p[11],
       costed: p[12],
       created_at: new Date(p[13] as string),
+      pay_to: p[14],
+      payout_tried_at: p[15] === null ? null : new Date(p[15] as string),
     };
     expect(fromRow(row)).toEqual(e);
   });

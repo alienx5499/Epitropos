@@ -48,7 +48,7 @@ export const openEscrow = async (
   p: SellerPromise,
 ): Promise<Escrow> => {
   const now = deps.clock.now();
-  const draft = newEscrow(settled, p.name, now);
+  const draft = newEscrow(settled, p.name, now, p.payTo);
   const { escrow } = await deps.store.insertIfAbsent({
     ...draft,
     txs: { payment: settled.txId },

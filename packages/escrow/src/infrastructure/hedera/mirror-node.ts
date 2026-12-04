@@ -1,5 +1,5 @@
 import { type Money, Transient, tinybar } from "@epitropos/shared-kernel";
-import type { ScheduleStatusReader, TxFeeReader } from "../../application/ports.ts";
+import type { PayoutHistory, ScheduleStatusReader, TxFeeReader } from "../../application/ports.ts";
 
 const TESTNET = "https://testnet.mirrornode.hedera.com";
 const PAGE = 100;
@@ -8,6 +8,9 @@ const FEE_CONCURRENCY = 5;
 type Status = { executedAt: Date | null; deleted: boolean; txId: string | null };
 type MirrorSchedule = { schedule_id: string; deleted: boolean; executed_timestamp: string | null };
 type MirrorTx = { charged_tx_fee: number; scheduled: boolean };
+type MirrorTransfer = { transaction_id: string; memo_base64: string; result: string };
+// The escrow sends a handful of transactions per payment, so a few pages cover any recovery window.
+const MEMO_PAGES = 5;
 
 const entityNum = (id: string) => Number(id.split(".")[2]);
 
@@ -21,7 +24,13 @@ const mirrorTxPath = (id: string) => {
   return `/api/v1/transactions/${account}-${time?.replace(".", "-")}`;
 };
 
-export class MirrorNode implements ScheduleStatusReader, TxFeeReader {
+// "0.0.1-123-000000456" is the mirror form; the SDK prints "0.0.1@123.000000456".
+const sdkTxId = (id: string) => {
+  const [account, secs, nanos] = id.split("-");
+  return `${account}@${secs}.${nanos}`;
+};
+
+export class MirrorNode implements ScheduleStatusReader, TxFeeReader, PayoutHistory {
   private readonly timeoutMs: number;
   private readonly base: string;
 
@@ -93,6 +102,29 @@ export class MirrorNode implements ScheduleStatusReader, TxFeeReader {
     };
     await Promise.all(Array.from({ length: Math.min(FEE_CONCURRENCY, queue.length) }, worker));
     return out;
+  }
+
+  async sentWithMemo(memo: string, since: Date): Promise<string | null> {
+    const want = Buffer.from(memo).toString("base64");
+    const q = new URLSearchParams({
+      "account.id": this.escrowAccount,
+      transactiontype: "CRYPTOTRANSFER",
+      result: "success",
+      timestamp: `gte:${Math.floor(since.getTime() / 1000)}`,
+      order: "asc",
+      limit: String(PAGE),
+    });
+    let path: string | null = `/api/v1/transactions?${q}`;
+    for (let page = 0; path && page < MEMO_PAGES; page++) {
+      const body: { transactions?: MirrorTransfer[]; links?: { next: string | null } } | null =
+        await this.get(path);
+      const hit = body?.transactions?.find((t) => t.memo_base64 === want && t.result === "SUCCESS");
+      if (hit) return sdkTxId(hit.transaction_id);
+      path = body?.links?.next ?? null;
+    }
+    // Pages left unread could hold the payout; saying "not sent" here could pay the seller twice.
+    if (path) throw new Transient(`payout lookup for ${memo} stopped after ${MEMO_PAGES} pages`);
+    return null;
   }
 
   // Kept as a ratio of whole numbers so USD display never goes through a float.

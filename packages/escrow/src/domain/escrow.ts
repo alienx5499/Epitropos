@@ -18,6 +18,8 @@ export type Escrow = {
   readonly paymentId: PaymentId;
   readonly buyer: AccountId;
   readonly seller: string;
+  // Where a passing check sends the seller share, fixed at purchase; null on escrows opened before it was kept.
+  readonly payTo: AccountId | null;
   readonly price: Money;
   readonly state: EscrowState;
   readonly version: number;
@@ -28,6 +30,8 @@ export type Escrow = {
   readonly logPending: boolean;
   // True once the Hedera fees this escrow caused are booked as one ledger cost row.
   readonly costed: boolean;
+  // When the payout recovery last tried to pay, so it never sends twice while one may still land.
+  readonly payoutTriedAt: Date | null;
   readonly createdAt: Date;
 };
 
@@ -52,10 +56,16 @@ const ALLOWED: Readonly<Record<EscrowState, readonly EscrowState[]>> = {
   refunded_direct: [],
 };
 
-export const newEscrow = (s: Settlement, seller: string, now: Date): Escrow => ({
+export const newEscrow = (
+  s: Settlement,
+  seller: string,
+  now: Date,
+  payTo: AccountId | null = null,
+): Escrow => ({
   paymentId: s.paymentId,
   buyer: s.payer,
   seller,
+  payTo,
   price: s.amount,
   state: "opened",
   version: 0,
@@ -65,6 +75,7 @@ export const newEscrow = (s: Settlement, seller: string, now: Date): Escrow => (
   txs: {},
   logPending: false,
   costed: false,
+  payoutTriedAt: null,
   createdAt: now,
 });
 
@@ -87,7 +98,7 @@ export const FINAL_STATES: readonly EscrowState[] = [
 // Bookkeeping that does not move the escrow through its lifecycle, still version checked.
 export const amend = (
   e: Escrow,
-  patch: Partial<Pick<Escrow, "txs" | "logPending" | "costed">>,
+  patch: Partial<Pick<Escrow, "txs" | "logPending" | "costed" | "payoutTriedAt">>,
 ): Escrow => ({ ...e, ...patch, version: e.version + 1 });
 
 // Hedera needs a few seconds to delete a schedule; too close to expiry the refund wins the race.

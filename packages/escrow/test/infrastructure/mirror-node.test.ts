@@ -143,3 +143,52 @@ describe("MirrorNode.exchangeRate", () => {
     });
   });
 });
+
+describe("MirrorNode.sentWithMemo", () => {
+  const b64 = (s: string) => Buffer.from(s).toString("base64");
+  const tx = (id: string, memo: string, result = "SUCCESS") => ({
+    transaction_id: id,
+    memo_base64: b64(memo),
+    result,
+    name: "CRYPTOTRANSFER",
+  });
+
+  test("finds the successful escrow transfer with the memo, in SDK id form", async () => {
+    const f = fakeFetch((url) =>
+      url.searchParams.get("page") === "2"
+        ? { transactions: [tx("0.0.11640687-1796210900-000000005", "epitropos:payout:a")] }
+        : {
+            transactions: [tx("0.0.11640687-1796210800-000000001", "epitropos:refund:a")],
+            links: { next: `/api/v1/transactions?page=2&account.id=${ESCROW}` },
+          },
+    );
+    const since = new Date("2026-12-05T09:00:00.250Z");
+    const id = await new MirrorNode(ESCROW, f.fn).sentWithMemo("epitropos:payout:a", since);
+    expect(id).toBe("0.0.11640687@1796210900.000000005");
+    const q = must(f.urls[0]).searchParams;
+    expect(q.get("account.id")).toBe(ESCROW);
+    expect(q.get("transactiontype")).toBe("CRYPTOTRANSFER");
+    expect(q.get("result")).toBe("success");
+    expect(q.get("timestamp")).toBe(`gte:${Math.floor(since.getTime() / 1000)}`);
+  });
+
+  test("a failed transfer with the memo does not count, and none found is null", async () => {
+    const f = fakeFetch(() => ({
+      transactions: [tx("0.0.11640687-1796210900-000000005", "epitropos:payout:a", "INVALID")],
+    }));
+    expect(await new MirrorNode(ESCROW, f.fn).sentWithMemo("epitropos:payout:a", new Date(0))).toBe(
+      null,
+    );
+  });
+
+  test("running out of pages before the end is an unknown answer, never a no", async () => {
+    const f = fakeFetch(() => ({
+      transactions: [],
+      links: { next: `/api/v1/transactions?account.id=${ESCROW}&more=1` },
+    }));
+    await expect(
+      new MirrorNode(ESCROW, f.fn).sentWithMemo("epitropos:payout:a", new Date(0)),
+    ).rejects.toThrow(Transient);
+    expect(f.urls).toHaveLength(5);
+  });
+});

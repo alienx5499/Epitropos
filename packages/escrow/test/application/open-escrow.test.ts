@@ -49,6 +49,7 @@ describe("openEscrow", () => {
     expect(e.expiresAt).toEqual(new Date(now.getTime() + 180_000));
     expect(e.txs.payment).toBe(settled.txId);
     expect(e.txs.schedule).toBe("0.0.1@1.0");
+    expect(e.payTo).toBe(promise().payTo);
     expect(await deps.store.get(settled.paymentId)).toEqual(e);
   });
 

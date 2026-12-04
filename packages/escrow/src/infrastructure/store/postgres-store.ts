@@ -14,7 +14,7 @@ export const neonSql = (url: string): Sql => {
 };
 
 const COLUMNS =
-  "payment_id, state, version, buyer, seller, price, asset, schedule_id, expires_at, verdict, txs, log_pending, costed, created_at";
+  "payment_id, state, version, buyer, seller, price, asset, schedule_id, expires_at, verdict, txs, log_pending, costed, created_at, pay_to, payout_tried_at";
 
 const assetText = (a: Asset) => (a === "HBAR" ? "HBAR" : a.hts);
 const assetOf = (s: string): Asset => (s === "HBAR" ? "HBAR" : { hts: s, decimals: 6 });
@@ -36,6 +36,8 @@ export const toParams = (e: Escrow): unknown[] => [
   e.logPending,
   e.costed,
   e.createdAt.toISOString(),
+  e.payTo,
+  e.payoutTriedAt?.toISOString() ?? null,
 ];
 
 export const fromRow = (r: Record<string, unknown>): Escrow => ({
@@ -44,6 +46,7 @@ export const fromRow = (r: Record<string, unknown>): Escrow => ({
   version: Number(r.version),
   buyer: String(r.buyer) as AccountId,
   seller: String(r.seller),
+  payTo: r.pay_to == null ? null : (String(r.pay_to) as AccountId),
   price: { minor: BigInt(String(r.price)), asset: assetOf(String(r.asset)) },
   scheduleId: r.schedule_id === null ? null : String(r.schedule_id),
   expiresAt: r.expires_at === null ? null : date(r.expires_at),
@@ -51,6 +54,7 @@ export const fromRow = (r: Record<string, unknown>): Escrow => ({
   txs: json(r.txs) as Escrow["txs"],
   logPending: Boolean(r.log_pending),
   costed: Boolean(r.costed),
+  payoutTriedAt: r.payout_tried_at == null ? null : date(r.payout_tried_at),
   createdAt: date(r.created_at),
 });
 
@@ -80,7 +84,7 @@ export class PostgresEscrowStore implements EscrowStore {
 
   async insertIfAbsent(e: Escrow): Promise<{ inserted: boolean; escrow: Escrow }> {
     const rows = await this.sql(
-      `INSERT INTO ${this.escrows} (${COLUMNS}) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+      `INSERT INTO ${this.escrows} (${COLUMNS}) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
        ON CONFLICT (payment_id) DO NOTHING RETURNING ${COLUMNS}`,
       toParams(e),
     );
@@ -104,9 +108,9 @@ export class PostgresEscrowStore implements EscrowStore {
     // Postgres cannot type a parameter the statement never uses, so pass only the columns that change.
     const rows = await this.sql(
       `UPDATE ${this.escrows} SET state=$2, version=$3, schedule_id=$4, expires_at=$5, verdict=$6,
-       txs=$7, log_pending=$8, costed=$9, updated_at=now()
-       WHERE payment_id=$1 AND version=$10 RETURNING payment_id`,
-      [p[0], p[1], p[2], p[7], p[8], p[9], p[10], p[11], p[12], expectedVersion],
+       txs=$7, log_pending=$8, costed=$9, payout_tried_at=$10, updated_at=now()
+       WHERE payment_id=$1 AND version=$11 RETURNING payment_id`,
+      [p[0], p[1], p[2], p[7], p[8], p[9], p[10], p[11], p[12], p[15], expectedVersion],
     );
     if (rows.length === 0) throw new StaleWrite(e.paymentId);
   }

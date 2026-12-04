@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS __escrows (
   created_at timestamptz NOT NULL,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE __escrows ADD COLUMN IF NOT EXISTS pay_to text;
+ALTER TABLE __escrows ADD COLUMN IF NOT EXISTS payout_tried_at timestamptz;
 CREATE INDEX IF NOT EXISTS __escrows_state_updated ON __escrows (state, updated_at);
 CREATE INDEX IF NOT EXISTS __escrows_uncosted ON __escrows (updated_at) WHERE NOT costed;
 CREATE TABLE IF NOT EXISTS __ledger (

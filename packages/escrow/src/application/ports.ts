@@ -56,6 +56,11 @@ export interface Payouts {
   pay(i: { to: AccountId; amount: Money; memo: string }): Promise<{ txId: string }>;
 }
 
+export interface PayoutHistory {
+  // The id of a successful transfer from the escrow carrying this memo since `since`, or null.
+  sentWithMemo(memo: string, since: Date): Promise<string | null>;
+}
+
 export interface CheckLog {
   append(e: CheckLogEntry): Promise<{ sequence: number; txId: string }>;
 }

@@ -143,5 +143,20 @@ export const escrowStoreContract = (name: string, make: () => EscrowStore): void
       await store.save(failed, 1);
       expect(await store.get(pid(1))).toEqual(failed);
     });
+
+    test("the payee survives insert and a payout attempt time survives save", async () => {
+      const store = make();
+      const e = newEscrow(
+        { paymentId: pid(1), payer: parseAccountId("0.0.9001"), amount: tinybar(500_000_000n) },
+        "rates.epitropos.eth",
+        t0,
+        parseAccountId("0.0.7001"),
+      );
+      await store.insertIfAbsent(e);
+      expect((await store.get(pid(1)))?.payTo).toBe(parseAccountId("0.0.7001"));
+      const tried = amend(e, { payoutTriedAt: new Date(t0.getTime() + 400_000) });
+      await store.save(tried, 0);
+      expect(await store.get(pid(1))).toEqual(tried);
+    });
   });
 };

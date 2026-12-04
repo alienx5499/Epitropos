@@ -3,6 +3,7 @@ import {
   type EscrowStore,
   MemoryEscrowStore,
   reconcileRefunds,
+  recoverPayouts,
 } from "@epitropos/escrow";
 import {
   EnsResolver,
@@ -101,7 +102,8 @@ export const app = () => {
 
 let lastReconcile = 0;
 
-// Pages call this before reading, so refunds Hedera ran by itself show up without a cron job.
+// Pages call this before reading, so refunds Hedera ran by itself show up without a cron job, and
+// a seller whose payout failed after the refund schedule was deleted still gets paid.
 export const reconcileNow = async (): Promise<void> => {
   const now = Date.now();
   if (now - lastReconcile < 10_000) return;
@@ -109,6 +111,16 @@ export const reconcileNow = async (): Promise<void> => {
   const { deps, mirror } = app();
   await reconcileRefunds(
     { store: deps.store, statusReader: mirror, feeReader: mirror, clock: deps.clock },
+    50,
+  );
+  await recoverPayouts(
+    {
+      store: deps.store,
+      statusReader: mirror,
+      history: mirror,
+      payouts: deps.payouts,
+      clock: deps.clock,
+    },
     50,
   );
 };

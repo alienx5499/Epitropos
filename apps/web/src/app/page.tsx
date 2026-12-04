@@ -19,6 +19,7 @@ const REASONS = {
   missing_record: "no promise is published yet",
   bad_json: "the record is not valid JSON",
   bad_field: "the record has an invalid field",
+  pruned: "this seller was pruned after repeated failures",
 } as const;
 
 type LivePromise =
@@ -28,7 +29,8 @@ type LivePromise =
 const readPromise = async (name: string): Promise<LivePromise> => {
   try {
     // Display may show a read up to a few minutes old while Sepolia is down, with its real time.
-    const { value: parsed, readAt } = await directory().display(name);
+    const { value: parsed, readAt, reputation } = await directory().display(name);
+    if (parsed.ok && reputation?.status === "pruned") return { error: REASONS.pruned };
     if (!parsed.ok) {
       console.warn(`promise for ${name}: ${parsed.reason}: ${parsed.detail}`);
       return { error: REASONS[parsed.reason] };

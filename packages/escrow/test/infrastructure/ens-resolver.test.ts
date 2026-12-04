@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { FixedClock, must } from "@epitropos/testing";
 import {
+  applyVerdict,
+  emptyReputation,
+  encodeReputation,
+  REPUTATION_KEY,
+} from "../../src/domain/reputation.ts";
+import {
   EnsResolver,
   PROMISE_KEYS,
   viemTextReader,
@@ -52,17 +58,19 @@ describe("EnsResolver", () => {
     const { resolver, reads } = setup();
     const out = must((await resolver.lookup(["rates.epitropos.eth"])).get("rates.epitropos.eth"));
     expect(out.ok).toBe(true);
-    expect(reads.map((r) => r.split("|")[1]).sort()).toEqual([...PROMISE_KEYS].sort());
+    expect(reads.map((r) => r.split("|")[1]).sort()).toEqual(
+      [...PROMISE_KEYS, REPUTATION_KEY].sort(),
+    );
   });
 
   test("a second lookup inside 60 s reads nothing, after 61 s reads again", async () => {
     const { resolver, reads, clock } = setup();
     await resolver.lookup(["rates.epitropos.eth"]);
     await resolver.lookup(["rates.epitropos.eth"]);
-    expect(reads).toHaveLength(3);
+    expect(reads).toHaveLength(4);
     clock.advance(61_000);
     await resolver.lookup(["rates.epitropos.eth"]);
-    expect(reads).toHaveLength(6);
+    expect(reads).toHaveLength(8);
   });
 
   test("two concurrent lookups share one read", async () => {
@@ -71,7 +79,7 @@ describe("EnsResolver", () => {
       resolver.lookup(["rates.epitropos.eth"]),
       resolver.lookup(["rates.epitropos.eth"]),
     ]);
-    expect(reads).toHaveLength(3);
+    expect(reads).toHaveLength(4);
   });
 
   test("two names are read concurrently", async () => {
@@ -79,7 +87,7 @@ describe("EnsResolver", () => {
     const t = performance.now();
     const out = await resolver.lookup(["a.epitropos.eth", "b.epitropos.eth"]);
     expect(performance.now() - t).toBeLessThan(55);
-    expect(reads).toHaveLength(6);
+    expect(reads).toHaveLength(8);
     expect(out.size).toBe(2);
   });
 
@@ -88,7 +96,7 @@ describe("EnsResolver", () => {
     const out = must((await resolver.lookup(["rates.epitropos.eth"])).get("rates.epitropos.eth"));
     expect(out).toMatchObject({ ok: false, reason: "missing_record" });
     await resolver.lookup(["rates.epitropos.eth"]);
-    expect(reads).toHaveLength(6);
+    expect(reads).toHaveLength(8);
   });
 
   test("a fresh read says when it happened; a cache hit keeps that time", async () => {
@@ -120,6 +128,7 @@ describe("EnsResolver", () => {
     expect(await resolver.display("rates.epitropos.eth")).toEqual({
       value: { ok: false, reason: "missing_record", detail: "ens read failed" },
       readAt: null,
+      reputation: null,
       stale: false,
     });
   });
@@ -137,7 +146,7 @@ describe("EnsResolver", () => {
     const { resolver, reads } = setup();
     await resolver.lookup(["Rates.Epitropos.eth"]);
     const out = await resolver.lookup(["rates.epitropos.eth"]);
-    expect(reads).toHaveLength(3);
+    expect(reads).toHaveLength(4);
     expect(out.has("rates.epitropos.eth")).toBe(true);
   });
 
@@ -147,7 +156,7 @@ describe("EnsResolver", () => {
     reads.length = 0;
     await resolver.lookup(["n0.epitropos.eth"]);
     await resolver.lookup(["n256.epitropos.eth"]);
-    expect(reads).toHaveLength(3);
+    expect(reads).toHaveLength(4);
   });
 
   test("a localhost endpoint is refused unless the resolver allows local sellers", async () => {
@@ -160,6 +169,48 @@ describe("EnsResolver", () => {
       "rates.epitropos.eth",
     ]);
     expect(local.get("rates.epitropos.eth")?.ok).toBe(true);
+  });
+});
+
+describe("EnsResolver reputation", () => {
+  const AT = new Date("2026-12-07T09:00:00Z");
+  const withReputation = (text: string | null) => {
+    const clock = new FixedClock(new Date("2026-12-05T09:00:00Z"));
+    const read = async (_n: string, key: string) =>
+      key === REPUTATION_KEY ? text : (records[key] ?? null);
+    return new EnsResolver(read, clock);
+  };
+  const pruned = encodeReputation(
+    (["fail", "fail", "fail"] as const).reduce((r, v) => applyVerdict(r, v, AT), emptyReputation()),
+  );
+  const NAME = "rates.epitropos.eth";
+
+  test("refuses to quote a pruned seller with a fixed reason", async () => {
+    const out = (await withReputation(pruned).lookup([NAME])).get(NAME);
+    expect(out).toEqual({
+      ok: false,
+      reason: "pruned",
+      detail: "seller pruned after repeated failures",
+    });
+  });
+
+  test("quotes an active seller and exposes its reputation for display", async () => {
+    const active = encodeReputation(applyVerdict(emptyReputation(), "pass", AT));
+    const resolver = withReputation(active);
+    expect(must((await resolver.lookup([NAME])).get(NAME)).ok).toBe(true);
+    const shown = await resolver.display(NAME);
+    expect(shown.reputation).toMatchObject({ passes: 1, status: "active" });
+  });
+
+  test("no record or a malformed one does not block the seller", async () => {
+    for (const text of [null, "garbage"]) {
+      expect(must((await withReputation(text).lookup([NAME])).get(NAME)).ok).toBe(true);
+    }
+  });
+
+  test("display still shows a pruned seller's reputation", async () => {
+    const shown = await withReputation(pruned).display(NAME);
+    expect(shown.reputation?.status).toBe("pruned");
   });
 });
 

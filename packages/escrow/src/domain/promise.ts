@@ -26,7 +26,7 @@ export type PromiseRecords = {
 
 export type PromiseParse =
   | { ok: true; promise: SellerPromise }
-  | { ok: false; reason: "missing_record" | "bad_json" | "bad_field"; detail: string };
+  | { ok: false; reason: "missing_record" | "bad_json" | "bad_field" | "pruned"; detail: string };
 
 const MIN_REFUND_SEC = 60;
 const MAX_REFUND_SEC = 3600;

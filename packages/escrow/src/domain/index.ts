@@ -6,3 +6,4 @@ export * from "./ledger.ts";
 export * from "./policy.ts";
 export * from "./promise.ts";
 export * from "./receipt.ts";
+export * from "./reputation.ts";

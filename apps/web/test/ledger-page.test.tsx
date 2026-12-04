@@ -45,6 +45,23 @@ describe("ledger page", () => {
     expect(vm.nextHref).toBe(null);
   });
 
+  test("net is income minus Hedera fees minus inference, and receipts add a verify link", async () => {
+    const store = new MemoryEscrowStore();
+    await store.appendLedger(row(1, "0.0.100"));
+    await store.appendLedger(row(2, "0.0.100", "cost"));
+    await store.appendLedger({ ...row(3, "0.0.100", "cost"), kind: "inference_cost" });
+    const page = await listLedger({ store, builders: new Set() }, null);
+    const vm = ledgerViewModel(page, rate, true);
+    expect(vm.totals.inferenceCosts.hbar).toBe("0.01");
+    expect(vm.totals.net.hbar).toBe("0.28");
+    const html = renderToStaticMarkup(<LedgerTable vm={vm} />);
+    expect(html.match(/Verify on Bitcoin/g)?.length).toBe(1);
+    expect(html).toContain('href="/api/receipt/0.0.123%401796210730.1"');
+    expect(renderToStaticMarkup(<LedgerTable vm={ledgerViewModel(page, rate)} />)).not.toContain(
+      "Verify on Bitcoin",
+    );
+  });
+
   test("a net loss shows with a minus sign", async () => {
     const store = new MemoryEscrowStore();
     await store.appendLedger(row(1, "0.0.100", "cost"));

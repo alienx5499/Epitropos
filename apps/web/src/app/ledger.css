@@ -23,7 +23,7 @@
 }
 @media (min-width: 760px) {
   .totals {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 /* The figure leads and its name sits under it. */
@@ -147,6 +147,11 @@ table.ledger .num {
 .kind {
   display: inline-block;
 }
+.verify {
+  margin-left: 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
 .kind::first-letter {
   text-transform: uppercase;
 }
@@ -179,6 +184,9 @@ table.ledger .num {
   }
   .total:nth-child(4) {
     animation-delay: 270ms;
+  }
+  .total:nth-child(5) {
+    animation-delay: 360ms;
   }
   .ledger-jar {
     animation: jar-in 1100ms 200ms var(--ease) both;

@@ -35,7 +35,7 @@ const FIRST: readonly Card[] = [
     art: "how-3",
     h: 1345,
     title: "Answer weighed",
-    text: "The seller's answer is checked against that promise before any money moves on.",
+    text: "The promise is checked, then an AI judge reads the answer against an independent price and can pull the money back early.",
     alt: "The steward weighs a crate on a hanging balance.",
   },
 ];
@@ -46,7 +46,7 @@ const BRANCH: readonly [Card, Card] = [
     art: "how-4",
     h: 697,
     title: "Pass: the seller is paid",
-    text: "The refund schedule is deleted. The seller gets the payment and Epitropos keeps a 2% fee.",
+    text: "The judge trusts the answer. The refund schedule is deleted, the seller gets the payment and Epitropos keeps a 2% fee.",
     alt: "A token rolls along a market stall counter and hops into the seller's pot.",
   },
   {
@@ -55,7 +55,7 @@ const BRANCH: readonly [Card, Card] = [
     h: 698,
     refund: true,
     title: "Fail: it refunds itself",
-    text: "Nobody sends anything. At expiry Hedera runs the scheduled transfer and the money goes home.",
+    text: "The check fails, or the judge cancels. A judge cancel refunds at once. Otherwise nobody sends anything: at expiry Hedera runs the scheduled transfer and the money goes home.",
     alt: "The hourglass turns over on its pins and the token rolls back along the causeway to the buyer.",
   },
 ];
@@ -65,7 +65,7 @@ const LAST: Card = {
   art: "how-6",
   h: 1328,
   title: "Verdict logged",
-  text: "Pass or fail, the verdict is written to a Hedera Consensus Service topic.",
+  text: "Pass, fail or judge cancel, the verdict and the judge's reason are written to a Hedera Consensus Service topic.",
   alt: "A long scroll on a stand gets a round stamp.",
 };
 

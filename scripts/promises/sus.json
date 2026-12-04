@@ -1,0 +1,15 @@
+{
+  "label": "sus",
+  "path": "/rate-sus",
+  "context": "HBAR to USD rate that is fresh and well formed but priced 50 percent above the real rate. Same promise as weather.epitropos.eth; it exists to show the AI judge cancelling a payment that passes every rule. Quote it and track the escrow over MCP: see agent-endpoint[mcp] on epitropos.eth.",
+  "promise": {
+    "v": 1,
+    "asset": "0.0.0",
+    "price": "1500000000",
+    "fields": ["hbarUsd", "asOf"],
+    "freshField": "asOf",
+    "maxAgeSec": 60,
+    "maxLatencyMs": 3000,
+    "refundAfterSec": 180
+  }
+}

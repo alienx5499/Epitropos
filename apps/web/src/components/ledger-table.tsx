@@ -31,6 +31,11 @@ export function LedgerTable({ vm }: { vm: LedgerViewModel }) {
                   <a className="figure" href={r.txHref} target="_blank" rel="noreferrer">
                     {r.txId}
                   </a>
+                  {r.verifyHref ? (
+                    <a className="verify" href={r.verifyHref} target="_blank" rel="noreferrer">
+                      Verify on Bitcoin
+                    </a>
+                  ) : null}
                 </td>
               </tr>
             ))}

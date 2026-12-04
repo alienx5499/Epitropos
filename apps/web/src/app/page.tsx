@@ -1,3 +1,4 @@
+import type { SellerReputation } from "@epitropos/escrow";
 import { type Money, safeErrorText } from "@epitropos/shared-kernel";
 import { Art, Sprite } from "../components/art.tsx";
 import { DemoPanel } from "../components/demo-panel.tsx";
@@ -23,14 +24,20 @@ const REASONS = {
 } as const;
 
 type LivePromise =
-  | { terms: [string, string][]; refundAfterSec: number; readAt: Date; price: Money }
-  | { error: string };
+  | {
+      terms: [string, string][];
+      refundAfterSec: number;
+      readAt: Date;
+      price: Money;
+      reputation: SellerReputation | null;
+    }
+  | { error: string; pruned?: true };
 
 const readPromise = async (name: string): Promise<LivePromise> => {
   try {
     // Display may show a read up to a few minutes old while Sepolia is down, with its real time.
     const { value: parsed, readAt, reputation } = await directory().display(name);
-    if (parsed.ok && reputation?.status === "pruned") return { error: REASONS.pruned };
+    if (!parsed.ok && parsed.reason === "pruned") return { error: REASONS.pruned, pruned: true };
     if (!parsed.ok) {
       console.warn(`promise for ${name}: ${parsed.reason}: ${parsed.detail}`);
       return { error: REASONS[parsed.reason] };
@@ -41,6 +48,7 @@ const readPromise = async (name: string): Promise<LivePromise> => {
       refundAfterSec: parsed.promise.refundAfterSec,
       readAt,
       price: parsed.promise.price,
+      reputation,
     };
   } catch (e) {
     // RPC errors can carry the provider URL and its key; only redacted text is logged.
@@ -58,7 +66,11 @@ const hbarPrice = (p: LivePromise) =>
 
 export default async function Home() {
   const sellers = demoSellers();
-  const [live, stale] = await Promise.all([readPromise(sellers.good), readPromise(sellers.stale)]);
+  const [live, stale, sus] = await Promise.all([
+    readPromise(sellers.good),
+    readPromise(sellers.stale),
+    readPromise(sellers.sus),
+  ]);
   const windowSec = "terms" in live ? live.refundAfterSec : null;
   return (
     <>
@@ -160,14 +172,16 @@ export default async function Home() {
               <h2 id="demo-title">Try a paid call</h2>
               <p>
                 Each button makes one real testnet payment and follows it from payment to payout or
-                refund. The demo buyer pays for you, or connect HashPack and pay from your own
-                account. Every step links to HashScan.
+                refund. One of them gives the AI judge a suspicious answer to catch. The demo buyer
+                pays for you, or connect HashPack and pay from your own account. Every step links to
+                HashScan.
               </p>
             </div>
             <DemoPanel
               sellers={[
                 { kind: "good", name: sellers.good, priceTinybars: hbarPrice(live) },
                 { kind: "stale", name: sellers.stale, priceTinybars: hbarPrice(stale) },
+                { kind: "sus", name: sellers.sus, priceTinybars: hbarPrice(sus) },
               ]}
             />
           </div>
@@ -208,7 +222,13 @@ export default async function Home() {
               </figcaption>
               {"terms" in live ? (
                 <>
-                  <span className="stamp">Read live</span>
+                  {live.reputation?.status === "pruned" ? (
+                    <span className="stamp" data-pruned>
+                      Pruned
+                    </span>
+                  ) : (
+                    <span className="stamp">Read live</span>
+                  )}
                   <dl className="terms">
                     {live.terms.map(([term, meaning]) => (
                       <div key={term}>
@@ -217,12 +237,29 @@ export default async function Home() {
                       </div>
                     ))}
                   </dl>
+                  {live.reputation ? (
+                    <p className="promise-standing">
+                      {live.reputation.passes} passed, {live.reputation.fails} failed,{" "}
+                      {live.reputation.cancels} cancelled
+                    </p>
+                  ) : null}
                   <p className="promise-read">
                     Read from ENS on Sepolia at {live.readAt.toISOString().slice(11, 19)} UTC
                   </p>
                 </>
               ) : (
-                <p className="promise-read">Could not read the record right now ({live.error}).</p>
+                <>
+                  {live.pruned ? (
+                    <span className="stamp" data-pruned>
+                      Pruned
+                    </span>
+                  ) : null}
+                  <p className="promise-read">
+                    {live.pruned
+                      ? `Not shown: ${live.error}.`
+                      : `Could not read the record right now (${live.error}).`}
+                  </p>
+                </>
               )}
             </figure>
           </div>

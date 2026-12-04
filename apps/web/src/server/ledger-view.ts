@@ -38,6 +38,8 @@ export type LedgerViewModel = {
     hbar: string;
     txId: string;
     txHref: string;
+    // The Bitcoin receipt check, for rows that settle an escrow; null when receipts are off.
+    verifyHref: string | null;
   }[];
   readonly nextHref: string | null;
   readonly totals: {
@@ -55,9 +57,12 @@ export type LedgerViewModel = {
 const signedHbar = (minor: bigint) =>
   `${minor < 0n ? "-" : ""}${formatHbar(tinybar(minor < 0n ? -minor : minor))}`;
 
+const SETTLES: readonly string[] = ["fee_income", "payout", "refund"];
+
 export const ledgerViewModel = (
   page: LedgerPage,
   rate: { cents: bigint; hbars: bigint },
+  receipts = false,
 ): LedgerViewModel => {
   const amount = (minor: bigint): Amount => ({
     hbar: signedHbar(minor),
@@ -73,6 +78,10 @@ export const ledgerViewModel = (
       hbar: formatHbar(r.amount),
       txId: r.txId,
       txHref: hashscanTx(r.txId),
+      verifyHref:
+        receipts && SETTLES.includes(r.kind)
+          ? `/api/receipt/${encodeURIComponent(r.paymentId)}`
+          : null,
     })),
     nextHref: page.next ? `/ledger?cursor=${encodeURIComponent(page.next)}` : null,
     totals: {

@@ -21,6 +21,12 @@ export type EscrowView = {
   readonly scheduleId: string | null;
   readonly expiresAt: string | null;
   readonly verdict: Verdict | null;
+  // What the AI judge said about a passing answer; null when it was never asked.
+  readonly decision: {
+    readonly verdict: "trust" | "cancel";
+    readonly reason: string;
+    readonly model: string;
+  } | null;
   readonly txs: Readonly<Partial<Record<TxKind, string>>>;
   readonly logPending: boolean;
   // Null when receipts are off or the escrow will never get one.
@@ -47,6 +53,9 @@ export const toView = (e: Escrow, receiptContract: string | null = null): Escrow
   scheduleId: e.scheduleId,
   expiresAt: e.expiresAt?.toISOString() ?? null,
   verdict: e.verdict,
+  decision: e.decision
+    ? { verdict: e.decision.verdict, reason: e.decision.reason, model: e.decision.model }
+    : null,
   txs: e.txs,
   logPending: e.logPending,
   receipt: receiptView(e, receiptContract),

@@ -10,7 +10,13 @@ export type LedgerJson = {
     tinybars: string;
     txId: string;
   }[];
-  totals: { allIncome: string; outsideIncome: string; costs: string; net: string };
+  totals: {
+    allIncome: string;
+    outsideIncome: string;
+    costs: string;
+    inferenceCosts: string;
+    net: string;
+  };
 };
 
 // Net can be negative, which tinybar() refuses, so the sign is handled here.
@@ -24,12 +30,13 @@ export type LedgerFigures = {
   latest: { key: string; time: string; kind: string; hbar: string; href: string }[];
 };
 
-// The four totals and the newest entries, as text for the home page strip.
+// The five totals and the newest entries, as text for the home page strip.
 export const ledgerFigures = (json: LedgerJson, latest = 3): LedgerFigures => ({
   totals: [
     { label: "Outside income", hbar: signedHbar(json.totals.outsideIncome) },
     { label: "All income", hbar: signedHbar(json.totals.allIncome) },
     { label: "Hedera fees paid", hbar: signedHbar(json.totals.costs) },
+    { label: "Inference paid", hbar: signedHbar(json.totals.inferenceCosts) },
     { label: "Net", hbar: signedHbar(json.totals.net) },
   ],
   latest: json.rows.slice(0, latest).map((r) => ({

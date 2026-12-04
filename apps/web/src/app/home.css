@@ -212,7 +212,8 @@
   background: var(--paper-2);
   border-left-width: 6px;
 }
-.choice-stale[aria-pressed="true"] {
+.choice-stale[aria-pressed="true"],
+.choice-sus[aria-pressed="true"] {
   border-left-color: var(--rose);
 }
 .choice:disabled {
@@ -401,6 +402,12 @@
   padding: 0.25rem 0;
   font-size: 0.9rem;
   text-decoration: none;
+}
+.step-verify {
+  display: inline-block;
+  margin-left: 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 .step-link-label {
   color: var(--mid);
@@ -681,6 +688,14 @@
 .terms dt {
   font-weight: 600;
 }
+.promise-record .stamp[data-pruned] {
+  color: var(--rose);
+}
+.promise-standing {
+  font-size: 0.92rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
 .promise-read {
   color: var(--mid);
   font-size: 0.875rem;
@@ -796,7 +811,7 @@
 }
 @media (min-width: 900px) {
   .strip-totals {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 /* The figure leads and its name sits under it. */

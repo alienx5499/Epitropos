@@ -2,7 +2,7 @@
 
 import type { EscrowView } from "@epitropos/escrow";
 import { useEffect, useState } from "react";
-import { escrowSteps, IDLE_STEPS, outcome, type Step } from "../lib/escrow-steps.ts";
+import { escrowSteps, IDLE_STEPS, outcome, refundDue, type Step } from "../lib/escrow-steps.ts";
 import { pollUntil } from "../lib/poll.ts";
 import { Crabs } from "./crabs.tsx";
 import { RefundClock } from "./refund-clock.tsx";
@@ -33,7 +33,7 @@ export function EscrowSteps({
   const steps = escrow ? escrowSteps(escrow) : IDLE_STEPS;
   const found = outcome(escrow);
   const result = !escrow && idleLabel ? { ...found, label: idleLabel, tone: "wait" } : found;
-  const due = escrow?.verdict?.kind === "fail" && !escrow.txs.refund && escrow.expiresAt;
+  const due = refundDue(escrow);
   return (
     <div className="sheet escrow" data-tone={result.tone}>
       <div className="escrow-head">
@@ -45,7 +45,7 @@ export function EscrowSteps({
           {result.label}
         </p>
       </div>
-      {due && escrow.expiresAt ? (
+      {escrow && due && escrow.expiresAt ? (
         <RefundClock
           startedAt={new Date(escrow.createdAt)}
           expiresAt={new Date(escrow.expiresAt)}
@@ -73,6 +73,11 @@ export function EscrowSteps({
                   <span className="step-link-label">{s.link.site}</span>
                   <span className="step-link-id">{shortId(s.link.id)}</span>
                   <span aria-hidden="true">&#8599;</span>
+                </a>
+              ) : null}
+              {s.verify ? (
+                <a className="step-verify" href={s.verify.href} target="_blank" rel="noreferrer">
+                  Verify on Bitcoin
                 </a>
               ) : null}
             </div>
@@ -104,7 +109,7 @@ export function EscrowTimeline({ id, seller }: { id: string; seller: string }) {
     };
   }, [id]);
 
-  const ticking = escrow?.verdict?.kind === "fail" && !escrow.txs.refund && escrow.expiresAt;
+  const ticking = refundDue(escrow);
   useEffect(() => {
     if (!ticking) return;
     const t = setInterval(() => setNow(new Date()), 1000);

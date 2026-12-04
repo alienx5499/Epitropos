@@ -24,7 +24,7 @@ export default async function LedgerPage({
     listLedger({ store: deps.store, builders }, cursor ?? null),
     mirror.exchangeRate(),
   ]);
-  const vm = ledgerViewModel(page, rate);
+  const vm = ledgerViewModel(page, rate, Boolean(process.env.TACHI_RECEIPTS_ADDRESS));
   const t = vm.totals;
   return (
     <>
@@ -33,8 +33,8 @@ export default async function LedgerPage({
         <section className="section-head ledger-head" aria-labelledby="ledger-title">
           <h1 id="ledger-title">Ledger</h1>
           <p>
-            Every fee Epitropos earned and every Hedera fee it paid, read from the mirror node.
-            Escrow account{" "}
+            Every fee Epitropos earned, every Hedera fee it paid and what its AI judge cost, read
+            from the mirror node. Escrow account{" "}
             <a href={hashscanAccount(escrow)} target="_blank" rel="noreferrer">
               {escrow}
             </a>
@@ -76,6 +76,13 @@ export default async function LedgerPage({
               {t.costs.hbar} <span className="unit">HBAR</span>
             </p>
             <p className="total-usd">${t.costs.usd}</p>
+          </div>
+          <div className="total">
+            <p className="total-label">Inference paid</p>
+            <p className="total-hbar">
+              {t.inferenceCosts.hbar} <span className="unit">HBAR</span>
+            </p>
+            <p className="total-usd">${t.inferenceCosts.usd}</p>
           </div>
           <div className="total">
             <p className="total-label">Net</p>

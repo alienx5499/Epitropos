@@ -20,6 +20,8 @@ export type Step = {
     readonly what: string;
     readonly site: string;
   };
+  // A second, smaller link: the public check of a Bitcoin receipt.
+  readonly verify?: { readonly href: string };
 };
 export type Outcome = { readonly label: string; readonly tone: "idle" | "wait" | "ok" | "refund" };
 
@@ -36,7 +38,7 @@ export const IDLE_STEPS: readonly Step[] = [
   { key: "end", title: "Seller paid, or buyer refunded", status: "pending" },
 ];
 
-const receiptStep = (r: EscrowView["receipt"]): Step[] => {
+const receiptStep = (r: EscrowView["receipt"], paymentId: string): Step[] => {
   if (!r) return [];
   if (r.status === "pending") {
     return [{ key: "receipt", title: "Receipt pending", status: "active" }];
@@ -50,9 +52,52 @@ const receiptStep = (r: EscrowView["receipt"]): Step[] => {
       title: "Receipt on Bitcoin Signet",
       status: "done",
       link: { ...link, site: "Tachi explorer" },
+      verify: { href: `/api/receipt/${encodeURIComponent(paymentId)}` },
     },
   ];
 };
+
+// The judge's step: why a payment that passed the check is held or pulled back.
+const judgeStep = (e: EscrowView): Step => {
+  const said = e.decision ? `${e.decision.reason} Judged by ${e.decision.model}.` : undefined;
+  if (e.state === "awaiting_approval") {
+    return {
+      key: "review",
+      title: "Held for review",
+      detail: "The scheduled refund still returns the money if nobody approves.",
+      status: "active",
+    };
+  }
+  if (e.state === "agent_cancelling") {
+    return {
+      key: "review",
+      title: "AI judge is pulling the payment back",
+      detail: said,
+      status: "active",
+    };
+  }
+  return {
+    key: "review",
+    title: "AI judge cancelled the payment",
+    detail: said,
+    status: "refund",
+    link: txLink("Refund", e.txs.refund),
+  };
+};
+
+const JUDGED: readonly EscrowView["state"][] = [
+  "awaiting_approval",
+  "agent_cancelling",
+  "cancelled_by_agent",
+];
+
+// A refund is still pending its clock: the check failed, or a pass is held for review.
+export const refundDue = (e: EscrowView | null): boolean =>
+  Boolean(
+    e?.expiresAt &&
+      !e.txs.refund &&
+      (e.verdict?.kind === "fail" || e.state === "awaiting_approval"),
+  );
 
 const outcomeSteps = (e: EscrowView): Step[] => {
   const pass = e.verdict?.kind === "pass";
@@ -100,6 +145,7 @@ const outcomeSteps = (e: EscrowView): Step[] => {
       },
     ];
   }
+  if (JUDGED.includes(e.state)) return [...base, judgeStep(e)];
   if (e.verdict === null) {
     return [...base, { key: "end", title: "Seller paid, or buyer refunded", status: "pending" }];
   }
@@ -135,11 +181,14 @@ const outcomeSteps = (e: EscrowView): Step[] => {
 
 export const escrowSteps = (e: EscrowView): Step[] => [
   ...outcomeSteps(e),
-  ...receiptStep(e.receipt),
+  ...receiptStep(e.receipt, e.paymentId),
 ];
 
 export const outcome = (e: EscrowView | null): Outcome => {
   if (!e) return { label: "Waiting for a call", tone: "idle" };
+  if (e.state === "awaiting_approval") return { label: "Held for review", tone: "wait" };
+  if (e.state === "agent_cancelling") return { label: "Cancelling", tone: "refund" };
+  if (e.state === "cancelled_by_agent") return { label: "Cancelled by AI judge", tone: "refund" };
   if (e.state === "paid_out") return { label: "Paid out", tone: "ok" };
   if (e.txs.refund) return { label: "Refunded", tone: "refund" };
   if (e.verdict === null) return { label: "Checking", tone: "wait" };

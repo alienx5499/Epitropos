@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { EscrowView } from "@epitropos/escrow";
-import { escrowSteps, outcome } from "../src/lib/escrow-steps.ts";
+import { escrowSteps, outcome, refundDue } from "../src/lib/escrow-steps.ts";
 
 const base: EscrowView = {
   paymentId: "0.0.5@1796210730.1",
@@ -13,6 +13,7 @@ const base: EscrowView = {
   scheduleId: "0.0.900",
   expiresAt: "2026-12-06T10:03:00.000Z",
   verdict: null,
+  decision: null,
   txs: { payment: "0.0.5@1796210730.1" },
   logPending: false,
   receipt: null,
@@ -87,6 +88,7 @@ describe("escrow steps", () => {
           what: "Receipt transaction",
           site: "Tachi explorer",
         },
+        verify: { href: "/api/receipt/0.0.5%401796210730.1" },
       });
     });
 
@@ -116,5 +118,54 @@ describe("escrow steps", () => {
     test("hashscan links name their site", () => {
       expect(escrowSteps(refunded)[3]?.link?.site).toBe("HashScan");
     });
+  });
+});
+
+describe("judged escrows", () => {
+  const passed = { kind: "pass" } as const;
+  const said = {
+    verdict: "cancel",
+    reason: "Rate is 40% off the reference.",
+    model: "llama-3.3",
+  } as const;
+
+  test("held for review says the scheduled refund still applies", () => {
+    const e = view({ state: "awaiting_approval", verdict: passed });
+    expect(escrowSteps(e).at(-1)).toMatchObject({ key: "review", title: "Held for review" });
+    expect(escrowSteps(e).at(-1)?.detail).toContain("scheduled refund still returns the money");
+    expect(outcome(e).label).toBe("Held for review");
+    expect(refundDue(e)).toBe(true);
+  });
+
+  test("an agent cancel shows the reason, the model and the refund link", () => {
+    const e = view({
+      state: "cancelled_by_agent",
+      final: true,
+      verdict: passed,
+      decision: said,
+      txs: { payment: "0.0.5@1.1", refund: "0.0.2@1.9" },
+    });
+    const last = escrowSteps(e).at(-1);
+    expect(last).toMatchObject({ status: "refund", title: "AI judge cancelled the payment" });
+    expect(last?.detail).toBe("Rate is 40% off the reference. Judged by llama-3.3.");
+    expect(last?.link?.href).toContain("0.0.2");
+    expect(outcome(e)).toEqual({ label: "Cancelled by AI judge", tone: "refund" });
+    expect(refundDue(e)).toBe(false);
+  });
+
+  test("while the judge is refunding, the step is in progress", () => {
+    const e = view({ state: "agent_cancelling", verdict: passed, decision: said });
+    expect(escrowSteps(e).at(-1)?.status).toBe("active");
+    expect(outcome(e).label).toBe("Cancelling");
+  });
+
+  test("a written receipt carries a verify link", () => {
+    const e = view({
+      state: "paid_out",
+      final: true,
+      verdict: passed,
+      receipt: { status: "written", tx: "abc", contract: "0xdef" },
+    });
+    expect(escrowSteps(e).at(-1)?.verify?.href).toBe("/api/receipt/0.0.5%401796210730.1");
   });
 });

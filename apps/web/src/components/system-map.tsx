@@ -21,7 +21,7 @@ const PARTS = [
     key: "escrow",
     name: "Epitropos escrow",
     at: [49, 43.5],
-    text: "Holds the payment, calls the seller and checks the answer. A pass pays the seller and keeps a 2% fee.",
+    text: "Holds the payment, calls the seller and checks the answer. The promise is checked, then an AI judge reads the answer against an independent price and can pull the money back early. A pass pays the seller and keeps a 2% fee.",
   },
   {
     key: "refund",
@@ -33,7 +33,7 @@ const PARTS = [
     key: "log",
     name: "HCS log",
     at: [65, 24],
-    text: "A Hedera Consensus Service topic. Every verdict is appended to it, pass or fail.",
+    text: "A Hedera Consensus Service topic. Every verdict is appended to it, pass, fail or judge cancel, with the judge's reason.",
   },
   {
     key: "promise",
@@ -45,7 +45,7 @@ const PARTS = [
     key: "seller",
     name: "Seller API",
     at: [90.8, 51.5],
-    text: "The https endpoint named in the seller's ENS records. Its answer is what gets checked.",
+    text: "The https endpoint named in the seller's ENS records. Its answer is what gets checked and judged.",
   },
   {
     key: "store",

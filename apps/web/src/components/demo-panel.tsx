@@ -8,7 +8,7 @@ import { CliCommand } from "./cli-command.tsx";
 import { EscrowSteps, EscrowTimeline } from "./escrow-timeline.tsx";
 import { useWallet } from "./wallet-provider.tsx";
 
-type Kind = "good" | "stale";
+type Kind = "good" | "stale" | "sus";
 type Payer = "demo" | "wallet";
 // The seller's ENS name and its HBAR price in tinybars, both read by the server from ENS.
 export type SellerOffer = { kind: Kind; name: string; priceTinybars: string | null };
@@ -19,6 +19,10 @@ const CHOICES: Record<Kind, { title: string; expect: string }> = {
   stale: {
     title: "Stale call",
     expect: "Old answer. Fails the check, then refunds itself at expiry.",
+  },
+  sus: {
+    title: "Suspicious answer",
+    expect: "Passes the check, but the price is far off. The AI judge pulls the money back.",
   },
 };
 

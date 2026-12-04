@@ -81,6 +81,12 @@ export interface PayoutHistory {
   sentWithMemo(q: PayoutQuery): Promise<string | null>;
 }
 
+export interface ScheduleHistory {
+  // The id of a schedule the escrow created under this memo within the window, or null. Throws
+  // Transient when it cannot tell.
+  createdWithMemo(q: { memo: string; from: Date; until: Date }): Promise<string | null>;
+}
+
 export interface CheckLog {
   append(e: CheckLogEntry): Promise<{ sequence: number; txId: string }>;
 }

@@ -10,6 +10,7 @@ import {
   recoverAgentCancels,
   recoverOpened,
   recoverPayouts,
+  refundExpiredOpened,
   retryCheckLogs,
   retryReputations,
 } from "@epitropos/escrow";
@@ -175,6 +176,21 @@ export const reconcileNow = throttledSteps(() => {
   const steps: Step[] = [
     // First, so an open that stopped half way gets its refund clock before anything else.
     ["opens", () => recoverOpened(deps, 50)],
+    // Opens that expired without a clock, which recoverOpened leaves alone, are refunded directly.
+    [
+      "expired opens",
+      () =>
+        refundExpiredOpened(
+          {
+            store: deps.store,
+            payouts: deps.payouts,
+            history: mirror,
+            schedules: mirror,
+            clock: deps.clock,
+          },
+          50,
+        ),
+    ],
     [
       "refunds",
       () =>

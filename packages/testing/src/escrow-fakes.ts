@@ -9,6 +9,7 @@ import type {
   PromiseParse,
   ReceiptLedger,
   RefundClock,
+  ScheduleHistory,
   ScheduleStatusReader,
   SellerGateway,
   SellerResponse,
@@ -197,6 +198,20 @@ export class FakePayoutHistory implements PayoutHistory {
   }
 
   async sentWithMemo(q: PayoutQuery): Promise<string | null> {
+    this.calls.push(q);
+    return this.known.get(q.memo) ?? null;
+  }
+}
+
+export class FakeScheduleHistory implements ScheduleHistory {
+  readonly calls: { memo: string; from: Date; until: Date }[] = [];
+  private readonly known = new Map<string, string>();
+
+  set(memo: string, scheduleId: string): void {
+    this.known.set(memo, scheduleId);
+  }
+
+  async createdWithMemo(q: { memo: string; from: Date; until: Date }): Promise<string | null> {
     this.calls.push(q);
     return this.known.get(q.memo) ?? null;
   }

@@ -253,3 +253,51 @@ describe("MirrorNode.sentWithMemo", () => {
     expect(f.urls).toHaveLength(5);
   });
 });
+
+describe("MirrorNode.createdWithMemo", () => {
+  const memo = "epitropos:refund:x";
+  const from = new Date("2026-12-05T09:00:00Z");
+  const q = { memo, from, until: new Date(from.getTime() + 360_000) };
+  const create = (n: number, payer = ESCROW) => ({
+    transaction_id: `${payer}-1796210800-00000000${n}`,
+    entity_id: `0.0.${n}`,
+  });
+  const sched = (n: number, m: string) => ({
+    ...schedule(n, null),
+    memo: m,
+    creator_account_id: ESCROW,
+  });
+  const isSchedule = (url: URL) => url.pathname.startsWith("/api/v1/schedules/");
+
+  test("finds the escrow's schedule with the memo among its creates in the window", async () => {
+    const f = fakeFetch((url) => {
+      if (url.pathname === "/api/v1/schedules/0.0.1") return sched(1, "epitropos:refund:y");
+      if (url.pathname === "/api/v1/schedules/0.0.2") return sched(2, memo);
+      return { transactions: [create(1), create(2)] };
+    });
+    expect(await new MirrorNode(ESCROW, f.fn).createdWithMemo(q)).toBe("0.0.2");
+    const p = must(f.urls[0]).searchParams;
+    expect(p.get("transactiontype")).toBe("SCHEDULECREATE");
+    expect(p.get("account.id")).toBe(ESCROW);
+  });
+
+  test("a create someone else paid for is never read", async () => {
+    const f = fakeFetch((url) =>
+      isSchedule(url) ? sched(3, memo) : { transactions: [create(3, "0.0.6666")] },
+    );
+    expect(await new MirrorNode(ESCROW, f.fn).createdWithMemo(q)).toBe(null);
+    expect(f.urls).toHaveLength(1);
+  });
+
+  test("a schedule the mirror cannot show, or pages left unread, is unknown", async () => {
+    const missing = fakeFetch((url) =>
+      isSchedule(url) ? undefined : { transactions: [create(4)] },
+    );
+    await expect(new MirrorNode(ESCROW, missing.fn).createdWithMemo(q)).rejects.toThrow(Transient);
+    const endless = fakeFetch(() => ({
+      transactions: [],
+      links: { next: "/api/v1/transactions?n=1" },
+    }));
+    await expect(new MirrorNode(ESCROW, endless.fn).createdWithMemo(q)).rejects.toThrow(Transient);
+  });
+});

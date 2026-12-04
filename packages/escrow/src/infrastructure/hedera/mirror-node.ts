@@ -3,6 +3,7 @@ import type {
   EscrowBalance,
   PayoutHistory,
   PayoutQuery,
+  ScheduleHistory,
   ScheduleStatusReader,
   TxFeeReader,
 } from "../../application/ports.ts";
@@ -12,7 +13,13 @@ const PAGE = 100;
 const FEE_CONCURRENCY = 5;
 
 type Status = { executedAt: Date | null; deleted: boolean; txId: string | null };
-type MirrorSchedule = { schedule_id: string; deleted: boolean; executed_timestamp: string | null };
+type MirrorSchedule = {
+  schedule_id: string;
+  deleted: boolean;
+  executed_timestamp: string | null;
+  memo?: string;
+  creator_account_id?: string;
+};
 type MirrorTx = { charged_tx_fee: number; scheduled: boolean };
 type MirrorTransfer = {
   transaction_id: string;
@@ -68,7 +75,9 @@ const sdkTxId = (id: string) => {
   return `${account}@${secs}.${nanos}`;
 };
 
-export class MirrorNode implements ScheduleStatusReader, TxFeeReader, PayoutHistory, EscrowBalance {
+export class MirrorNode
+  implements ScheduleStatusReader, ScheduleHistory, TxFeeReader, PayoutHistory, EscrowBalance
+{
   private readonly timeoutMs: number;
   private readonly base: string;
 
@@ -174,6 +183,38 @@ export class MirrorNode implements ScheduleStatusReader, TxFeeReader, PayoutHist
     }
     // Pages left unread could hold the payout; saying "not sent" here could pay the seller twice.
     if (path) throw new Transient(`payout lookup for ${q.memo} stopped after ${MEMO_PAGES} pages`);
+    return null;
+  }
+
+  // Lists the escrow's own successful schedule creates in the window, then reads each schedule's
+  // memo; a window holds a few creates, one per payment opened in it.
+  async createdWithMemo(q: { memo: string; from: Date; until: Date }): Promise<string | null> {
+    const params = new URLSearchParams({
+      "account.id": this.escrowAccount,
+      transactiontype: "SCHEDULECREATE",
+      result: "success",
+      order: "asc",
+      limit: String(PAGE),
+    });
+    params.append("timestamp", `gte:${Math.floor(q.from.getTime() / 1000)}`);
+    params.append("timestamp", `lte:${Math.ceil(q.until.getTime() / 1000)}`);
+    let path: string | null = `/api/v1/transactions?${params}`;
+    for (let page = 0; path && page < MEMO_PAGES; page++) {
+      const body: {
+        transactions?: { transaction_id: string; entity_id: string | null }[];
+        links?: { next: string | null };
+      } | null = await this.get(path);
+      for (const t of body?.transactions ?? []) {
+        if (!t.entity_id || !t.transaction_id.startsWith(`${this.escrowAccount}-`)) continue;
+        const s = await this.get<MirrorSchedule>(`/api/v1/schedules/${t.entity_id}`);
+        if (!s) throw new Transient(`mirror has no schedule ${t.entity_id} yet`);
+        if (s.memo === q.memo && s.creator_account_id === this.escrowAccount) return s.schedule_id;
+      }
+      path = body?.links?.next ?? null;
+    }
+    // Pages left unread could hold the schedule; saying "none" here could refund the buyer twice.
+    if (path)
+      throw new Transient(`schedule lookup for ${q.memo} stopped after ${MEMO_PAGES} pages`);
     return null;
   }
 

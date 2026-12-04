@@ -12,6 +12,7 @@ export * from "./record-receipts.ts";
 export * from "./recover-agent-cancels.ts";
 export * from "./recover-opened.ts";
 export * from "./recover-payouts.ts";
+export * from "./refund-expired-opened.ts";
 export * from "./release-pass.ts";
 export * from "./reputation-writer.ts";
 export * from "./retry-check-logs.ts";

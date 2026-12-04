@@ -37,10 +37,18 @@ const saveOrReread = async (store: EscrowStore, next: Escrow, from: Escrow): Pro
 };
 
 // Claimed before paying, so two callers can never both send it; recovery skips a claimed escrow.
-const refundDirect = async (deps: OpenEscrowDeps, e: Escrow): Promise<Escrow> => {
+// `sent` is a refund the mirror already shows for this escrow; it is booked instead of sent again.
+export const refundDirect = async (
+  deps: Pick<OpenEscrowDeps, "store" | "payouts" | "clock">,
+  e: Escrow,
+  sent: string | null = null,
+): Promise<Escrow> => {
   const claimed = await claim(deps.store, amend(e, { payoutTriedAt: deps.clock.now() }), e);
   if (!claimed) return reread(deps.store, e.paymentId);
-  const { txId } = await deps.payouts.pay({ to: e.buyer, amount: e.price, memo: refundMemo(e) });
+  const { txId } =
+    sent !== null
+      ? { txId: sent }
+      : await deps.payouts.pay({ to: e.buyer, amount: e.price, memo: refundMemo(e) });
   return saveOrReread(
     deps.store,
     transition(claimed, "refunded_direct", { txs: { ...claimed.txs, refund: txId } }),

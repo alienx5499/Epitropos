@@ -1,10 +1,4 @@
-import {
-  type AccountId,
-  type Asset,
-  type Money,
-  type PaymentId,
-  tinybar,
-} from "@epitropos/shared-kernel";
+import type { AccountId, Asset, Money, PaymentId } from "@epitropos/shared-kernel";
 import { neon } from "@neondatabase/serverless";
 import { StaleWrite } from "../../application/errors.ts";
 import type { EscrowStore } from "../../application/ports.ts";
@@ -13,6 +7,7 @@ import type { AgentDecision } from "../../domain/decision.ts";
 import { type Escrow, type EscrowState, FINAL_STATES } from "../../domain/escrow.ts";
 import type { LedgerEntry, LedgerRow, LedgerTotals } from "../../domain/ledger.ts";
 import type { SellerReputation } from "../../domain/reputation.ts";
+import { appendLedger, readLedgerPage, readLedgerTotals } from "./postgres-ledger.ts";
 import { readReputations, writeReputation } from "./postgres-reputation.ts";
 
 export type Sql = (text: string, params: unknown[]) => Promise<Record<string, unknown>[]>;
@@ -96,17 +91,6 @@ const saveParams = (p: unknown[], expectedVersion: number): unknown[] => [
   p[17],
   expectedVersion,
 ];
-
-const ledgerFromRow = (r: Record<string, unknown>): LedgerEntry => ({
-  paymentId: String(r.payment_id) as PaymentId,
-  at: date(r.at),
-  payer: String(r.payer) as AccountId,
-  kind: String(r.kind) as LedgerEntry["kind"],
-  amount: tinybar(BigInt(String(r.amount))),
-  txId: String(r.tx_id),
-});
-
-const cursorOf = (r: LedgerEntry) => `${r.at.toISOString()}|${r.paymentId}|${r.kind}`;
 
 export class PostgresEscrowStore implements EscrowStore {
   private readonly escrows: string;
@@ -220,58 +204,19 @@ export class PostgresEscrowStore implements EscrowStore {
     return false;
   }
 
-  async appendLedger(r: LedgerEntry): Promise<void> {
-    await this.sql(
-      `INSERT INTO ${this.ledger} (at, payment_id, kind, payer, amount, tx_id)
-       VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (payment_id, kind) DO NOTHING`,
-      [r.at.toISOString(), r.paymentId, r.kind, r.payer, r.amount.minor.toString(), r.txId],
-    );
+  appendLedger(r: LedgerEntry): Promise<void> {
+    return appendLedger(this.sql, this.ledger, r);
   }
 
-  // Keyset pagination on (at, payment_id, kind): cost stays flat however deep the page is.
-  async ledgerPage(
+  ledgerPage(
     cursor: string | null,
     limit: number,
   ): Promise<{ rows: LedgerRow[]; next: string | null }> {
-    const [at, id, kind] = cursor ? cursor.split("|") : [null, null, null];
-    const where = cursor ? "WHERE (l.at, l.payment_id, l.kind) > ($1::timestamptz, $2, $3)" : "";
-    const params = cursor ? [at, id, kind, limit + 1] : [limit + 1];
-    // One join on the primary key, so the receipt flag costs no query per row.
-    const rows = await this.sql(
-      `SELECT l.*, e.txs ? 'receipt' AS receipted FROM ${this.ledger} l LEFT JOIN ${this.escrows} e
-       USING (payment_id) ${where} ORDER BY l.at, l.payment_id, l.kind LIMIT $${params.length}`,
-      params,
-    );
-    const page = rows
-      .slice(0, limit)
-      .map((r) => ({ ...ledgerFromRow(r), receipted: r.receipted === true }));
-    const last = page.at(-1);
-    return { rows: page, next: rows.length > limit && last ? cursorOf(last) : null };
+    return readLedgerPage(this.sql, { ledger: this.ledger, escrows: this.escrows }, cursor, limit);
   }
 
-  async ledgerTotals(builders: ReadonlySet<string>): Promise<LedgerTotals> {
-    const rows = await this.sql(
-      `SELECT
-         COALESCE(SUM(amount) FILTER (WHERE kind = 'fee_income'), 0) AS all_income,
-         COALESCE(SUM(amount) FILTER (WHERE kind = 'fee_income' AND payer <> ALL($1)), 0) AS outside_income,
-         COALESCE(SUM(amount) FILTER (WHERE kind = 'cost'), 0) AS costs,
-         COALESCE(SUM(amount) FILTER (WHERE kind = 'inference_cost'), 0) AS inference_costs,
-         COALESCE(array_agg(DISTINCT payer) FILTER (WHERE kind = 'fee_income' AND payer <> ALL($1)), '{}') AS outside_payers
-       FROM ${this.ledger}`,
-      [[...builders]],
-    );
-    const r = rows[0] ?? {};
-    const all = BigInt(String(r.all_income ?? 0));
-    const costs = BigInt(String(r.costs ?? 0));
-    const inference = BigInt(String(r.inference_costs ?? 0));
-    return {
-      allIncome: tinybar(all),
-      outsideIncome: tinybar(BigInt(String(r.outside_income ?? 0))),
-      costs: tinybar(costs),
-      inferenceCosts: tinybar(inference),
-      net: { minor: all - costs - inference, asset: "HBAR" },
-      outsidePayers: (r.outside_payers as string[] | undefined) ?? [],
-    };
+  ledgerTotals(builders: ReadonlySet<string>): Promise<LedgerTotals> {
+    return readLedgerTotals(this.sql, this.ledger, builders);
   }
 
   reputations(sellers: readonly string[]): Promise<Map<string, StoredReputation>> {

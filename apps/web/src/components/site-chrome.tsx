@@ -1,9 +1,10 @@
 import Image from "next/image";
+import type { CSSProperties } from "react";
 import { Sprite } from "./art.tsx";
 import { ConnectHashpack } from "./connect-hashpack.tsx";
 import { Crabs } from "./crabs.tsx";
 import { FooterClouds } from "./footer-clouds.tsx";
-import { Gull } from "./gull.tsx";
+import { Gulls } from "./gull.tsx";
 import { ShoreFriends } from "./shore-friends.tsx";
 
 const REPO = process.env.NEXT_PUBLIC_REPO_URL;
@@ -52,7 +53,7 @@ const BUILT_WITH = [
     name: "ENS",
     href: "https://ens.domains",
     use: "Seller promises in text records",
-    logo: "ens-logo-dark-blue.svg",
+    logo: "ens-logo-blue.svg",
   },
   {
     name: "Tachi",
@@ -62,17 +63,17 @@ const BUILT_WITH = [
     word: true,
   },
   {
-    name: "Neon",
-    href: "https://neon.com",
-    use: "Escrow store",
-    logo: "neon-logo-light-color.svg",
-  },
-  {
     name: "HashPack",
     href: "https://www.hashpack.app",
     use: "Visitors pay a call from their own wallet",
     logo: "hashpack-mark.png",
     word: true,
+  },
+  {
+    name: "Neon",
+    href: "https://neon.com",
+    use: "Escrow store",
+    logo: "neon-logo-light-color.svg",
   },
   {
     name: "MCP",
@@ -96,6 +97,15 @@ const BUILT_WITH = [
   },
 ] as const;
 
+// Sun glints on the water: right offset, top offset, twinkle seconds, delay. Under the sun, at the right.
+const SEA_GLINTS = [
+  ["10%", "12%", "3.2s", "0s"],
+  ["14%", "30%", "4.1s", "1.3s"],
+  ["7%", "46%", "3.7s", "2.1s"],
+  ["19%", "20%", "4.6s", "0.6s"],
+  ["26%", "40%", "3.4s", "2.8s"],
+] as const;
+
 // The sky over the footer: a sun behind two cloud strips in three layers that drift by, receipts
 // blowing across and now and then a gull. Under it the tide line, then the sand with five hermit
 // crabs, two starfish, a snail and the credits. Motion is CSS apart from the timers that pick when
@@ -111,7 +121,7 @@ function FooterSky() {
       <Sprite name="page1" vw={8} className="page page-1" />
       <Sprite name="page2" vw={7} className="page page-2" />
       <Sprite name="page3" vw={6} className="page page-3" />
-      <Gull />
+      <Gulls />
     </div>
   );
 }
@@ -122,7 +132,19 @@ export function SiteFooter() {
       {/* The shore runs the full width and the credits sit on the same sand below the creatures. */}
       <div className="footer-scene">
         <FooterSky />
-        <div className="tide" aria-hidden="true" />
+        <div className="tide" aria-hidden="true">
+          <span className="sea-swell sea-swell-a" />
+          <span className="sea-swell sea-swell-b" />
+          <span className="sea-swell sea-swell-c" />
+          <span className="sea-foam" />
+          {SEA_GLINTS.map(([x, y, t, d]) => (
+            <span
+              key={`${x}-${y}`}
+              className="sea-glint"
+              style={{ "--x": x, "--y": y, "--t": t, "--d": d } as CSSProperties}
+            />
+          ))}
+        </div>
         <div className="footer-sand">
           <div className="shore">
             <Crabs

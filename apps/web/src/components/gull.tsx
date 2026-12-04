@@ -1,36 +1,76 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { type Flight, nextGapMs, planFlight } from "../lib/gull-flights.ts";
 import { Sprite } from "./art.tsx";
 
-// One gull crosses the sky now and then, right to left with the wind. It waits, flies once
-// (the flap and bob are CSS), goes off screen and waits again. Never two at a time.
-const FIRST_MS = [5000, 12000] as const;
-const GAP_MS = [20000, 40000] as const;
-
-export function Gull() {
-  const [flying, setFlying] = useState(false);
+// Gulls cross the sky right to left with the wind, up to six at a time, mostly in small
+// flocks. The planner picks height, size and speed; the flap and bob are CSS. A flight leaves when
+// its crossing ends. A full sky is tried again after the next gap.
+export function Gulls() {
+  const [flights, setFlights] = useState<Flight[]>([]);
+  const [still, setStill] = useState(true);
+  const nextId = useRef(0);
   const flown = useRef(false);
+
+  useEffect(() => setStill(window.matchMedia("(prefers-reduced-motion: reduce)").matches), []);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a refused flight is tried again after the next gap, so this reruns on every change of the sky
   useEffect(() => {
-    if (flying || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const [lo, hi] = flown.current ? GAP_MS : FIRST_MS;
-    const t = setTimeout(() => setFlying(true), lo + Math.random() * (hi - lo));
-    return () => clearTimeout(t);
-  }, [flying]);
-  return (
-    <span
-      className="gull"
-      data-flying={flying || undefined}
-      onAnimationEnd={(e) => {
-        if (e.animationName !== "footer-gull-cross") return;
+    if (still) return;
+    const t = setTimeout(
+      () => {
         flown.current = true;
-        setFlying(false);
-      }}
-    >
-      <span className="gull-bob">
-        <Sprite name="gull-up" vw={12} className="gull-up" />
-        <Sprite name="gull-down" vw={12} className="gull-down" />
-      </span>
-    </span>
+        setFlights((now) => {
+          const f = planFlight(nextId.current++, now, Math.random);
+          return f ? [...now, f] : [...now];
+        });
+      },
+      nextGapMs(!flown.current, Math.random),
+    );
+    return () => clearTimeout(t);
+  }, [flights, still]);
+
+  if (still) return null;
+  return (
+    <>
+      {flights.map((f) => (
+        <span
+          key={f.id}
+          className="gull"
+          onAnimationEnd={(e) => {
+            if (e.animationName === "footer-gull-cross")
+              setFlights((now) => now.filter((x) => x.id !== f.id));
+          }}
+          style={
+            {
+              "--gull-w": `${f.widthRem}rem`,
+              "--gull-top": `${f.topPct}%`,
+              "--gull-duration": `${f.durationS}s`,
+            } as CSSProperties
+          }
+        >
+          {f.birds.map((b, i) => (
+            <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: a flock never reorders
+              key={i}
+              className="gull-bird"
+              style={
+                {
+                  "--gull-dx": `${b.dx * 100}%`,
+                  "--gull-dy": `${b.dy * 100}%`,
+                  "--gull-phase": `${b.phaseS}s`,
+                } as CSSProperties
+              }
+            >
+              <span className="gull-bob">
+                <Sprite name="gull-up" vw={12} className="gull-up" />
+                <Sprite name="gull-down" vw={12} className="gull-down" />
+              </span>
+            </span>
+          ))}
+        </span>
+      ))}
+    </>
   );
 }

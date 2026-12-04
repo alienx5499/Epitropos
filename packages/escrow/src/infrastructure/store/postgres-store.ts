@@ -205,7 +205,7 @@ export class PostgresEscrowStore implements EscrowStore {
          ON CONFLICT (seller) DO UPDATE SET reserved = ${this.spend}.reserved + $15::bigint
            WHERE ${this.spend}.reserved + $15::bigint <= $16::bigint
          RETURNING 1)
-       UPDATE ${this.escrows} SET ${SET} WHERE payment_id=$1 AND version=$13
+       UPDATE ${this.escrows} SET ${SET}, cap_reserved=true WHERE payment_id=$1 AND version=$13
          AND EXISTS (SELECT 1 FROM gate) RETURNING payment_id`,
       [
         ...saveParams(toParams(e), expectedVersion),

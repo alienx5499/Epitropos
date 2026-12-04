@@ -16,6 +16,8 @@ export class MemoryEscrowStore implements EscrowStore {
   private readonly escrows = new Map<PaymentId, Escrow>();
   private readonly ledger = new Map<string, LedgerEntry>();
   private readonly reserved = new Map<string, bigint>();
+  // Escrows already counted in `reserved`, like the cap_reserved column.
+  private readonly capReserved = new Set<PaymentId>();
   private readonly reputation = new Map<string, StoredReputation>();
   // Escrows whose verdict is counted in `reputation`, like the reputed column.
   private readonly reputed = new Set<PaymentId>();
@@ -68,22 +70,23 @@ export class MemoryEscrowStore implements EscrowStore {
     if (this.escrows.get(e.paymentId)?.version !== expectedVersion) {
       throw new StaleWrite(e.paymentId);
     }
-    const reserved = (this.reserved.get(e.seller) ?? this.spentBefore(e.seller)) + e.price.minor;
+    const reserved = (this.reserved.get(e.seller) ?? 0n) + e.price.minor;
     if (reserved > cap.minor) return false;
     this.reserved.set(e.seller, reserved);
+    this.capReserved.add(e.paymentId);
     this.escrows.delete(e.paymentId);
     this.escrows.set(e.paymentId, e);
     return true;
   }
 
-  // Same sum as the migration backfill, taken on a seller's first claim.
-  private spentBefore(seller: string): bigint {
-    let sum = 0n;
+  // The migration's cap backfill: adds paid out and in-flight HBAR escrows not yet counted.
+  backfillSellerSpend(): void {
     for (const e of this.escrows.values()) {
-      const counted = e.state === "cancelling" || e.state === "paid_out";
-      if (e.seller === seller && e.price.asset === "HBAR" && counted) sum += e.price.minor;
+      const inFlight = e.state === "cancelling" || e.state === "paid_out";
+      if (!inFlight || e.price.asset !== "HBAR" || this.capReserved.has(e.paymentId)) continue;
+      this.reserved.set(e.seller, (this.reserved.get(e.seller) ?? 0n) + e.price.minor);
+      this.capReserved.add(e.paymentId);
     }
-    return sum;
   }
 
   async appendLedger(row: LedgerEntry): Promise<void> {

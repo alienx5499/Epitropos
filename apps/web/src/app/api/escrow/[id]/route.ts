@@ -16,6 +16,10 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   }
   // After the response, so a reconcile run never holds up a poll.
   after(reconcileNow);
-  const view = await getEscrow({ store: app().deps.store }, paymentId);
+  const { deps, receipts } = app();
+  const view = await getEscrow(
+    { store: deps.store, receiptContract: receipts?.contract ?? null },
+    paymentId,
+  );
   return view ? Response.json(view) : Response.json({ error: "unknown_escrow" }, { status: 404 });
 }

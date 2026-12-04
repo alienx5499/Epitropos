@@ -4,6 +4,7 @@ import { must } from "@epitropos/testing";
 import { getEscrow } from "../../src/application/get-escrow.ts";
 import { listLedger } from "../../src/application/list-ledger.ts";
 import type { EscrowStore } from "../../src/application/ports.ts";
+import type { Escrow, EscrowState } from "../../src/domain/escrow.ts";
 import type { LedgerEntry } from "../../src/domain/ledger.ts";
 import { MemoryEscrowStore } from "../../src/infrastructure/store/memory-store.ts";
 import { pid, stored, t0 } from "../support/escrows.ts";
@@ -51,6 +52,51 @@ describe("getEscrow", () => {
       expiresAt: new Date(t0.getTime() + 180_000).toISOString(),
       verdict: { kind: "fail", reasons: ["stale"] },
       final: false,
+    });
+  });
+
+  test("receipts off: no receipt in the view, even for a receipted escrow", async () => {
+    const store = new MemoryEscrowStore();
+    await stored(store, 1, "refunded", {
+      verdict: { kind: "fail", reasons: ["stale"] },
+      txs: { log: "0.0.1@1.1", refund: "1.2", receipt: "0xabc" },
+    });
+    expect(must(await getEscrow({ store: readOnly(store) }, pid(1))).receipt).toBe(null);
+  });
+
+  describe("receipts on", () => {
+    const contract = "0x1111111111111111111111111111111111111111";
+    const view = async (state: EscrowState, patch: Partial<Escrow>) => {
+      const store = new MemoryEscrowStore();
+      await stored(store, 1, state, patch);
+      return must(await getEscrow({ store: readOnly(store), receiptContract: contract }, pid(1)))
+        .receipt;
+    };
+    const fail = { kind: "fail", reasons: ["stale"] } as const;
+
+    test("a written receipt carries its tx and the contract", async () => {
+      expect(await view("refunded", { verdict: fail, txs: { receipt: "0xabc" } })).toEqual({
+        status: "written",
+        tx: "0xabc",
+        contract,
+      });
+    });
+
+    test("a receipt found already on chain has no tx", async () => {
+      expect(
+        await view("paid_out", { verdict: { kind: "pass" }, txs: { receipt: "onchain" } }),
+      ).toEqual({ status: "written", tx: null, contract });
+    });
+
+    test("a final escrow with a verdict and no receipt yet is pending", async () => {
+      expect(await view("refunded", { verdict: fail, txs: { refund: "1.2" } })).toEqual({
+        status: "pending",
+      });
+    });
+
+    test("an open escrow, or one refunded with no verdict, owes no receipt", async () => {
+      expect(await view("failed", { verdict: fail })).toBe(null);
+      expect(await view("refunded_direct", { verdict: null })).toBe(null);
     });
   });
 

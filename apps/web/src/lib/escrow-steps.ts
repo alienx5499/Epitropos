@@ -1,5 +1,12 @@
 import type { EscrowView } from "@epitropos/escrow";
-import { formatHbar, hashscanSchedule, hashscanTx, tinybar } from "@epitropos/shared-kernel";
+import {
+  formatHbar,
+  hashscanSchedule,
+  hashscanTx,
+  tachiscanContract,
+  tachiscanTx,
+  tinybar,
+} from "@epitropos/shared-kernel";
 
 export type StepStatus = "done" | "active" | "pending" | "fail" | "refund";
 export type Step = {
@@ -7,12 +14,17 @@ export type Step = {
   readonly title: string;
   readonly detail?: string;
   readonly status: StepStatus;
-  readonly link?: { readonly href: string; readonly id: string; readonly what: string };
+  readonly link?: {
+    readonly href: string;
+    readonly id: string;
+    readonly what: string;
+    readonly site: string;
+  };
 };
 export type Outcome = { readonly label: string; readonly tone: "idle" | "wait" | "ok" | "refund" };
 
 const txLink = (what: string, id: string | undefined) =>
-  id ? { href: hashscanTx(id), id, what } : undefined;
+  id ? { href: hashscanTx(id), id, what, site: "HashScan" } : undefined;
 
 const utcTime = (iso: string) => `${iso.slice(11, 19)} UTC`;
 
@@ -24,7 +36,25 @@ export const IDLE_STEPS: readonly Step[] = [
   { key: "end", title: "Seller paid, or buyer refunded", status: "pending" },
 ];
 
-export const escrowSteps = (e: EscrowView): Step[] => {
+const receiptStep = (r: EscrowView["receipt"]): Step[] => {
+  if (!r) return [];
+  if (r.status === "pending") {
+    return [{ key: "receipt", title: "Receipt pending", status: "active" }];
+  }
+  const link = r.tx
+    ? { href: tachiscanTx(r.tx), id: r.tx, what: "Receipt transaction" }
+    : { href: tachiscanContract(r.contract), id: r.contract, what: "Receipt contract" };
+  return [
+    {
+      key: "receipt",
+      title: "Receipt on Bitcoin Signet",
+      status: "done",
+      link: { ...link, site: "Tachi explorer" },
+    },
+  ];
+};
+
+const outcomeSteps = (e: EscrowView): Step[] => {
   const pass = e.verdict?.kind === "pass";
   const base: Step[] = [
     {
@@ -40,7 +70,12 @@ export const escrowSteps = (e: EscrowView): Step[] => {
       detail: e.expiresAt ? `Refund scheduled for ${utcTime(e.expiresAt)}` : undefined,
       status: e.scheduleId ? "done" : "active",
       link: e.scheduleId
-        ? { href: hashscanSchedule(e.scheduleId), id: e.scheduleId, what: "Schedule" }
+        ? {
+            href: hashscanSchedule(e.scheduleId),
+            id: e.scheduleId,
+            what: "Schedule",
+            site: "HashScan",
+          }
         : undefined,
     },
     e.verdict === null
@@ -97,6 +132,11 @@ export const escrowSteps = (e: EscrowView): Step[] => {
     },
   ];
 };
+
+export const escrowSteps = (e: EscrowView): Step[] => [
+  ...outcomeSteps(e),
+  ...receiptStep(e.receipt),
+];
 
 export const outcome = (e: EscrowView | null): Outcome => {
   if (!e) return { label: "Waiting for a call", tone: "idle" };

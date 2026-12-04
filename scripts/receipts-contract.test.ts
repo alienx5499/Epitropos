@@ -53,7 +53,7 @@ describe("output", () => {
     expect(deployLines(addr, "abc123")).toEqual([
       `TACHI_RECEIPTS_ADDRESS=${addr}`,
       `contract: https://signet.tachibtcscan.com/evm/contract/${addr}`,
-      "deploy tx: https://signet.tachibtcscan.com/evm/tx/abc123",
+      "deploy tx: https://signet.tachibtcscan.com/tx/abc123",
     ]);
   });
 });

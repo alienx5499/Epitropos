@@ -4,3 +4,4 @@ export * from "./ids.ts";
 export * from "./money.ts";
 export * from "./redact.ts";
 export * from "./retry.ts";
+export * from "./tachiscan.ts";

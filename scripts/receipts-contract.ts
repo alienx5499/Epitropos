@@ -1,6 +1,7 @@
+import { tachiscanContract, tachiscanTx } from "@epitropos/shared-kernel";
+
 // Pure parts of scripts/deploy-receipts.ts: run mode, the forge artifact and what gets printed.
 export const ARTIFACT = "contracts/out/VerdictReceipts.sol/VerdictReceipts.json";
-const EXPLORER = "https://signet.tachibtcscan.com/evm";
 
 export type DeployMode = "dry" | "live";
 
@@ -41,6 +42,6 @@ export const estimateLines = (e: {
 
 export const deployLines = (address: string, hash: string): string[] => [
   `TACHI_RECEIPTS_ADDRESS=${address}`,
-  `contract: ${EXPLORER}/contract/${address}`,
-  `deploy tx: ${EXPLORER}/tx/${hash}`,
+  `contract: ${tachiscanContract(address)}`,
+  `deploy tx: ${tachiscanTx(hash)}`,
 ];

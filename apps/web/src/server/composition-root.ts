@@ -2,7 +2,9 @@ import {
   type CheckLog,
   type EscrowStore,
   MemoryEscrowStore,
+  type ReceiptLedger,
   reconcileRefunds,
+  recordReceipts,
   recoverPayouts,
   retryCheckLogs,
 } from "@epitropos/escrow";
@@ -18,6 +20,9 @@ import {
   PostgresEscrowStore,
   parseKey,
   SellerClient,
+  TachiReceipts,
+  tachiKey,
+  tachiRpc,
   x402OrgFacilitator,
 } from "@epitropos/escrow/infrastructure";
 import { Permanent, SystemClock } from "@epitropos/shared-kernel";
@@ -25,7 +30,7 @@ import { demoRunner } from "./demo.ts";
 import { demoBuyer } from "./demo-buyer.ts";
 import { demoSellers, directory } from "./directory.ts";
 import type { PaidCallDeps } from "./paid-call.ts";
-import { throttledSteps } from "./reconcile.ts";
+import { type Step, throttledSteps } from "./reconcile.ts";
 
 const need = (name: string): string => {
   const v = process.env[name];
@@ -38,6 +43,26 @@ const noTopic: CheckLog = {
   append: async () => {
     throw new Permanent("HCS_TOPIC_ID is not set");
   },
+};
+
+// Bitcoin Signet receipts are on only when all three TACHI_* vars are set; otherwise they are off
+// and nothing else changes.
+const receipts = (): { ledger: ReceiptLedger; contract: string } | null => {
+  const {
+    TACHI_PRIVATE_KEY: pk,
+    TACHI_RPC_URL: url,
+    TACHI_RECEIPTS_ADDRESS: contract,
+  } = process.env;
+  if (!pk || !url || !contract) return null;
+  let key: ReturnType<typeof tachiKey>;
+  try {
+    key = tachiKey(pk);
+  } catch {
+    // The error text could echo the key, so it is not logged.
+    console.warn("TACHI_PRIVATE_KEY is not a valid key, receipts are off");
+    return null;
+  }
+  return { ledger: new TachiReceipts({ rpc: tachiRpc(url), key, contract }), contract };
 };
 
 const build = () => {
@@ -85,7 +110,7 @@ const build = () => {
     );
     return demo(kind);
   };
-  return { deps, mirror, builders, escrow, topic: topic ?? null, runDemo };
+  return { deps, mirror, builders, escrow, topic: topic ?? null, runDemo, receipts: receipts() };
 };
 
 let built: ReturnType<typeof build> | null = null;
@@ -98,10 +123,10 @@ export const app = () => {
 
 // Pages call this before reading, so refunds Hedera ran by itself show up without a cron job, and
 // a seller whose payout failed after the refund schedule was deleted still gets paid, and check
-// log entries HCS refused earlier are written.
+// log entries HCS refused earlier are written, and final outcomes get their Signet receipt.
 export const reconcileNow = throttledSteps(() => {
-  const { deps, mirror } = app();
-  return [
+  const { deps, mirror, receipts } = app();
+  const steps: Step[] = [
     [
       "refunds",
       () =>
@@ -126,4 +151,10 @@ export const reconcileNow = throttledSteps(() => {
     ],
     ["check logs", () => retryCheckLogs({ store: deps.store, checkLog: deps.checkLog }, 5)],
   ];
+  // Last, so escrows the steps above just made final get their receipt in the same run.
+  if (receipts) {
+    const receiptLedger = receipts.ledger;
+    steps.push(["receipts", () => recordReceipts({ store: deps.store, receiptLedger })]);
+  }
+  return steps;
 }, 10_000);

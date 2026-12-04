@@ -3,7 +3,11 @@
 import type { EscrowView } from "@epitropos/escrow";
 import { useEffect, useState } from "react";
 import { escrowSteps, IDLE_STEPS, outcome, type Step } from "../lib/escrow-steps.ts";
+import { pollUntil } from "../lib/poll.ts";
 import { RefundClock } from "./refund-clock.tsx";
+
+// A 64-character hash wraps across lines; the full id stays in the link and its label.
+const shortId = (id: string) => (id.length > 24 ? `${id.slice(0, 10)}…${id.slice(-8)}` : id);
 
 const STATUS_TEXT: Record<Step["status"], string> = {
   done: "Done",
@@ -63,10 +67,10 @@ export function EscrowSteps({
                   href={s.link.href}
                   target="_blank"
                   rel="noreferrer"
-                  aria-label={`${s.link.what} ${s.link.id} on HashScan, opens in a new tab`}
+                  aria-label={`${s.link.what} ${s.link.id} on ${s.link.site}, opens in a new tab`}
                 >
-                  <span className="step-link-label">HashScan</span>
-                  <span className="step-link-id">{s.link.id}</span>
+                  <span className="step-link-label">{s.link.site}</span>
+                  <span className="step-link-id">{shortId(s.link.id)}</span>
                   <span aria-hidden="true">&#8599;</span>
                 </a>
               ) : null}
@@ -78,27 +82,23 @@ export function EscrowSteps({
   );
 }
 
-// One poll per open escrow, every 2 s, stopping once the escrow is final.
+// One poll per open escrow, every 2 s, stopping once the escrow is final and any receipt is in.
 export function EscrowTimeline({ id, seller }: { id: string; seller: string }) {
   const [escrow, setEscrow] = useState<EscrowView | null>(null);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    let stop = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const poll = async () => {
+    let live = true;
+    const stop = pollUntil(async () => {
       const res = await fetch(`/api/escrow/${encodeURIComponent(id)}`, { cache: "no-store" });
-      if (stop) return;
-      if (res.ok) {
-        const view = (await res.json()) as EscrowView;
-        setEscrow(view);
-        if (view.final) return;
-      }
-      timer = setTimeout(poll, 2000);
-    };
-    void poll();
+      if (!live) return true;
+      if (!res.ok) return false;
+      const view = (await res.json()) as EscrowView;
+      setEscrow(view);
+      return view.final && view.receipt?.status !== "pending";
+    }, 2000);
     return () => {
-      stop = true;
-      clearTimeout(timer);
+      live = false;
+      stop();
     };
   }, [id]);
 

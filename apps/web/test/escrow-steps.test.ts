@@ -15,6 +15,7 @@ const base: EscrowView = {
   verdict: null,
   txs: { payment: "0.0.5@1796210730.1" },
   logPending: false,
+  receipt: null,
   createdAt: "2026-12-06T10:00:00.000Z",
 };
 
@@ -59,5 +60,61 @@ describe("escrow steps", () => {
       title: "Refund fired by itself",
     });
     expect(outcome(done)).toEqual({ label: "Refunded", tone: "refund" });
+  });
+
+  describe("bitcoin signet receipt", () => {
+    const refunded = view({
+      state: "refunded",
+      final: true,
+      verdict: { kind: "fail", reasons: ["stale"] },
+      txs: { refund: "1796210910.000000001" },
+    });
+    const contract = "0x1111111111111111111111111111111111111111";
+    const hash = `0x${"ab".repeat(32)}`;
+
+    test("a written receipt links to its signet tx", () => {
+      const steps = escrowSteps({
+        ...refunded,
+        receipt: { status: "written", tx: hash, contract },
+      });
+      expect(steps.at(-1)).toEqual({
+        key: "receipt",
+        title: "Receipt on Bitcoin Signet",
+        status: "done",
+        link: {
+          href: `https://signet.tachibtcscan.com/tx/${hash}`,
+          id: hash,
+          what: "Receipt transaction",
+          site: "Tachi explorer",
+        },
+      });
+    });
+
+    test("a receipt already on chain links to the contract instead", () => {
+      const steps = escrowSteps({
+        ...refunded,
+        receipt: { status: "written", tx: null, contract },
+      });
+      expect(steps.at(-1)?.link).toEqual({
+        href: `https://signet.tachibtcscan.com/evm/contract/${contract}`,
+        id: contract,
+        what: "Receipt contract",
+        site: "Tachi explorer",
+      });
+    });
+
+    test("a final escrow still owed a receipt shows it pending", () => {
+      const steps = escrowSteps({ ...refunded, receipt: { status: "pending" } });
+      expect(steps.at(-1)).toMatchObject({ key: "receipt", title: "Receipt pending" });
+      expect(steps.at(-1)?.link).toBeUndefined();
+    });
+
+    test("with receipts off there is no receipt step", () => {
+      expect(escrowSteps(refunded).map((s) => s.key)).not.toContain("receipt");
+    });
+
+    test("hashscan links name their site", () => {
+      expect(escrowSteps(refunded)[3]?.link?.site).toBe("HashScan");
+    });
   });
 });

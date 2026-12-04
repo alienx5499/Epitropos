@@ -60,7 +60,15 @@ describe("recoverPayouts", () => {
     deps.history.set(payoutMemo(pid(1)), "0.0.11640687@1796210900.5");
     await recoverPayouts(deps);
     expect(deps.payouts.paid).toHaveLength(0);
-    expect(deps.history.calls).toEqual([{ memo: payoutMemo(pid(1)), since: e.createdAt }]);
+    expect(deps.history.calls).toEqual([
+      {
+        memo: payoutMemo(pid(1)),
+        to: payTo,
+        amount: { minor: 475_000_000n, asset: "HBAR" },
+        from: e.createdAt,
+        until: new Date(expiry + RECOVER_AFTER_SEC * 1000),
+      },
+    ]);
     expect(must(await deps.store.get(pid(1))).txs.payout).toBe("0.0.11640687@1796210900.5");
   });
 

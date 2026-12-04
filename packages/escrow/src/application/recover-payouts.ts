@@ -1,5 +1,6 @@
 import type { Clock } from "@epitropos/shared-kernel";
 import { amend, type Escrow } from "../domain/escrow.ts";
+import { splitPayment } from "../domain/fee.ts";
 import { StaleWrite } from "./errors.ts";
 import { finishPayout, payoutMemo } from "./payout.ts";
 import type { EscrowStore, PayoutHistory, Payouts, ScheduleStatusReader } from "./ports.ts";
@@ -39,7 +40,15 @@ const claim = async (store: EscrowStore, e: Escrow, now: Date): Promise<Escrow |
 const recover = async (deps: RecoverPayoutsDeps, e: Escrow): Promise<boolean> => {
   const payTo = e.payTo;
   if (payTo === null) return false;
-  const sent = await deps.history.sentWithMemo(payoutMemo(e.paymentId), e.createdAt);
+  // Every earlier attempt began before expiry or at the last try, and lands within the wait after.
+  const last = Math.max(e.expiresAt?.getTime() ?? 0, e.payoutTriedAt?.getTime() ?? 0);
+  const sent = await deps.history.sentWithMemo({
+    memo: payoutMemo(e.paymentId),
+    to: payTo,
+    amount: splitPayment(e.price).seller,
+    from: e.createdAt,
+    until: new Date(last + RECOVER_AFTER_SEC * 1000),
+  });
   const claimed = await claim(deps.store, e, deps.clock.now());
   if (!claimed) return false;
   await finishPayout(deps, claimed, payTo, sent);

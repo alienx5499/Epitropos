@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Transient } from "@epitropos/shared-kernel";
+import { type AccountId, Transient, tinybar } from "@epitropos/shared-kernel";
 import { must } from "@epitropos/testing";
 import { MirrorNode } from "../../src/infrastructure/hedera/mirror-node.ts";
 
@@ -145,40 +145,66 @@ describe("MirrorNode.exchangeRate", () => {
 });
 
 describe("MirrorNode.sentWithMemo", () => {
+  const PAYEE = "0.0.7001" as AccountId;
   const b64 = (s: string) => Buffer.from(s).toString("base64");
-  const tx = (id: string, memo: string, result = "SUCCESS") => ({
+  const tx = (id: string, memo: string, credit: [string, number], result = "SUCCESS") => ({
     transaction_id: id,
     memo_base64: b64(memo),
     result,
-    name: "CRYPTOTRANSFER",
+    transfers: [
+      { account: ESCROW, amount: -credit[1] - 1000 },
+      { account: credit[0], amount: credit[1] },
+      { account: "0.0.802", amount: 1000 },
+    ],
   });
+  const q = {
+    memo: "epitropos:payout:a",
+    to: PAYEE,
+    amount: tinybar(475_000_000n),
+    from: new Date("2026-12-05T09:00:00.250Z"),
+    until: new Date("2026-12-05T09:06:00.500Z"),
+  };
 
-  test("finds the successful escrow transfer with the memo, in SDK id form", async () => {
+  test("finds the escrow's own payout to the payee, asking only for escrow debits in the window", async () => {
     const f = fakeFetch((url) =>
       url.searchParams.get("page") === "2"
-        ? { transactions: [tx("0.0.11640687-1796210900-000000005", "epitropos:payout:a")] }
+        ? { transactions: [tx(`${ESCROW}-1796210900-000000005`, q.memo, [PAYEE, 475_000_000])] }
         : {
-            transactions: [tx("0.0.11640687-1796210800-000000001", "epitropos:refund:a")],
+            transactions: [
+              tx(`${ESCROW}-1796210800-000000001`, "epitropos:refund:a", ["0.0.9001", 5]),
+            ],
             links: { next: `/api/v1/transactions?page=2&account.id=${ESCROW}` },
           },
     );
-    const since = new Date("2026-12-05T09:00:00.250Z");
-    const id = await new MirrorNode(ESCROW, f.fn).sentWithMemo("epitropos:payout:a", since);
-    expect(id).toBe("0.0.11640687@1796210900.000000005");
-    const q = must(f.urls[0]).searchParams;
-    expect(q.get("account.id")).toBe(ESCROW);
-    expect(q.get("transactiontype")).toBe("CRYPTOTRANSFER");
-    expect(q.get("result")).toBe("success");
-    expect(q.get("timestamp")).toBe(`gte:${Math.floor(since.getTime() / 1000)}`);
+    expect(await new MirrorNode(ESCROW, f.fn).sentWithMemo(q)).toBe(
+      `${ESCROW}@1796210900.000000005`,
+    );
+    const p = must(f.urls[0]).searchParams;
+    expect(p.get("account.id")).toBe(ESCROW);
+    expect(p.get("type")).toBe("debit");
+    expect(p.get("result")).toBe("success");
+    expect(p.getAll("timestamp")).toEqual([
+      `gte:${Math.floor(q.from.getTime() / 1000)}`,
+      `lte:${Math.ceil(q.until.getTime() / 1000)}`,
+    ]);
   });
 
-  test("a failed transfer with the memo does not count, and none found is null", async () => {
+  test("a transfer someone else paid for, with the right memo, is not a payout", async () => {
     const f = fakeFetch(() => ({
-      transactions: [tx("0.0.11640687-1796210900-000000005", "epitropos:payout:a", "INVALID")],
+      transactions: [tx("0.0.6666-1796210900-000000005", q.memo, [PAYEE, 475_000_000])],
     }));
-    expect(await new MirrorNode(ESCROW, f.fn).sentWithMemo("epitropos:payout:a", new Date(0))).toBe(
-      null,
-    );
+    expect(await new MirrorNode(ESCROW, f.fn).sentWithMemo(q)).toBe(null);
+  });
+
+  test("the wrong payee, the wrong amount or a failed result is not a payout", async () => {
+    const f = fakeFetch(() => ({
+      transactions: [
+        tx(`${ESCROW}-1796210900-000000001`, q.memo, ["0.0.6666", 475_000_000]),
+        tx(`${ESCROW}-1796210900-000000002`, q.memo, [PAYEE, 1]),
+        tx(`${ESCROW}-1796210900-000000003`, q.memo, [PAYEE, 475_000_000], "INVALID"),
+      ],
+    }));
+    expect(await new MirrorNode(ESCROW, f.fn).sentWithMemo(q)).toBe(null);
   });
 
   test("running out of pages before the end is an unknown answer, never a no", async () => {
@@ -186,9 +212,7 @@ describe("MirrorNode.sentWithMemo", () => {
       transactions: [],
       links: { next: `/api/v1/transactions?account.id=${ESCROW}&more=1` },
     }));
-    await expect(
-      new MirrorNode(ESCROW, f.fn).sentWithMemo("epitropos:payout:a", new Date(0)),
-    ).rejects.toThrow(Transient);
+    await expect(new MirrorNode(ESCROW, f.fn).sentWithMemo(q)).rejects.toThrow(Transient);
     expect(f.urls).toHaveLength(5);
   });
 });

@@ -1,5 +1,10 @@
 import { type Money, Transient, tinybar } from "@epitropos/shared-kernel";
-import type { PayoutHistory, ScheduleStatusReader, TxFeeReader } from "../../application/ports.ts";
+import type {
+  PayoutHistory,
+  PayoutQuery,
+  ScheduleStatusReader,
+  TxFeeReader,
+} from "../../application/ports.ts";
 
 const TESTNET = "https://testnet.mirrornode.hedera.com";
 const PAGE = 100;
@@ -8,7 +13,13 @@ const FEE_CONCURRENCY = 5;
 type Status = { executedAt: Date | null; deleted: boolean; txId: string | null };
 type MirrorSchedule = { schedule_id: string; deleted: boolean; executed_timestamp: string | null };
 type MirrorTx = { charged_tx_fee: number; scheduled: boolean };
-type MirrorTransfer = { transaction_id: string; memo_base64: string; result: string };
+type MirrorTransfer = {
+  transaction_id: string;
+  memo_base64: string;
+  result: string;
+  transfers?: { account: string; amount: number }[];
+  token_transfers?: { token_id: string; account: string; amount: number }[];
+};
 // The escrow sends a handful of transactions per payment, so a few pages cover any recovery window.
 const MEMO_PAGES = 5;
 
@@ -104,27 +115,45 @@ export class MirrorNode implements ScheduleStatusReader, TxFeeReader, PayoutHist
     return out;
   }
 
-  async sentWithMemo(memo: string, since: Date): Promise<string | null> {
-    const want = Buffer.from(memo).toString("base64");
-    const q = new URLSearchParams({
+  // Asks only for transfers that debited the escrow, so nobody else can add rows to scan or plant
+  // a fake payout by sending the escrow a transfer with the right memo.
+  async sentWithMemo(q: PayoutQuery): Promise<string | null> {
+    const want = Buffer.from(q.memo).toString("base64");
+    const params = new URLSearchParams({
       "account.id": this.escrowAccount,
+      type: "debit",
       transactiontype: "CRYPTOTRANSFER",
       result: "success",
-      timestamp: `gte:${Math.floor(since.getTime() / 1000)}`,
       order: "asc",
       limit: String(PAGE),
     });
-    let path: string | null = `/api/v1/transactions?${q}`;
+    params.append("timestamp", `gte:${Math.floor(q.from.getTime() / 1000)}`);
+    params.append("timestamp", `lte:${Math.ceil(q.until.getTime() / 1000)}`);
+    let path: string | null = `/api/v1/transactions?${params}`;
     for (let page = 0; path && page < MEMO_PAGES; page++) {
       const body: { transactions?: MirrorTransfer[]; links?: { next: string | null } } | null =
         await this.get(path);
-      const hit = body?.transactions?.find((t) => t.memo_base64 === want && t.result === "SUCCESS");
+      const hit = body?.transactions?.find((t) => t.memo_base64 === want && this.isPayout(t, q));
       if (hit) return sdkTxId(hit.transaction_id);
       path = body?.links?.next ?? null;
     }
     // Pages left unread could hold the payout; saying "not sent" here could pay the seller twice.
-    if (path) throw new Transient(`payout lookup for ${memo} stopped after ${MEMO_PAGES} pages`);
+    if (path) throw new Transient(`payout lookup for ${q.memo} stopped after ${MEMO_PAGES} pages`);
     return null;
+  }
+
+  // Paid for by the escrow (only its key can do that) and crediting the payee the exact share.
+  private isPayout(t: MirrorTransfer, q: PayoutQuery): boolean {
+    if (t.result !== "SUCCESS" || !t.transaction_id.startsWith(`${this.escrowAccount}-`)) {
+      return false;
+    }
+    const minor = Number(q.amount.minor);
+    const asset = q.amount.asset;
+    return asset === "HBAR"
+      ? (t.transfers ?? []).some((x) => x.account === q.to && x.amount === minor)
+      : (t.token_transfers ?? []).some(
+          (x) => x.token_id === asset.hts && x.account === q.to && x.amount === minor,
+        );
   }
 
   // Kept as a ratio of whole numbers so USD display never goes through a float.

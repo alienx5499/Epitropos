@@ -56,9 +56,19 @@ export interface Payouts {
   pay(i: { to: AccountId; amount: Money; memo: string }): Promise<{ txId: string }>;
 }
 
+export type PayoutQuery = {
+  memo: string;
+  to: AccountId;
+  amount: Money;
+  // The window any earlier payout attempt could have landed in.
+  from: Date;
+  until: Date;
+};
+
 export interface PayoutHistory {
-  // The id of a successful transfer from the escrow carrying this memo since `since`, or null.
-  sentWithMemo(memo: string, since: Date): Promise<string | null>;
+  // The id of a successful transfer the escrow paid for and sent, crediting `to` with exactly
+  // `amount` under this memo, or null. Throws Transient when it cannot tell.
+  sentWithMemo(q: PayoutQuery): Promise<string | null>;
 }
 
 export interface CheckLog {

@@ -1,6 +1,7 @@
 import { Permanent, safeErrorText, Transient } from "@epitropos/shared-kernel";
 import { schnorr } from "@noble/curves/secp256k1";
 import {
+  buildDeployTx,
   bytesToHex,
   type EVMCallRequest,
   type EVMReceipt,
@@ -13,7 +14,7 @@ import {
   MIN_GAS_PRICE,
   maxGasFeeSats,
   signEVMTx,
-  type TachiClient,
+  TachiClient,
   toBytes,
 } from "@tachibtc/tachi-sdk-ts";
 
@@ -38,6 +39,8 @@ const DEFAULT_SEND: SendOptions = { receiptTimeoutMs: 60_000, pollMs: 1_000 };
 
 // Headroom over the simulated gas, as the Tachi docs advise.
 const GAS_HEADROOM = 1.2;
+
+export const tachiRpc = (baseUrl: string): TachiRpc => new TachiClient({ baseUrl });
 
 export const tachiKey = (privateKeyHex: string): TachiKey => {
   const secret = toBytes(privateKeyHex, "private key");
@@ -81,6 +84,31 @@ const waitForReceipt = async (rpc: TachiRpc, hash: string, o: SendOptions): Prom
   }
 };
 
+export type EvmEstimate = {
+  readonly gasUsed: number;
+  readonly gasLimit: bigint;
+  readonly fee: bigint;
+};
+
+// Simulates as the key (a deploy when `to` is omitted) and prices the gas limit; sends nothing.
+export const estimateEvm = async (
+  rpc: TachiRpc,
+  key: TachiKey,
+  sim: Omit<EVMCallRequest, "from">,
+): Promise<EvmEstimate> => {
+  const simulated = await rpcCall(() => rpc.evmCall({ ...sim, from: key.address }));
+  if (simulated.status !== 1) {
+    throw new Permanent(`simulation failed: ${simulated.error ?? "reverted"}`);
+  }
+  const gasLimit = BigInt(Math.ceil(simulated.gas_used * GAS_HEADROOM));
+  if (gasLimit > MAX_GAS_PER_EVM_CALL) throw new Permanent(`needs ${gasLimit} gas, over the cap`);
+  return {
+    gasUsed: simulated.gas_used,
+    gasLimit,
+    fee: maxGasFeeSats({ gasLimit, gasPrice: MIN_GAS_PRICE }),
+  };
+};
+
 // Simulates first, because a reverted tx still spends its inputs, gas and nonce. Then spends every
 // spendable VTXO of the key, sends the change back to it, and waits for a successful receipt.
 export const sendEvm = async (
@@ -90,20 +118,14 @@ export const sendEvm = async (
   build: (common: EVMTxCommon) => EVMTx,
   o: SendOptions = DEFAULT_SEND,
 ): Promise<{ hash: string; receipt: EVMReceipt }> => {
-  const [simulated, owned, nonce] = await Promise.all([
-    rpcCall(() => rpc.evmCall({ ...sim, from: key.address })),
+  const [{ gasLimit, fee }, owned, nonce] = await Promise.all([
+    estimateEvm(rpc, key, sim),
     rpcCall(() => rpc.getAddressVtxos(key.pubKey)),
     rpcCall(() => rpc.getEvmNonce(key.pubKey)),
   ]);
-  if (simulated.status !== 1) {
-    throw new Permanent(`simulation failed: ${simulated.error ?? "reverted"}`);
-  }
-  const gasLimit = BigInt(Math.ceil(simulated.gas_used * GAS_HEADROOM));
-  if (gasLimit > MAX_GAS_PER_EVM_CALL) throw new Permanent(`needs ${gasLimit} gas, over the cap`);
 
   const spendable = owned.vtxos.filter((v) => !v.spent && !v.locked);
   const total = spendable.reduce((sum, v) => sum + BigInt(v.amount), 0n);
-  const fee = maxGasFeeSats({ gasLimit, gasPrice: MIN_GAS_PRICE });
   if (total < fee) throw new Permanent(`key holds ${total} spendable sats, gas needs ${fee}`);
   const change = total - fee;
 
@@ -130,3 +152,12 @@ export const sendEvm = async (
   }
   return { hash, receipt };
 };
+
+// A deploy is a send without `to`: the simulation runs the init code as the key.
+export const deployEvm = (
+  rpc: TachiRpc,
+  key: TachiKey,
+  initCode: string,
+  o: SendOptions = DEFAULT_SEND,
+): Promise<{ hash: string; receipt: EVMReceipt }> =>
+  sendEvm(rpc, key, { data: initCode }, (common) => buildDeployTx({ ...common, initCode }), o);

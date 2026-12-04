@@ -2,6 +2,19 @@
    and the ledger strip. */
 
 /* Why it matters: the problem plate taped beside two numbered, sourced facts. */
+/* Picture and facts both start right under the heading, not centred against each other. */
+.split.why {
+  align-items: start;
+}
+/* The conclusion runs under both the picture and the facts, across the section. */
+.why-close {
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  border-top: 1.5px solid var(--ink);
+  font-family: var(--display);
+  font-size: clamp(1.2rem, 1.5vw, 1.45rem);
+  line-height: 1.45;
+}
 .why-plate figcaption {
   padding: 0.625rem 0.25rem 0.125rem;
   font-family: var(--display);
@@ -15,37 +28,51 @@
 .why-text > p {
   color: color-mix(in srgb, var(--ink) 82%, var(--paper));
 }
+/* Each fact is a small notice sheet: one big figure, one line of context, its source. */
 .facts {
   display: grid;
   gap: 1rem;
   padding: 0;
   list-style: none;
-  counter-reset: fact;
 }
-.facts li {
-  position: relative;
-  padding-left: 2.75rem;
-  counter-increment: fact;
-}
-.facts li::before {
-  content: counter(fact);
-  position: absolute;
-  left: 0;
-  top: 0;
+/* Stacked: the figure stands on the left, its line and source beside it. */
+.fact {
   display: grid;
-  place-items: center;
-  width: 1.875rem;
-  height: 1.875rem;
-  border: 1.5px solid var(--mid);
-  border-radius: 52% 48% 55% 45% / 47% 56% 44% 53%;
-  color: var(--mid);
-  font-family: var(--code);
-  font-size: 0.85rem;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  gap: 0.25rem 1.25rem;
+  align-items: center;
+  padding: 1.125rem 1.375rem;
 }
-.facts a {
-  color: var(--mid);
-  font-weight: 600;
+.fact:nth-child(2) {
+  rotate: 0.6deg;
+}
+.fact-figure {
+  font-family: var(--display);
+  font-size: clamp(2.75rem, 4.2vw, 3.75rem);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
   white-space: nowrap;
+}
+.fact-figure {
+  grid-row: span 2;
+}
+@media (max-width: 479px) {
+  .fact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fact-figure {
+    grid-row: auto;
+  }
+}
+.fact-text {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+.fact a {
+  justify-self: start;
+  color: var(--mid);
+  font-size: var(--fs-small);
+  font-weight: 600;
 }
 
 /* Demo: the calls on one notice sheet, the escrow they open on a second sheet beside it. */

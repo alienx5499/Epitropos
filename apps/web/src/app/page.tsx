@@ -92,6 +92,15 @@ export default async function Home() {
         ) : null}
 
         <section id="why" className="section" aria-labelledby="why-title">
+          <div className="wrap">
+            <div className="section-head">
+              <h2 id="why-title">Agents pay each other now. Few of them answer.</h2>
+              <p>
+                Payments between agents are growing fast, yet most of the agents that could be paid
+                never answer. Two numbers, both from public research.
+              </p>
+            </div>
+          </div>
           <div className="wrap split why">
             <figure className="taped why-plate">
               <Art
@@ -104,11 +113,13 @@ export default async function Home() {
               <figcaption>Paid, and nobody on the other side.</figcaption>
             </figure>
             <div className="why-text">
-              <h2 id="why-title">Agents pay each other now. Few of them answer.</h2>
               <ol className="facts">
-                <li>
-                  x402 on Base passed 100 million cumulative transactions through Q1 2026, a large
-                  share of them from pay-to-mint token farming.{" "}
+                <li className="sheet fact">
+                  <span className="fact-figure">100M</span>
+                  <span className="fact-text">
+                    x402 payments on Base through Q1 2026, a large share of them from pay-to-mint
+                    token farming.
+                  </span>
                   <a
                     href="https://www.chainalysis.com/blog/x402-agentic-payments-adoption/"
                     target="_blank"
@@ -117,21 +128,26 @@ export default async function Home() {
                     Chainalysis, Inside x402
                   </a>
                 </li>
-                <li>
-                  Only 3% of ERC-8004 agent registrations on Ethereum, 4% on BSC and 15% on Base
-                  expose a valid registration file with a live service endpoint.{" "}
+                <li className="sheet fact">
+                  <span className="fact-figure">15%</span>
+                  <span className="fact-text">
+                    at best: the share of ERC-8004 agent registrations on Base with a live service
+                    endpoint. On BSC it is 4%, on Ethereum 3%.
+                  </span>
                   <a href="https://arxiv.org/abs/2606.26028" target="_blank" rel="noreferrer">
                     arXiv 2606.26028
                   </a>
                 </li>
               </ol>
-              <p>
-                An x402 payment is a plain transfer. Once it is sent there is no built-in way back,
-                so a buyer agent that pays a seller who never answers simply loses the money.
-                Epitropos makes the refund the default: the money comes home by itself unless the
-                answer keeps the seller's promise.
-              </p>
             </div>
+          </div>
+          <div className="wrap">
+            <p className="why-close">
+              An x402 payment is a plain transfer. Once it is sent there is no built-in way back, so
+              a buyer agent that pays a seller who never answers simply loses the money. Epitropos
+              makes the refund the default: the money comes home by itself unless the answer keeps
+              the seller's promise.
+            </p>
           </div>
         </section>
 

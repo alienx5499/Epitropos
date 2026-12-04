@@ -26,13 +26,20 @@ const setup = (delayMs = 0, fail = false) => {
   const read = async (name: string, key: string) => {
     reads.push(`${name}|${key}`);
     if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
-    if (fail) throw new Error("rpc down");
+    if (fail) throw new Error("HTTP request failed. URL: https://rpc.example/v2/SECRETKEY");
     return name.endsWith("epitropos.eth") ? (records[key] ?? null) : null;
   };
   return { reads, clock, resolver: new EnsResolver(read, clock) };
 };
 
 describe("EnsResolver", () => {
+  test("an RPC failure never puts the provider URL or key into the answer", async () => {
+    const { resolver } = setup(0, true);
+    const out = must((await resolver.lookup(["rates.epitropos.eth"])).get("rates.epitropos.eth"));
+    expect(out).toEqual({ ok: false, reason: "missing_record", detail: "ens read failed" });
+    expect(JSON.stringify(out)).not.toContain("SECRETKEY");
+  });
+
   test("reads the three promise records and parses them", async () => {
     const { resolver, reads } = setup();
     const out = must((await resolver.lookup(["rates.epitropos.eth"])).get("rates.epitropos.eth"));

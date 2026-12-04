@@ -1,4 +1,4 @@
-import type { Clock } from "@epitropos/shared-kernel";
+import { type Clock, safeErrorText } from "@epitropos/shared-kernel";
 import { createPublicClient, http } from "viem";
 import { sepolia } from "viem/chains";
 import { normalize } from "viem/ens";
@@ -68,9 +68,10 @@ export class EnsResolver implements PromiseDirectory {
     try {
       values = await Promise.all(PROMISE_KEYS.map((k) => this.read(name, k)));
     } catch (e) {
-      // An RPC hiccup is not the seller's fault, so it is not cached against them.
-      const detail = `ens read failed: ${e instanceof Error ? e.message : String(e)}`;
-      return { ok: false, reason: "missing_record", detail };
+      // An RPC hiccup is not the seller's fault, so it is not cached against them. The error can name
+      // the RPC URL and its key: only redacted text reaches the log, and none reaches `detail`.
+      console.warn(`ens read for ${name} failed: ${safeErrorText(e)}`);
+      return { ok: false, reason: "missing_record", detail: "ens read failed" };
     }
     const [context, endpoint, promise] = values;
     const value = parsePromise(

@@ -1,6 +1,7 @@
 import { lookup } from "node:dns/promises";
 import { request } from "node:https";
 import { isIP } from "node:net";
+import { safeErrorText } from "@epitropos/shared-kernel";
 import type { SellerGateway } from "../../application/ports.ts";
 import type { SellerResponse } from "../../domain/check.ts";
 
@@ -119,7 +120,8 @@ export class SellerClient implements SellerGateway {
         : await this.publicFetch(endpoint, signal);
       return { status, latencyMs: elapsed(), body: parseBody(text), timedOut: false };
     } catch (e) {
-      if (!isTimeout(e)) console.warn(`seller call to ${endpoint.host} failed: ${String(e)}`);
+      if (!isTimeout(e))
+        console.warn(`seller call to ${endpoint.host} failed: ${safeErrorText(e)}`);
       return { status: 0, latencyMs: elapsed(), body: null, timedOut: isTimeout(e) };
     }
   }

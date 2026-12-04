@@ -1,4 +1,4 @@
-import { add, type Clock, tinybar, withRetry } from "@epitropos/shared-kernel";
+import { add, type Clock, safeErrorText, tinybar, withRetry } from "@epitropos/shared-kernel";
 import { type Escrow, newEscrow, transition } from "../domain/escrow.ts";
 import type { SellerPromise } from "../domain/promise.ts";
 import { StaleWrite } from "./errors.ts";
@@ -71,7 +71,9 @@ export const openEscrow = async (
       { attempts: 3, baseMs: deps.retryBaseMs ?? 250, maxMs: 2000 },
     );
   } catch (e) {
-    console.warn(`refund clock failed for ${escrow.paymentId}, refunding directly: ${String(e)}`);
+    console.warn(
+      `refund clock failed for ${escrow.paymentId}, refunding directly: ${safeErrorText(e)}`,
+    );
     return refundDirect(deps, escrow);
   }
   return saveOrReread(

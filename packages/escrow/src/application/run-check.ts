@@ -1,4 +1,4 @@
-import { type PaymentId, withRetry } from "@epitropos/shared-kernel";
+import { type PaymentId, safeErrorText, withRetry } from "@epitropos/shared-kernel";
 import { ageSec, judge, type SellerResponse } from "../domain/check.ts";
 import { amend, type Escrow, transition } from "../domain/escrow.ts";
 import type { SellerPromise } from "../domain/promise.ts";
@@ -66,7 +66,9 @@ export const runCheck = async (
     verdict.kind === "pass" ? settlePass(deps, paymentId, p.payTo) : Promise.resolve(judged),
   ]);
   if (logged.status === "rejected") {
-    console.warn(`check log failed for ${paymentId}, marked pending: ${String(logged.reason)}`);
+    console.warn(
+      `check log failed for ${paymentId}, marked pending: ${safeErrorText(logged.reason)}`,
+    );
   }
   const final = await recordLog(deps, paymentId, logged);
   if (settled.status === "rejected") throw settled.reason;

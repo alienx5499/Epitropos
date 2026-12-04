@@ -1,3 +1,4 @@
+import { safeErrorText } from "@epitropos/shared-kernel";
 import { Art } from "../components/art.tsx";
 import { DemoPanel } from "../components/demo-panel.tsx";
 import { SiteFooter, SiteHeader } from "../components/site-chrome.tsx";
@@ -9,16 +10,28 @@ import { promiseTerms } from "../server/promise-terms.ts";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+// Fixed wording only: lookup details can name internal URLs, so they are never shown.
+const REASONS = {
+  missing_record: "no promise is published yet",
+  bad_json: "the record is not valid JSON",
+  bad_field: "the record has an invalid field",
+} as const;
+
 type LivePromise = { terms: [string, string][]; readAt: Date } | { error: string };
 
 const readPromise = async (name: string): Promise<LivePromise> => {
   try {
     const parsed = (await directory().lookup([name])).get(name);
     if (!parsed) return { error: "no answer from ENS" };
-    if (!parsed.ok) return { error: `${parsed.reason}: ${parsed.detail}` };
+    if (!parsed.ok) {
+      console.warn(`promise for ${name}: ${parsed.reason}: ${parsed.detail}`);
+      return { error: REASONS[parsed.reason] };
+    }
     return { terms: promiseTerms(parsed.promise), readAt: new Date() };
   } catch (e) {
-    return { error: e instanceof Error ? e.message : String(e) };
+    // RPC errors can carry the provider URL and its key; only redacted text is logged.
+    console.warn(`promise lookup for ${name} failed: ${safeErrorText(e)}`);
+    return { error: "ENS could not be reached" };
   }
 };
 

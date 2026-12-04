@@ -1,4 +1,4 @@
-import type { Clock } from "@epitropos/shared-kernel";
+import { type Clock, safeErrorText } from "@epitropos/shared-kernel";
 import { amend, type Escrow } from "../domain/escrow.ts";
 import { splitPayment } from "../domain/fee.ts";
 import { StaleWrite } from "./errors.ts";
@@ -77,7 +77,7 @@ export const recoverPayouts = async (deps: RecoverPayoutsDeps, limit = 50): Prom
     try {
       if (await recover(deps, e)) done++;
     } catch (err) {
-      console.warn(`payout recovery failed for ${e.paymentId}: ${String(err)}`);
+      console.warn(`payout recovery failed for ${e.paymentId}: ${safeErrorText(err)}`);
     }
   }
   return done;

@@ -1,3 +1,4 @@
+import { safeErrorText } from "@epitropos/shared-kernel";
 import { amend } from "../domain/escrow.ts";
 import { checkLogEntry } from "./check-log-entry.ts";
 import { StaleWrite } from "./errors.ts";
@@ -23,7 +24,7 @@ export const retryCheckLogs = async (deps: RetryCheckLogsDeps, limit = 20): Prom
       done++;
     } catch (err) {
       if (err instanceof StaleWrite) continue;
-      console.warn(`check log retry failed for ${e.paymentId}: ${String(err)}`);
+      console.warn(`check log retry failed for ${e.paymentId}: ${safeErrorText(err)}`);
     }
   }
   return done;

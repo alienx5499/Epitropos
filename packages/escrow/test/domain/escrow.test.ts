@@ -47,6 +47,11 @@ describe("transition", () => {
     ["clock_running", "failed"],
     ["passed", "cancelling"],
     ["passed", "refunded_late"],
+    ["passed", "awaiting_approval"],
+    ["passed", "agent_cancelling"],
+    ["awaiting_approval", "refunded_late"],
+    ["agent_cancelling", "cancelled_by_agent"],
+    ["agent_cancelling", "refunded_late"],
     ["cancelling", "paid_out"],
     ["cancelling", "refunded_late"],
     ["failed", "refunded"],
@@ -74,6 +79,9 @@ describe("transition", () => {
       "refunded",
       "refunded_late",
       "refunded_direct",
+      "awaiting_approval",
+      "agent_cancelling",
+      "cancelled_by_agent",
     ];
     const ok = new Set(allowed.map(([a, b]) => `${a}>${b}`));
     for (const from of states) {

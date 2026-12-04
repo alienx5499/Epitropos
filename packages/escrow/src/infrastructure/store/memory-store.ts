@@ -1,4 +1,4 @@
-import type { PaymentId } from "@epitropos/shared-kernel";
+import { type Money, type PaymentId, tinybar } from "@epitropos/shared-kernel";
 import { StaleWrite } from "../../application/errors.ts";
 import type { EscrowStore } from "../../application/ports.ts";
 import { type Escrow, type EscrowState, FINAL_STATES } from "../../domain/escrow.ts";
@@ -55,6 +55,16 @@ export class MemoryEscrowStore implements EscrowStore {
 
   async listUnreceipted(limit: number): Promise<Escrow[]> {
     return [...this.escrows.values()].filter(owesReceipt).slice(0, limit);
+  }
+
+  async paidOutTotal(seller: string): Promise<Money> {
+    let total = 0n;
+    for (const e of this.escrows.values()) {
+      if (e.seller === seller && e.state === "paid_out" && e.price.asset === "HBAR") {
+        total += e.price.minor;
+      }
+    }
+    return tinybar(total);
   }
 
   async appendLedger(row: LedgerEntry): Promise<void> {

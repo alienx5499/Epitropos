@@ -34,6 +34,21 @@ describe("totals", () => {
     expect(t.net.minor).toBe(68_000_000n);
   });
 
+  test("inference cost is its own line and also reduces net", () => {
+    const t = totals(
+      [
+        ...fees,
+        row("cost", "0.0.1", 12_000_000n, 4),
+        row("inference_cost", "0.0.1", 3_000_000n, 5),
+      ],
+      builders,
+    );
+    expect(t.costs).toEqual(tinybar(12_000_000n));
+    expect(t.inferenceCosts).toEqual(tinybar(3_000_000n));
+    expect(t.net.minor).toBe(65_000_000n);
+    expect(t.outsideIncome).toEqual(tinybar(30_000_000n));
+  });
+
   test("net goes negative when costs exceed income", () => {
     const t = totals([row("fee_income", "0.0.9001", 5n), row("cost", "0.0.1", 12n, 2)], builders);
     expect(t.net.minor).toBe(-7n);

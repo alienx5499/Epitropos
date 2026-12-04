@@ -1,11 +1,15 @@
 import type { AccountId, Money, PaymentId } from "@epitropos/shared-kernel";
 import type { CheckMeasure, Verdict } from "./check.ts";
+import type { AgentDecision } from "./decision.ts";
 
 export type EscrowState =
   | "opened"
   | "clock_running"
   | "passed"
   | "cancelling"
+  | "awaiting_approval"
+  | "agent_cancelling"
+  | "cancelled_by_agent"
   | "paid_out"
   | "failed"
   | "refunded"
@@ -27,6 +31,8 @@ export type Escrow = {
   readonly expiresAt: Date | null;
   readonly verdict: Verdict | null;
   readonly measured: CheckMeasure | null;
+  // What the AI judge said about a passing answer; null when it was never asked.
+  readonly decision: AgentDecision | null;
   readonly txs: Readonly<Partial<Record<TxKind, string>>>;
   readonly logPending: boolean;
   // True once the Hedera fees this escrow caused are booked as one ledger cost row.
@@ -48,8 +54,11 @@ export class IllegalTransition extends Error {
 const ALLOWED: Readonly<Record<EscrowState, readonly EscrowState[]>> = {
   opened: ["clock_running", "refunded_direct"],
   clock_running: ["passed", "failed"],
-  passed: ["cancelling", "refunded_late"],
+  passed: ["cancelling", "refunded_late", "awaiting_approval", "agent_cancelling"],
   cancelling: ["paid_out", "refunded_late"],
+  awaiting_approval: ["refunded_late"],
+  agent_cancelling: ["cancelled_by_agent", "refunded_late"],
+  cancelled_by_agent: [],
   failed: ["refunded"],
   paid_out: [],
   refunded: [],
@@ -74,6 +83,7 @@ export const newEscrow = (
   expiresAt: null,
   verdict: null,
   measured: null,
+  decision: null,
   txs: {},
   logPending: false,
   costed: false,
@@ -95,12 +105,13 @@ export const FINAL_STATES: readonly EscrowState[] = [
   "refunded",
   "refunded_late",
   "refunded_direct",
+  "cancelled_by_agent",
 ];
 
 // Bookkeeping that does not move the escrow through its lifecycle, still version checked.
 export const amend = (
   e: Escrow,
-  patch: Partial<Pick<Escrow, "txs" | "logPending" | "costed" | "payoutTriedAt">>,
+  patch: Partial<Pick<Escrow, "txs" | "logPending" | "costed" | "payoutTriedAt" | "decision">>,
 ): Escrow => ({ ...e, ...patch, version: e.version + 1 });
 
 // Hedera needs a few seconds to delete a schedule; too close to expiry the refund wins the race.

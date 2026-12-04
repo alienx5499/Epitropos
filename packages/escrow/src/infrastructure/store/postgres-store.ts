@@ -1,7 +1,14 @@
-import { type AccountId, type Asset, type PaymentId, tinybar } from "@epitropos/shared-kernel";
+import {
+  type AccountId,
+  type Asset,
+  type Money,
+  type PaymentId,
+  tinybar,
+} from "@epitropos/shared-kernel";
 import { neon } from "@neondatabase/serverless";
 import { StaleWrite } from "../../application/errors.ts";
 import type { EscrowStore } from "../../application/ports.ts";
+import type { AgentDecision } from "../../domain/decision.ts";
 import { type Escrow, type EscrowState, FINAL_STATES } from "../../domain/escrow.ts";
 import type { LedgerEntry, LedgerTotals } from "../../domain/ledger.ts";
 
@@ -14,7 +21,7 @@ export const neonSql = (url: string): Sql => {
 };
 
 const COLUMNS =
-  "payment_id, state, version, buyer, seller, price, asset, schedule_id, expires_at, verdict, txs, log_pending, costed, created_at, pay_to, payout_tried_at, measured";
+  "payment_id, state, version, buyer, seller, price, asset, schedule_id, expires_at, verdict, txs, log_pending, costed, created_at, pay_to, payout_tried_at, measured, decision";
 
 const assetText = (a: Asset) => (a === "HBAR" ? "HBAR" : a.hts);
 const assetOf = (s: string): Asset => (s === "HBAR" ? "HBAR" : { hts: s, decimals: 6 });
@@ -44,6 +51,7 @@ export const toParams = (e: Escrow): unknown[] => [
   e.payTo,
   e.payoutTriedAt?.toISOString() ?? null,
   e.measured === null ? null : JSON.stringify(e.measured),
+  e.decision === null ? null : JSON.stringify(e.decision),
 ];
 
 export const fromRow = (r: Record<string, unknown>): Escrow => ({
@@ -58,6 +66,7 @@ export const fromRow = (r: Record<string, unknown>): Escrow => ({
   expiresAt: r.expires_at === null ? null : date(r.expires_at),
   verdict: r.verdict === null ? null : (json(r.verdict) as Escrow["verdict"]),
   measured: r.measured == null ? null : measuredOf(json(r.measured)),
+  decision: r.decision == null ? null : (json(r.decision) as AgentDecision),
   txs: json(r.txs) as Escrow["txs"],
   logPending: Boolean(r.log_pending),
   costed: Boolean(r.costed),
@@ -91,7 +100,7 @@ export class PostgresEscrowStore implements EscrowStore {
 
   async insertIfAbsent(e: Escrow): Promise<{ inserted: boolean; escrow: Escrow }> {
     const rows = await this.sql(
-      `INSERT INTO ${this.escrows} (${COLUMNS}) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+      `INSERT INTO ${this.escrows} (${COLUMNS}) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
        ON CONFLICT (payment_id) DO NOTHING RETURNING ${COLUMNS}`,
       toParams(e),
     );
@@ -116,8 +125,22 @@ export class PostgresEscrowStore implements EscrowStore {
     const rows = await this.sql(
       `UPDATE ${this.escrows} SET state=$2, version=$3, schedule_id=$4, expires_at=$5, verdict=$6,
        txs=$7, log_pending=$8, costed=$9, payout_tried_at=$10, measured=$11,
-       updated_at=now() WHERE payment_id=$1 AND version=$12 RETURNING payment_id`,
-      [p[0], p[1], p[2], p[7], p[8], p[9], p[10], p[11], p[12], p[15], p[16], expectedVersion],
+       decision=$12, updated_at=now() WHERE payment_id=$1 AND version=$13 RETURNING payment_id`,
+      [
+        p[0],
+        p[1],
+        p[2],
+        p[7],
+        p[8],
+        p[9],
+        p[10],
+        p[11],
+        p[12],
+        p[15],
+        p[16],
+        p[17],
+        expectedVersion,
+      ],
     );
     if (rows.length === 0) throw new StaleWrite(e.paymentId);
   }
@@ -159,6 +182,15 @@ export class PostgresEscrowStore implements EscrowStore {
     return rows.map(fromRow);
   }
 
+  async paidOutTotal(seller: string): Promise<Money> {
+    const rows = await this.sql(
+      `SELECT COALESCE(SUM(price), 0) AS total FROM ${this.escrows}
+       WHERE seller = $1 AND state = 'paid_out' AND asset = 'HBAR'`,
+      [seller],
+    );
+    return tinybar(BigInt(String(rows[0]?.total ?? 0)));
+  }
+
   async appendLedger(r: LedgerEntry): Promise<void> {
     await this.sql(
       `INSERT INTO ${this.ledger} (at, payment_id, kind, payer, amount, tx_id)
@@ -191,6 +223,7 @@ export class PostgresEscrowStore implements EscrowStore {
          COALESCE(SUM(amount) FILTER (WHERE kind = 'fee_income'), 0) AS all_income,
          COALESCE(SUM(amount) FILTER (WHERE kind = 'fee_income' AND payer <> ALL($1)), 0) AS outside_income,
          COALESCE(SUM(amount) FILTER (WHERE kind = 'cost'), 0) AS costs,
+         COALESCE(SUM(amount) FILTER (WHERE kind = 'inference_cost'), 0) AS inference_costs,
          COALESCE(array_agg(DISTINCT payer) FILTER (WHERE kind = 'fee_income' AND payer <> ALL($1)), '{}') AS outside_payers
        FROM ${this.ledger}`,
       [[...builders]],
@@ -198,11 +231,13 @@ export class PostgresEscrowStore implements EscrowStore {
     const r = rows[0] ?? {};
     const all = BigInt(String(r.all_income ?? 0));
     const costs = BigInt(String(r.costs ?? 0));
+    const inference = BigInt(String(r.inference_costs ?? 0));
     return {
       allIncome: tinybar(all),
       outsideIncome: tinybar(BigInt(String(r.outside_income ?? 0))),
       costs: tinybar(costs),
-      net: { minor: all - costs, asset: "HBAR" },
+      inferenceCosts: tinybar(inference),
+      net: { minor: all - costs - inference, asset: "HBAR" },
       outsidePayers: (r.outside_payers as string[] | undefined) ?? [],
     };
   }

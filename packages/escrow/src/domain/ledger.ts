@@ -4,7 +4,7 @@ export type LedgerEntry = {
   readonly paymentId: PaymentId;
   readonly at: Date;
   readonly payer: AccountId;
-  readonly kind: "fee_income" | "refund" | "payout" | "cost";
+  readonly kind: "fee_income" | "refund" | "payout" | "cost" | "inference_cost";
   readonly amount: Money;
   readonly txId: string;
 };
@@ -12,13 +12,15 @@ export type LedgerEntry = {
 export type LedgerTotals = {
   readonly allIncome: Money;
   readonly outsideIncome: Money;
+  // Hedera fees only; inference is its own line.
   readonly costs: Money;
+  readonly inferenceCosts: Money;
   // A result, not a balance, so it may be below zero.
   readonly net: Money;
   readonly outsidePayers: readonly string[];
 };
 
-// Income and costs share one unit (HBAR) so the agent can pay its fees from its income.
+// Income and costs, Hedera fees and inference alike, share one unit (HBAR) so the agent can pay its fees from its income.
 export const totals = (
   rows: readonly LedgerEntry[],
   builders: ReadonlySet<string>,
@@ -26,11 +28,14 @@ export const totals = (
   let all = 0n;
   let outside = 0n;
   let costs = 0n;
+  let inference = 0n;
   const outsidePayers = new Set<string>();
   for (const r of rows) {
     if (r.amount.asset !== "HBAR") throw new TypeError("ledger rows must be HBAR");
     if (r.kind === "cost") {
       costs += r.amount.minor;
+    } else if (r.kind === "inference_cost") {
+      inference += r.amount.minor;
     } else if (r.kind === "fee_income") {
       all += r.amount.minor;
       if (!builders.has(r.payer)) {
@@ -43,7 +48,8 @@ export const totals = (
     allIncome: tinybar(all),
     outsideIncome: tinybar(outside),
     costs: tinybar(costs),
-    net: { minor: all - costs, asset: "HBAR" },
+    inferenceCosts: tinybar(inference),
+    net: { minor: all - costs - inference, asset: "HBAR" },
     outsidePayers: [...outsidePayers],
   };
 };

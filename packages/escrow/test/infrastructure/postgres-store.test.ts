@@ -82,13 +82,22 @@ describe("postgres queries", () => {
     const seen: { text: string; params: unknown[] }[] = [];
     const sql: Sql = async (text, params) => {
       seen.push({ text, params });
-      return [{ all_income: "80", outside_income: "30", costs: "5", outside_payers: ["0.0.9001"] }];
+      return [
+        {
+          all_income: "80",
+          outside_income: "30",
+          costs: "5",
+          inference_costs: "2",
+          outside_payers: ["0.0.9001"],
+        },
+      ];
     };
     const totals = await new PostgresEscrowStore(sql).ledgerTotals(new Set(["0.0.100"]));
     expect(seen).toHaveLength(1);
     expect(seen[0]?.params).toEqual([["0.0.100"]]);
     expect(totals.outsideIncome.minor).toBe(30n);
-    expect(totals.net.minor).toBe(75n);
+    expect(totals.inferenceCosts.minor).toBe(2n);
+    expect(totals.net.minor).toBe(73n);
     expect(totals.outsidePayers).toEqual(["0.0.9001"]);
   });
 

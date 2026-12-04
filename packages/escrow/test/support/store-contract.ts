@@ -156,6 +156,34 @@ export const escrowStoreContract = (name: string, make: () => EscrowStore): void
       expect(await store.listUnreceipted(0)).toHaveLength(0);
     });
 
+    test("paidOutTotal adds only paid out HBAR escrows of that seller", async () => {
+      const store = make();
+      await store.insertIfAbsent({ ...escrowFor(1), state: "paid_out" });
+      await store.insertIfAbsent({ ...escrowFor(2), state: "paid_out" });
+      await store.insertIfAbsent({ ...escrowFor(3), state: "refunded" });
+      await store.insertIfAbsent({ ...escrowFor(4), state: "paid_out", seller: "other.eth" });
+      expect((await store.paidOutTotal("rates.epitropos.eth")).minor).toBe(1_000_000_000n);
+      expect((await store.paidOutTotal("nobody.eth")).minor).toBe(0n);
+    });
+
+    test("save keeps the judge decision", async () => {
+      const store = make();
+      const e = escrowFor(1);
+      await store.insertIfAbsent(e);
+      const decided = amend(e, {
+        decision: {
+          verdict: "cancel",
+          reason: "rate is 50% above the reference",
+          model: "m",
+          inputHash: "0xab",
+          rate: { usdPerHbar: 0.05, source: "s", at: t0.toISOString() },
+          costMicroUsd: 42,
+        },
+      });
+      await store.save(decided, 0);
+      expect(await store.get(pid(1))).toEqual(decided);
+    });
+
     test("save keeps txs, verdict, expiry and flags", async () => {
       const store = make();
       const e = escrowFor(1);

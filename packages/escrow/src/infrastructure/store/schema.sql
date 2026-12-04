@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS __escrows (
 ALTER TABLE __escrows ADD COLUMN IF NOT EXISTS pay_to text;
 ALTER TABLE __escrows ADD COLUMN IF NOT EXISTS payout_tried_at timestamptz;
 ALTER TABLE __escrows ADD COLUMN IF NOT EXISTS measured jsonb;
+ALTER TABLE __escrows ADD COLUMN IF NOT EXISTS decision jsonb;
 CREATE INDEX IF NOT EXISTS __escrows_log_pending ON __escrows (updated_at) WHERE log_pending;
 CREATE INDEX IF NOT EXISTS __escrows_state_updated ON __escrows (state, updated_at);
 CREATE INDEX IF NOT EXISTS __escrows_uncosted ON __escrows (updated_at) WHERE NOT costed;

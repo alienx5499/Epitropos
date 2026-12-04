@@ -52,6 +52,24 @@ describe("postgres row mapping", () => {
 });
 
 describe("postgres queries", () => {
+  test("save sends exactly the parameters its statement uses", async () => {
+    const seen: { text: string; params: unknown[] }[] = [];
+    const sql: Sql = async (text, params) => {
+      seen.push({ text, params });
+      return [{ payment_id: "x" }];
+    };
+    const e = await stored(new MemoryEscrowStore(), 1, "clock_running");
+    await new PostgresEscrowStore(sql).save(
+      transition(e, "failed", { verdict: { kind: "fail", reasons: ["stale"] } }),
+      1,
+    );
+    const call = seen[0];
+    expect(call).toBeDefined();
+    const used = new Set([...(call?.text.matchAll(/\$(\d+)/g) ?? [])].map((m) => Number(m[1])));
+    // Postgres rejects a statement whose parameter list has a slot the text never references.
+    expect([...used].sort((a, b) => a - b)).toEqual((call?.params ?? []).map((_, i) => i + 1));
+  });
+
   test("ledger totals are one aggregate with builders as a parameter, not loaded rows", async () => {
     const seen: { text: string; params: unknown[] }[] = [];
     const sql: Sql = async (text, params) => {

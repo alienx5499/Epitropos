@@ -101,11 +101,12 @@ export class PostgresEscrowStore implements EscrowStore {
   // The version check in the WHERE clause is what lets only one of two racing requests win.
   async save(e: Escrow, expectedVersion: number): Promise<void> {
     const p = toParams(e);
+    // Postgres cannot type a parameter the statement never uses, so pass only the columns that change.
     const rows = await this.sql(
-      `UPDATE ${this.escrows} SET state=$2, version=$3, schedule_id=$8, expires_at=$9, verdict=$10,
-       txs=$11, log_pending=$12, costed=$13, updated_at=now()
-       WHERE payment_id=$1 AND version=$15 RETURNING payment_id`,
-      [...p, expectedVersion],
+      `UPDATE ${this.escrows} SET state=$2, version=$3, schedule_id=$4, expires_at=$5, verdict=$6,
+       txs=$7, log_pending=$8, costed=$9, updated_at=now()
+       WHERE payment_id=$1 AND version=$10 RETURNING payment_id`,
+      [p[0], p[1], p[2], p[7], p[8], p[9], p[10], p[11], p[12], expectedVersion],
     );
     if (rows.length === 0) throw new StaleWrite(e.paymentId);
   }

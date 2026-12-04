@@ -40,7 +40,7 @@ export function LedgerTable({ vm }: { vm: LedgerViewModel }) {
       {vm.rows.length === 0 ? <p className="ledger-empty">No entries yet.</p> : null}
       {vm.nextHref ? (
         <p className="ledger-next">
-          <a className="button button-quiet" href={vm.nextHref}>
+          <a className="button button-ghost" href={vm.nextHref}>
             Older entries
           </a>
         </p>

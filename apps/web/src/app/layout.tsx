@@ -2,6 +2,8 @@ import { GeistSerif } from "geist/font/serif";
 import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
+import "./chrome.css";
+import "./pieces.css";
 import "./hourglass.css";
 import "./scenes.css";
 import "./home.css";

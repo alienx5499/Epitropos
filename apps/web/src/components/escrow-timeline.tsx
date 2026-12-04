@@ -34,7 +34,7 @@ export function EscrowSteps({
   const result = !escrow && idleLabel ? { ...found, label: idleLabel, tone: "wait" } : found;
   const due = escrow?.verdict?.kind === "fail" && !escrow.txs.refund && escrow.expiresAt;
   return (
-    <div className="escrow" data-tone={result.tone}>
+    <div className="sheet escrow" data-tone={result.tone}>
       <div className="escrow-head">
         <div>
           <p className="escrow-seller">{seller ?? "No call yet"}</p>

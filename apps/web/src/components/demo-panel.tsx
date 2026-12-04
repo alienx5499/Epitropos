@@ -88,7 +88,7 @@ export function DemoPanel({ sellers }: { sellers: readonly SellerOffer[] }) {
 
   return (
     <div className="demo-grid">
-      <div className="demo-controls">
+      <div className="sheet demo-controls">
         {PROJECT_ID ? (
           <fieldset className="payer" disabled={busy}>
             <legend>Who pays</legend>

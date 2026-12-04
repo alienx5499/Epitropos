@@ -1,0 +1,186 @@
+/* Shared paper pieces: section rhythm, notice sheets, taped plates, stamps and the code card. */
+:root {
+  /* A small hourglass, drawn in two strokes, standing on the rule between sections. */
+  --glass-mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2028'%3E%3Cg%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4%203h16M4%2025h16'/%3E%3Cpath%20d='M6.5%203c0%206%2011%208%2011%2011s-11%205-11%2011M17.5%203c0%206-11%208-11%2011s11%205%2011%2011'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Sections: a hairline with the hourglass standing on it between one section and the next. */
+.section {
+  position: relative;
+  padding-block: 4rem;
+}
+.section + .section {
+  background:
+    linear-gradient(var(--rule), var(--rule)) left top / calc(50% - 2.25rem) 1px no-repeat,
+    linear-gradient(var(--rule), var(--rule)) right top / calc(50% - 2.25rem) 1px no-repeat;
+}
+.section + .section::before {
+  content: "";
+  position: absolute;
+  top: -0.875rem;
+  left: 50%;
+  width: 1.5rem;
+  height: 1.75rem;
+  margin-left: -0.75rem;
+  background: var(--mid);
+  mask: var(--glass-mask) center / contain no-repeat;
+}
+.section-head {
+  display: grid;
+  gap: 0.75rem;
+  max-width: var(--measure);
+  margin-bottom: 2rem;
+}
+.section-head p {
+  color: color-mix(in srgb, var(--ink) 82%, var(--paper));
+}
+
+/* A sheet is a pinned notice: a lighter paper with a hand-cut edge, an ink border and a pin. */
+.sheet {
+  position: relative;
+  min-width: 0;
+  padding: 1.75rem 1.5rem 1.5rem;
+  background: var(--sheet);
+  border: 2px solid var(--ink);
+  border-radius: var(--edge-card);
+  box-shadow: 3px 4px 0 var(--shadow);
+}
+.sheet::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 2px 0 var(--shadow);
+}
+
+/* An illustration in a taped, slightly turned frame. */
+.taped {
+  position: relative;
+  padding: 0.625rem;
+  background: var(--sheet);
+  border: 2px solid var(--ink);
+  border-radius: var(--edge-plate);
+  box-shadow: 4px 5px 0 var(--shadow);
+  rotate: -0.6deg;
+}
+.taped::before,
+.taped::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: -0.625rem;
+  width: 3.5rem;
+  height: 1.125rem;
+  background: color-mix(in srgb, var(--paper-2) 70%, var(--soft));
+  opacity: 0.85;
+}
+.taped::before {
+  left: -0.75rem;
+  rotate: -32deg;
+}
+.taped::after {
+  right: -0.75rem;
+  rotate: 32deg;
+}
+.taped img {
+  border-radius: 3px;
+}
+@media (max-width: 640px) {
+  .taped {
+    rotate: -0.3deg;
+  }
+  .taped::before {
+    left: -0.25rem;
+  }
+  .taped::after {
+    right: -0.25rem;
+  }
+}
+
+/* Stamps: double-ruled, turned a little, always a word. */
+.stamp {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border: 1.5px solid currentColor;
+  outline: 1px solid currentColor;
+  outline-offset: 1.5px;
+  border-radius: 3px 5px 2px 4px;
+  color: var(--mid);
+  font-family: var(--code);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  rotate: -3deg;
+}
+
+/* The terminal command: an ink card with its own bar and a coloured command. */
+.code-card {
+  min-width: 0;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--on-ink);
+  border: 2px solid var(--ink);
+  border-radius: 10px 4px 12px 6px / 6px 12px 4px 10px;
+  box-shadow: 3px 4px 0 var(--shadow);
+}
+.code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border-bottom: 1px dashed color-mix(in srgb, var(--soft) 45%, transparent);
+  color: var(--soft);
+  font-size: 0.85rem;
+}
+.code-bar .button {
+  border-color: var(--on-ink);
+  background: var(--on-ink);
+  color: var(--ink);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--soft) 45%, transparent);
+}
+.code-card pre {
+  padding: 1rem 1.125rem 1.125rem;
+  overflow-x: auto;
+  /* A long line scrolls inside the card rather than breaking a flag from its value. */
+  font: 0.84rem / 1.75 var(--code);
+  white-space: pre;
+}
+.code-card pre code {
+  font-size: inherit;
+}
+.code-card :focus-visible {
+  outline-color: var(--soft);
+}
+.code-line {
+  display: block;
+}
+.tok-cmd {
+  color: var(--on-ink);
+  font-weight: 700;
+}
+.tok-arg {
+  color: color-mix(in srgb, var(--on-ink) 82%, var(--soft));
+}
+.tok-flag {
+  color: var(--soft);
+}
+.tok-env {
+  color: var(--brass);
+}
+.tok-placeholder {
+  color: var(--on-ink);
+  font-style: italic;
+  background: color-mix(in srgb, var(--soft) 22%, transparent);
+  border-radius: 3px;
+  padding: 0 0.15em;
+}
+.tok-op {
+  color: color-mix(in srgb, var(--soft) 70%, var(--ink));
+}

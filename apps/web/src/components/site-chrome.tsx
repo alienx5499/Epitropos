@@ -5,17 +5,20 @@ const REPO = process.env.NEXT_PUBLIC_REPO_URL;
 
 export function SiteHeader({ current }: { current: "demo" | "ledger" }) {
   return (
-    <header className="site-header">
+    <header className="masthead">
       <a href="/" className="brand" aria-label="Epitropos, home">
-        <Image src="/art/logo-96.png" alt="" width={36} height={36} unoptimized />
-        <span>Epitropos</span>
+        <Image src="/art/logo-96.png" alt="" width={34} height={34} unoptimized />
+        <span aria-hidden="true">Epitropos</span>
       </a>
-      <nav aria-label="Main">
+      <nav className="nav" aria-label="Main">
         <a href="/#demo" aria-current={current === "demo" ? "page" : undefined}>
-          Demo
+          Try it
         </a>
         <a href="/#how" className="hide-narrow">
           How it works
+        </a>
+        <a href="/#map" className="hide-narrow">
+          Map
         </a>
         <a href="/ledger" aria-current={current === "ledger" ? "page" : undefined}>
           Ledger
@@ -60,8 +63,8 @@ const BUILT_WITH = [
   },
 ] as const;
 
-// The sky over the footer: two cloud strips in three layers drift by, receipts blow across, and a
-// small hourglass turns itself over. Pure CSS motion; it stops for readers who ask for reduced motion.
+// The sky over the footer: two cloud strips in three layers drift by and receipts blow across.
+// Pure CSS motion; it stops for readers who ask for reduced motion.
 function FooterSky() {
   return (
     <div className="footer-sky" aria-hidden="true">
@@ -71,10 +74,6 @@ function FooterSky() {
       <Sprite name="page1" vw={8} className="page page-1" />
       <Sprite name="page2" vw={7} className="page page-2" />
       <Sprite name="page3" vw={6} className="page page-3" />
-      <div className="sky-glass">
-        <Sprite name="hg-posts" vw={8} className="sky-glass-posts" />
-        <Sprite name="hg-full" vw={8} className="sky-glass-bulb" />
-      </div>
     </div>
   );
 }
@@ -83,7 +82,28 @@ export function SiteFooter() {
   return (
     <footer className="site-footer">
       <FooterSky />
-      <div className="footer-inner">
+      <div className="wrap footer-inner">
+        <div className="footer-about">
+          <p>
+            <strong>Epitropos</strong> · escrow for agent payments over x402 on Hedera testnet, with
+            seller promises in ENS on Sepolia.
+          </p>
+          <nav aria-label="Footer">
+            <a href="/#demo">Try it</a>
+            <a href="/#how">How it works</a>
+            <a href="/ledger">Ledger</a>
+            {REPO ? (
+              <>
+                <a href={REPO} target="_blank" rel="noreferrer">
+                  Source
+                </a>
+                <a href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer">
+                  MIT licence
+                </a>
+              </>
+            ) : null}
+          </nav>
+        </div>
         <section className="built-with" aria-labelledby="built-title">
           <h2 id="built-title">Built with</h2>
           <ul>
@@ -104,34 +124,6 @@ export function SiteFooter() {
             ))}
           </ul>
         </section>
-        <div className="footer-row">
-          <p>
-            <strong>Epitropos</strong> · escrow for agent payments over x402 on Hedera testnet, with
-            seller promises in ENS on Sepolia.
-          </p>
-          <ul>
-            <li>
-              <a href="/#how">How it works</a>
-            </li>
-            <li>
-              <a href="/ledger">Ledger</a>
-            </li>
-            {REPO ? (
-              <>
-                <li>
-                  <a href={REPO} target="_blank" rel="noreferrer">
-                    Source
-                  </a>
-                </li>
-                <li>
-                  <a href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer">
-                    MIT licence
-                  </a>
-                </li>
-              </>
-            ) : null}
-          </ul>
-        </div>
       </div>
     </footer>
   );

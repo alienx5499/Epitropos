@@ -1,29 +1,32 @@
-/* Palette from the project art set. One world, light only: the art is printed on paper. */
+/* Tokens, base type, links and buttons. The masthead and footer are in chrome.css, the shared
+   paper pieces (sheets, taped plates, stamps, code card) in pieces.css. One world, light only:
+   the art is printed on paper. */
 :root {
   --paper: #f2ede2;
+  --paper-2: #e8e0cf;
+  /* A notice sheet is a little lighter than the ground it is pinned to. */
+  --sheet: #f9f6ef;
   --ink: #12302e;
   --mid: #2f6e67;
   --soft: #a8c3b8;
-  --strip: #e8e0cf;
   /* Rose is 4.1:1 on paper: large text, marks and the refund state only, never body copy. */
   --rose: #c2456e;
+  /* The brass of the hourglass posts, for code on the ink panel only. */
+  --brass: #e2c27e;
   --on-ink: #f2ede2;
+  --rule: color-mix(in srgb, var(--ink) 22%, var(--paper));
+  --shadow: color-mix(in srgb, var(--ink) 20%, transparent);
   --display: var(--font-geist-serif), "Iowan Old Style", Georgia, serif;
   --text: var(--font-text), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --code: ui-monospace, "SF Mono", Menlo, monospace;
-  /* Six sizes do all the work; the wordmark has its own two. */
-  --fs-display: clamp(2.5rem, 6.2vw + 0.75rem, 7.5rem);
-  --fs-h2: clamp(2.125rem, 3.6vw + 0.75rem, 4.75rem);
-  --fs-h3: clamp(1.5rem, 1.4vw + 0.9rem, 2.375rem);
-  --fs-lead: 1.25rem;
-  --fs-body: 1.125rem;
-  --fs-small: 0.9375rem;
-  --gutter: clamp(1rem, 4vw, 3.5rem);
-  --wide: 85rem;
-  --gap-section: clamp(6rem, 11vw, 11rem);
+  --measure: 40rem;
+  --header-h: 4rem;
+  /* Hand-cut edges: never two corners alike. */
+  --edge-btn: 18px 6px 16px 8px / 8px 16px 6px 18px;
+  --edge-card: 255px 14px 225px 14px / 14px 225px 14px 255px;
+  --edge-plate: 6px 14px 8px 12px / 12px 6px 14px 8px;
+  --edge-chip: 14px 4px 12px 6px / 6px 12px 4px 14px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  /* Two loose pen strokes, drawn under nav links. */
-  --pen: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%2012'%20preserveAspectRatio='none'%3E%3Cg%20fill='none'%20stroke='black'%20stroke-width='1.6'%20stroke-linecap='round'%3E%3Cpath%20vector-effect='non-scaling-stroke'%20d='M1%207%20C%2014%203,%2026%2010,%2040%206%20S%2066%203,%2079%207%20S%2094%209,%2099%204'/%3E%3Cpath%20vector-effect='non-scaling-stroke'%20d='M4%2010%20C%2030%208,%2062%2011,%2097%208'/%3E%3C/g%3E%3C/svg%3E");
   color-scheme: light;
 }
 *,
@@ -36,15 +39,31 @@
 html {
   font-size: clamp(100%, 0.8334vw, 200%);
   -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-h) + 1rem);
 }
 body {
   margin: 0;
-  background: var(--paper);
   color: var(--ink);
   font:
-    var(--fs-body) / 1.55 var(--text),
+    1.0625rem / 1.55 var(--text),
     sans-serif;
   -webkit-font-smoothing: antialiased;
+  /* Paper grain: two offset dot layers. */
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(color-mix(in srgb, var(--ink) 6%, transparent) 1px, transparent 1.6px),
+    radial-gradient(color-mix(in srgb, var(--ink) 4%, transparent) 1px, transparent 1.6px);
+  background-size:
+    7px 7px,
+    11px 11px;
+  background-position:
+    0 0,
+    3px 5px;
+  overflow-x: clip;
+}
+::selection {
+  background: var(--ink);
+  color: var(--paper);
 }
 img {
   display: block;
@@ -68,27 +87,27 @@ h2,
 h3 {
   font-family: var(--display);
   font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 0.96;
+  letter-spacing: -0.015em;
+  line-height: 1.12;
   text-wrap: balance;
 }
 h1 {
-  font-size: var(--fs-display);
+  font-size: clamp(2.3rem, 5.5vw, 4rem);
 }
 h2 {
-  font-size: var(--fs-h2);
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
 }
 h3 {
-  font-size: var(--fs-h3);
-  letter-spacing: -0.02em;
-  line-height: 1.05;
+  font-size: 1.25rem;
+}
+p {
+  text-wrap: pretty;
 }
 a {
   color: inherit;
 }
-/* Text links (never buttons): no underline and no line at rest. A hand-drawn pen stroke draws in
-   under the link on hover or keyboard focus, and wipes away when the pointer leaves. One rule for
-   the whole site, nav included. */
+/* Text links (never buttons): no line at rest. A hand-drawn pen stroke draws in under the link on
+   hover or keyboard focus, and wipes away when the pointer leaves. One rule for the whole site. */
 :is(a:not(.button, .brand, .skip-link, .step-link, .logo-chip), .step-link-id, .wallet-disconnect) {
   position: relative;
   text-decoration: none;
@@ -102,7 +121,7 @@ a {
   position: absolute;
   inset: auto -4% -0.3em;
   height: 0.65em;
-  background: var(--pen-ink, var(--mid));
+  background: var(--mid);
   mask: var(--pen) center / 100% 100% no-repeat;
   clip-path: inset(0 100% 0 0);
   transition: clip-path 0.45s cubic-bezier(0.65, 0, 0.35, 1);
@@ -115,21 +134,9 @@ a {
 .step-link:is(:hover, :focus-visible) .step-link-id::after {
   clip-path: inset(0 0 0 0);
 }
-.site-header nav a::after {
-  inset: auto -4% 0.3rem;
-}
-.site-footer,
-.on-ink {
-  --pen-ink: var(--soft);
-}
-@media (prefers-reduced-motion: reduce) {
-  :is(a, .step-link-id, .wallet-disconnect)::after {
-    transition: none;
-  }
-}
 :focus-visible {
-  outline: 0.1875rem solid var(--mid);
-  outline-offset: 0.1875rem;
+  outline: 3px solid var(--mid);
+  outline-offset: 3px;
 }
 code {
   font-family: var(--code);
@@ -148,9 +155,9 @@ code {
 }
 .skip-link {
   position: absolute;
-  left: var(--gutter);
+  left: 1rem;
   top: -5rem;
-  z-index: 10;
+  z-index: 50;
   padding: 0.625rem 1rem;
   background: var(--ink);
   color: var(--on-ink);
@@ -159,380 +166,104 @@ code {
   top: 0.75rem;
 }
 
-/* Buttons: flat, square, one fill. */
-.button,
+/* Buttons: hand-cut edge and an offset ink shadow. Hover wobbles and lifts the shadow, a press
+   pushes the button into it. The text colour never changes. */
 button {
   font: inherit;
+  color: inherit;
   cursor: pointer;
 }
 .button {
   display: inline-flex;
   align-items: center;
-  min-height: 3.5rem;
-  padding: 0.75rem 1.75rem;
-  border: 0;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.125rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--edge-btn);
   background: var(--ink);
   color: var(--on-ink);
-  font-weight: 600;
+  box-shadow: 3px 3px 0 var(--shadow);
+  font-size: 0.96rem;
+  font-weight: 500;
+  line-height: 1.2;
   text-decoration: none;
   transition:
-    transform 180ms var(--ease),
-    background-color 180ms var(--ease),
-    color 180ms var(--ease);
+    transform 0.1s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
 }
-.button:hover {
-  color: var(--on-ink);
-  background: var(--mid);
+.button:hover:not(:disabled) {
+  box-shadow: 4px 5px 0 var(--shadow);
+  animation: wobble 0.35s ease-in-out;
 }
-.button:active {
-  transform: translateY(0.0625rem);
+.button:active:not(:disabled) {
+  animation: none;
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--shadow);
 }
-.button-quiet {
-  background: var(--soft);
-  color: var(--ink);
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
 }
-.button-quiet:hover {
-  background: var(--ink);
-}
-.button-light {
+.button-ghost {
   background: var(--paper);
   color: var(--ink);
 }
-.button-light:hover {
-  background: var(--ink);
-  color: var(--on-ink);
+.button-ghost:hover:not(:disabled) {
+  background: var(--paper-2);
 }
-.text-link {
-  font-weight: 600;
+.button-small {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.875rem;
+}
+@keyframes wobble {
+  30% {
+    transform: rotate(-1.6deg);
+  }
+  70% {
+    transform: rotate(1.6deg);
+  }
 }
 
-/* Header and footer */
-.site-header {
-  display: flex;
+/* Page rhythm: one column width, a quiet meta line and the lede. */
+.wrap {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+.kicker {
+  color: color-mix(in srgb, var(--ink) 75%, var(--paper));
+  font-size: 0.92rem;
+}
+.split {
+  display: grid;
+  gap: 2.25rem 3.5rem;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1.125rem var(--gutter);
 }
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
-  font-family: var(--display);
-  font-size: 1.75rem;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  text-decoration: none;
-}
-.brand img {
-  width: 2.25rem;
-  height: 2.25rem;
-}
-.site-header nav {
-  display: flex;
-  gap: clamp(1.25rem, 3vw, 2.25rem);
-}
-.site-header nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  font-weight: 500;
-}
-.site-footer {
-  position: relative;
-  margin-top: var(--gap-section);
-  padding: 0 var(--gutter) 1.75rem;
-  background: var(--ink);
-  color: var(--on-ink);
-  overflow: hidden;
-}
-/* A page that ends on a full-bleed coloured band runs straight into the footer, no paper gap. */
-main:has(> :is(.strip, .demo):last-child) + .site-footer {
-  margin-top: 0;
-}
-/* Footer sky: three cloud layers at three depths, receipts on the wind, a turning hourglass.
-   Everything moves by transform only, so the browser never re-lays out the page. */
-.footer-sky {
-  position: relative;
-  height: clamp(5.5rem, 8vw, 7.5rem);
-  margin: 0 calc(var(--gutter) * -1);
-  overflow: hidden;
-  pointer-events: none;
-}
-.footer-sky picture {
-  position: absolute;
-}
-.footer-sky img {
-  width: 100%;
-  height: auto;
-}
-.cloud {
-  left: 0;
-  animation: cloud-drift linear infinite;
-}
-.cloud-1 {
-  top: 6%;
-  width: 34vw;
-  opacity: 0.95;
-  animation-duration: 140s;
-  animation-delay: -40s;
-}
-.cloud-2 {
-  top: 40%;
-  width: 26vw;
-  opacity: 0.7;
-  animation-duration: 95s;
-  animation-delay: -70s;
-}
-.cloud-3 {
-  top: 62%;
-  width: 20vw;
-  opacity: 0.45;
-  scale: -1 1;
-  animation-duration: 65s;
-  animation-delay: -15s;
-}
-@keyframes cloud-drift {
-  from {
-    translate: 100vw 0;
-  }
-  to {
-    translate: -100% 0;
+@media (min-width: 860px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
-.page {
-  left: 0;
-  top: 20%;
-  animation: receipt-blow linear infinite;
-}
-.page-1 {
-  width: 2.6vw;
-  animation-duration: 21s;
-  animation-delay: -4s;
-}
-.page-2 {
-  width: 2.2vw;
-  top: 45%;
-  animation-duration: 27s;
-  animation-delay: -15s;
-}
-.page-3 {
-  width: 1.9vw;
-  top: 10%;
-  animation-duration: 33s;
-  animation-delay: -26s;
-}
-@keyframes receipt-blow {
-  0% {
-    translate: 105vw 2rem;
-    rotate: 8deg;
+@media (max-width: 640px) {
+  .wrap {
+    padding: 0 1rem;
   }
-  25% {
-    translate: 75vw -1rem;
-    rotate: -10deg;
-  }
-  50% {
-    translate: 48vw 1.5rem;
-    rotate: 14deg;
-  }
-  75% {
-    translate: 22vw -0.5rem;
-    rotate: -6deg;
-  }
-  100% {
-    translate: -10vw 1rem;
-    rotate: 10deg;
-  }
-}
-/* A small hourglass rests, then turns itself over: the refund clock that needs nobody. */
-.sky-glass {
-  position: absolute;
-  right: var(--gutter);
-  bottom: 0;
-  width: clamp(2.5rem, 3.6vw, 3.75rem);
-  aspect-ratio: 1202 / 1296;
-}
-.sky-glass picture {
-  inset: 0;
-}
-.sky-glass-bulb {
-  animation: glass-turn 14s var(--ease) infinite;
-}
-/* It turns over forward on its side pins; two half turns per loop, so it never snaps back. */
-@keyframes glass-turn {
-  0%,
-  40% {
-    transform: perspective(40em) rotateX(0deg);
-  }
-  50%,
-  90% {
-    transform: perspective(40em) rotateX(180deg);
-  }
-  100% {
-    transform: perspective(40em) rotateX(360deg);
+  body {
+    font-size: 1rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cloud,
-  .page,
-  .sky-glass-bulb {
-    animation: none;
-  }
-  .cloud-1 {
-    translate: 30vw 0;
-  }
-  .cloud-2 {
-    translate: 5vw 0;
-  }
-  .page {
-    display: none;
-  }
-}
-/* Built with: official logos as small paper pills in one row, like a credits line. */
-.built-with {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1.25rem;
-  padding-top: 0.5rem;
-}
-.built-with h2 {
-  font-family: var(--text);
-  font-size: var(--fs-small);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--soft);
-}
-.built-with ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0;
-  list-style: none;
-}
-.logo-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  height: 2.25rem;
-  padding: 0 0.75rem;
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: var(--fs-small);
-  font-weight: 700;
-  text-decoration: none;
-  transition: translate 0.2s var(--ease);
-}
-.logo-chip img {
-  width: auto;
-  height: 1.125rem;
-}
-.logo-chip:hover {
-  translate: 0 -0.125rem;
-}
-.footer-inner {
-  max-width: var(--wide);
-  margin: 0 auto;
-}
-.footer-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 2.5rem;
-  margin-top: 1.5rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid color-mix(in srgb, var(--soft) 30%, transparent);
-  font-size: var(--fs-small);
-}
-.footer-row p {
-  max-width: 40em;
-}
-.footer-row ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 2rem;
-  padding: 0;
-  list-style: none;
-}
-
-/* Sections on the paper ground share one width and one pair of margins. */
-.section {
-  max-width: calc(var(--wide) + 2 * var(--gutter));
-  margin: 0 auto;
-  padding: var(--gap-section) var(--gutter) 0;
-}
-.section-head {
-  display: grid;
-  gap: 1.25rem 4rem;
-  margin-bottom: clamp(2rem, 4vw, 3.5rem);
-}
-.section-head p {
-  max-width: 34em;
-}
-@media (min-width: 900px) {
-  .section-head {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    align-items: end;
-  }
-}
-
-pre {
-  overflow-x: auto;
-  padding: clamp(1.25rem, 2.4vw, 2rem);
-  background: var(--ink);
-  color: var(--on-ink);
-  font: var(--fs-small) / 1.6 var(--code);
-}
-pre code {
-  font-size: inherit;
-}
-
-@media (max-width: 479px) {
-  .hide-narrow {
-    display: none;
-  }
-  .brand {
-    font-size: 1.5rem;
-  }
-}
-
-/* Parts of a section rise in one after another the first time they are seen. The hidden state
-   exists only once the script has marked the page, so nothing stays hidden without it. */
-.motion [data-reveal] {
-  opacity: 0;
-  translate: 0 1.75rem;
-  transition:
-    opacity 700ms var(--ease),
-    translate 700ms var(--ease);
-}
-.motion [data-reveal][data-seen] {
-  opacity: 1;
-  translate: 0 0;
-}
-.motion [data-reveal] + [data-reveal] {
-  transition-delay: 80ms;
-}
-.motion [data-reveal] + [data-reveal] + [data-reveal] {
-  transition-delay: 160ms;
-}
-@keyframes pulse {
-  50% {
-    opacity: 0.35;
+  :is(a, .step-link-id, .wallet-disconnect)::after {
+    transition: none;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
-  }
-  .footer-sand {
-    animation: drift 40s linear infinite alternate;
-  }
-}
-@keyframes drift {
-  to {
-    translate: 6% -58%;
   }
 }

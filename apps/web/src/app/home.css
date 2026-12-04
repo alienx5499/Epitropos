@@ -1,16 +1,7 @@
-/* Demo: a field of ink, with the two calls on the left and the escrow they open on the right. */
-.demo {
-  background: var(--ink);
-  color: var(--on-ink);
-}
-.demo-inner {
-  max-width: calc(var(--wide) + 2 * var(--gutter));
-  margin: 0 auto;
-  padding: clamp(5rem, 9vw, 9rem) var(--gutter);
-}
-.demo :focus-visible {
-  outline-color: var(--soft);
-}
+/* Home page: the demo sheets, the escrow sheet, the six postcards, the promise notice, the map
+   and the ledger strip. */
+
+/* Demo: the calls on one notice sheet, the escrow they open on a second sheet beside it. */
 .demo-grid {
   display: grid;
   gap: 2rem;
@@ -18,87 +9,107 @@
 }
 @media (min-width: 900px) {
   .demo-grid {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 3rem;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 2.5rem;
+  }
+  /* The escrow sheet stays in view while the calls sheet beside it is read. */
+  .demo-grid > .escrow {
+    position: sticky;
+    top: calc(var(--header-h) + 1.5rem);
   }
 }
 .demo-controls {
   display: grid;
-  gap: 1rem;
+  gap: 1.125rem;
+  rotate: -0.3deg;
 }
-/* Who pays: two segments; the chosen one is a paper tab on the ink field. */
+/* Who pays: two hand-cut segments, the chosen one inked in. */
 .payer {
   display: inline-grid;
   grid-auto-flow: column;
   justify-self: start;
-  gap: 0;
   margin: 0;
-  padding: 0.25rem;
-  border: 1.5px solid var(--soft);
-  border-radius: 999px;
+  padding: 0;
+  border: 0;
 }
 .payer legend {
   margin-bottom: 0.5rem;
-  color: var(--soft);
-  font-size: var(--fs-small);
-  font-weight: 600;
+  padding: 0;
+  font-size: 0.92rem;
+  font-weight: 500;
 }
 .payer-option {
   position: relative;
-  padding: 0.5rem 1.125rem;
-  border-radius: 999px;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.375rem 1rem;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  font-size: 0.94rem;
+  font-weight: 500;
   cursor: pointer;
-  transition:
-    background-color 200ms var(--ease),
-    color 200ms var(--ease);
+  transition: background-color 0.15s ease;
+}
+.payer-option:first-of-type {
+  border-radius: 14px 0 0 8px / 8px 0 0 14px;
+}
+.payer-option:last-of-type {
+  border-left: 0;
+  border-radius: 0 6px 16px 0 / 0 16px 6px 0;
+}
+.payer-option:hover {
+  background: var(--paper-2);
 }
 .payer-option input {
   position: absolute;
   opacity: 0;
 }
 .payer-option:has(input:checked) {
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
 }
 .payer-option:has(input:focus-visible) {
-  outline: 0.1875rem solid var(--soft);
-  outline-offset: 0.125rem;
+  outline: 3px solid var(--mid);
+  outline-offset: 2px;
 }
 .choices {
   display: grid;
-  gap: 0.75rem;
+  gap: 0.875rem;
 }
+/* A call is a small card on the sheet: it wobbles up on hover and stays pressed in once run. */
 .choice {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.25rem;
   width: 100%;
-  min-height: 10.5rem;
-  padding: 1.75rem 2rem 1.75rem 1.5rem;
-  border: 0;
-  /* A bar down the left edge marks the call that was pressed. */
-  border-left: 0.5rem solid transparent;
-  text-align: left;
-  color: var(--ink);
-  background: var(--soft);
-  transition:
-    transform 220ms var(--ease),
-    background-color 220ms var(--ease);
-}
-.choice-good {
+  padding: 1rem 1.125rem;
+  border: 2px solid var(--ink);
+  border-radius: 12px 6px 14px 8px / 8px 14px 6px 12px;
   background: var(--paper);
+  box-shadow: 3px 3px 0 var(--shadow);
+  text-align: left;
+  transition:
+    transform 0.1s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
 }
 .choice:hover:not(:disabled) {
-  background: var(--strip);
+  background: var(--paper-2);
+  box-shadow: 4px 5px 0 var(--shadow);
+  animation: wobble 0.35s ease-in-out;
+}
+.choice:active:not(:disabled),
+.choice[aria-pressed="true"] {
+  animation: none;
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--shadow);
 }
 .choice[aria-pressed="true"] {
-  border-left-color: var(--mid);
+  background: var(--paper-2);
+  border-left-width: 6px;
 }
 .choice-stale[aria-pressed="true"] {
   border-left-color: var(--rose);
-}
-.choice:active:not(:disabled) {
-  transform: scale(0.985);
 }
 .choice:disabled {
   cursor: progress;
@@ -106,31 +117,62 @@
 }
 .choice-title {
   font-family: var(--display);
-  font-size: var(--fs-h3);
-  line-height: 1;
-  letter-spacing: -0.02em;
+  font-size: 1.3rem;
+  font-weight: 500;
+  line-height: 1.15;
 }
 .choice-seller {
-  font-weight: 600;
+  font-family: var(--code);
+  font-size: 0.85rem;
+  color: var(--mid);
   overflow-wrap: anywhere;
 }
 .choice-expect {
-  font-size: var(--fs-small);
+  font-size: 0.94rem;
 }
 .demo-status {
   min-height: 1.55em;
-  margin-top: 1.25rem;
+  font-size: 0.94rem;
   font-weight: 500;
 }
-
-/* Escrow panel: the steps of one payment, legible at video size. */
-.escrow {
-  padding: clamp(1.5rem, 3vw, 2.75rem);
-  background: var(--paper);
-  color: var(--ink);
+.wallet {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
 }
-.escrow :focus-visible {
-  outline-color: var(--mid);
+.wallet-account {
+  font-size: 0.94rem;
+}
+.wallet-account strong {
+  font-family: var(--code);
+  font-size: 0.95em;
+  color: var(--mid);
+}
+.wallet-disconnect {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+}
+.wallet-cli {
+  padding-top: 0.875rem;
+  border-top: 1px dashed var(--rule);
+}
+.wallet-cli summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  font-size: 0.94rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.wallet-cli[open] summary {
+  margin-bottom: 0.75rem;
+}
+
+/* Escrow sheet: the steps of one payment, legible at video size. */
+.escrow {
+  rotate: 0.3deg;
 }
 .escrow-head {
   display: flex;
@@ -138,34 +180,35 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 0.5rem 1.5rem;
-  margin-bottom: 1.75rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.875rem;
+  border-bottom: 1px dashed var(--rule);
 }
 .escrow-seller {
   font-family: var(--display);
-  font-size: var(--fs-h3);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+  font-size: 1.4rem;
+  font-weight: 500;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
 .escrow-id {
-  margin-top: 0.375rem;
+  margin-top: 0.25rem;
   color: var(--mid);
-  font-size: var(--fs-small);
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 .escrow-outcome {
   display: inline-flex;
   align-items: center;
-  gap: 0.625rem;
-  font-size: var(--fs-lead);
-  font-weight: 700;
+  gap: 0.5rem;
+  font-weight: 600;
 }
 .escrow-outcome::before {
   content: "";
-  width: 0.875rem;
-  height: 0.875rem;
-  border-radius: 50%;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 52% 48% 55% 45% / 47% 56% 44% 53%;
   background: currentColor;
 }
 .escrow[data-tone="idle"] .escrow-outcome,
@@ -182,33 +225,33 @@
 .step {
   position: relative;
   display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr);
-  gap: 1.25rem;
-  padding-bottom: 1.625rem;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: 1rem;
+  padding-bottom: 1.25rem;
 }
 .step:last-child {
   padding-bottom: 0;
 }
-/* The track joining one mark to the next. */
+/* The dashed rail from one mark down to the next; inked once the step is done. */
 .step:not(:last-child)::before {
   content: "";
   position: absolute;
-  left: 0.75rem;
-  top: 1.875rem;
+  left: calc(0.75rem - 1px);
+  top: 1.625rem;
   bottom: 0.125rem;
-  width: 0.25rem;
-  background: var(--soft);
+  border-left: 2px dashed var(--soft);
 }
 .step[data-status="done"]:not(:last-child)::before,
 .step[data-status="fail"]:not(:last-child)::before {
-  background: var(--mid);
+  border-left-style: solid;
+  border-left-color: var(--mid);
 }
 .step-mark {
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 50%;
-  border: 0.25rem solid var(--soft);
-  background: var(--paper);
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--soft);
+  border-radius: 52% 48% 55% 45% / 47% 56% 44% 53%;
+  background: var(--sheet);
   transition:
     background-color 400ms var(--ease),
     border-color 400ms var(--ease);
@@ -227,13 +270,9 @@
   background: var(--rose);
   border-color: var(--rose);
 }
-.step-body {
-  padding-top: 0.0625rem;
-}
 .step-title {
-  font-size: var(--fs-lead);
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.35;
 }
 .step[data-status="pending"] .step-title {
   color: var(--mid);
@@ -241,7 +280,7 @@
 }
 .step-detail {
   margin-top: 0.125rem;
-  font-size: var(--fs-small);
+  font-size: 0.92rem;
   font-variant-numeric: tabular-nums;
 }
 .step[data-status="fail"] .step-detail {
@@ -251,10 +290,10 @@
   display: inline-flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.25rem 0.625rem;
-  margin-top: 0.375rem;
+  gap: 0.25rem 0.5rem;
+  margin-top: 0.25rem;
   padding: 0.25rem 0;
-  font-size: var(--fs-small);
+  font-size: 0.9rem;
   text-decoration: none;
 }
 .step-link-label {
@@ -265,69 +304,116 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-
 /* Refund clock: the art set's hourglass, draining with the real countdown. */
 .refund-clock {
   display: flex;
   align-items: center;
-  gap: clamp(1rem, 3vw, 2.5rem);
-  margin-bottom: 2rem;
-  padding: 1.5rem clamp(1.25rem, 3vw, 2.25rem);
-  background: var(--strip);
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--edge-plate);
+  background: var(--paper-2);
 }
 .refund-clock .hg {
   flex: none;
-  width: clamp(6rem, 12vw, 10.5rem);
+  width: clamp(4.5rem, 9vw, 7rem);
 }
 .clock-time {
   color: var(--rose);
   font-family: var(--display);
-  font-size: clamp(4rem, 8vw, 8.5rem);
+  font-size: clamp(3rem, 6vw, 5rem);
   font-weight: 500;
   line-height: 0.9;
-  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 .clock-note {
-  margin-top: 0.625rem;
+  margin-top: 0.5rem;
   font-weight: 500;
 }
 
-/* Problem */
-.problem {
-  display: grid;
-  gap: 2rem 4rem;
-  align-items: center;
+/* How it works: six postcards in two rows, each turned a little. */
+.postcards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2.25rem 1.75rem;
+  padding: 0;
+  list-style: none;
 }
-@media (min-width: 900px) {
-  .problem {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+.postcard {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 calc(var(--share) * (100% - 3.5rem));
+  min-width: 0;
+  padding: 0.625rem 0.625rem 1rem;
+  background: var(--sheet);
+  border: 2px solid var(--ink);
+  border-radius: var(--edge-plate);
+  box-shadow: 3px 4px 0 var(--shadow);
+  rotate: -0.6deg;
+}
+.postcard:nth-child(even) {
+  rotate: 0.6deg;
+}
+.postcard img {
+  width: 100%;
+  border-radius: 3px;
+}
+.postcard h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.625rem;
+  margin: 0.875rem 0.375rem 0.375rem;
+  font-size: 1.15rem;
+}
+.postcard p {
+  margin: 0 0.375rem;
+  font-size: 0.94rem;
+  color: color-mix(in srgb, var(--ink) 82%, var(--paper));
+}
+.postcard .n {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1.5px solid currentColor;
+  border-radius: 52% 48% 55% 45% / 47% 56% 44% 53%;
+  color: var(--mid);
+  font-family: var(--code);
+  font-size: 0.8rem;
+  translate: 0 -0.125rem;
+}
+.postcard[data-refund] .n {
+  color: var(--rose);
+}
+@media (max-width: 899px) {
+  .postcard {
+    flex-basis: calc(50% - 0.875rem);
   }
 }
-.problem-text {
-  display: grid;
-  gap: 1.25rem;
-}
-.problem-text p {
-  font-size: var(--fs-lead);
+@media (max-width: 559px) {
+  .postcard {
+    flex-basis: 100%;
+  }
+  .postcard:nth-child(even) {
+    rotate: 0.4deg;
+  }
+  .postcard:nth-child(odd) {
+    rotate: -0.4deg;
+  }
 }
 
-/* Promise: a field of the strip tone, the seller's banner on one side and its live record on the other. */
-.promise {
-  margin-top: var(--gap-section);
-  background: var(--strip);
-}
-.promise-inner {
+/* Promise: the record as a pinned notice with a stamp, the seller's banner beside the text. */
+.promise-text {
   display: grid;
-  gap: 2.5rem 4rem;
-  align-items: center;
-  max-width: calc(var(--wide) + 2 * var(--gutter));
-  margin: 0 auto;
-  padding: clamp(5rem, 9vw, 9rem) var(--gutter);
+  gap: 1rem;
+  max-width: var(--measure);
 }
 .promise-flag {
   position: relative;
-  width: min(100%, 26rem);
+  width: min(45%, 11rem);
+  margin-top: 0.5rem;
 }
 .promise-flag picture {
   position: absolute;
@@ -336,62 +422,56 @@
 .promise-flag img {
   width: 100%;
 }
-.promise-text {
-  display: grid;
-  gap: 1.5rem;
-  min-width: 0;
-}
-.promise-text > p {
-  max-width: 34em;
-}
-@media (min-width: 900px) {
-  .promise-inner {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  }
-  .promise-flag {
-    width: 100%;
-  }
-}
 .promise-record {
   display: grid;
-  gap: 0.75rem;
-  min-width: 0;
-  margin-top: 1rem;
+  gap: 0.875rem;
+  rotate: 0.5deg;
 }
 .promise-record figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.75rem;
+  display: grid;
+  gap: 0.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px dashed var(--rule);
+}
+.promise-name {
   font-family: var(--display);
-  font-size: var(--fs-h3);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  font-size: 1.4rem;
+  font-weight: 500;
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
-.promise-record figcaption span {
+.promise-record figcaption code {
   color: var(--mid);
 }
-.terms {
-  display: grid;
-  gap: 0.125rem;
+/* Room at the right of the name for the stamp, only when the record was read. */
+.promise-record:has(.stamp) figcaption {
+  padding-right: 6.5rem;
+}
+.promise-record .stamp {
+  position: absolute;
+  top: 1.5rem;
+  right: 1.25rem;
 }
 .terms div {
   display: grid;
   grid-template-columns: 5.5em minmax(0, 1fr);
   gap: 1rem;
-  padding: 0.875rem 1.125rem;
-  background: var(--paper);
+  padding: 0.625rem 0;
+  border-top: 1px dashed var(--rule);
+}
+.terms div:first-child {
+  border-top: 0;
 }
 .terms dt {
-  font-weight: 700;
+  font-weight: 600;
 }
 .promise-read {
   color: var(--mid);
-  font-size: var(--fs-small);
+  font-size: 0.875rem;
   font-weight: 500;
 }
 
-/* Map: the architecture picture with a spot on each part, and the parts as a list beside it. */
+/* Map: the architecture picture in a taped frame with a spot on each part, the parts beside it. */
 .map-grid {
   display: grid;
   gap: 2rem 3rem;
@@ -399,7 +479,7 @@
 }
 @media (min-width: 900px) {
   .map-grid {
-    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    grid-template-columns: minmax(0, 8fr) minmax(0, 3fr);
   }
 }
 .map-art {
@@ -407,6 +487,7 @@
 }
 .map-art img {
   width: 100%;
+  border-radius: 3px;
 }
 .map-spot {
   position: absolute;
@@ -425,8 +506,9 @@
   position: absolute;
   inset: 0.8125rem;
   border-radius: 50%;
-  border: 0.1875rem solid var(--paper);
+  border: 3px solid var(--sheet);
   background: var(--mid);
+  box-shadow: 1px 2px 0 var(--shadow);
   transition:
     scale 260ms var(--ease),
     background-color 260ms var(--ease);
@@ -436,24 +518,28 @@
 }
 .map-spot[aria-pressed="true"]::before {
   background: var(--ink);
-  scale: 1.7;
+  scale: 1.6;
 }
 .map-parts {
   display: grid;
   padding: 0;
   list-style: none;
+  border-top: 1.5px solid var(--ink);
+}
+.map-parts li {
+  border-bottom: 1px dashed var(--rule);
 }
 .map-parts button {
   display: block;
   width: 100%;
-  padding: 0.4375rem 0;
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
   border: 0;
   background: none;
   color: var(--mid);
   font-family: var(--display);
-  font-size: var(--fs-h3);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  font-size: 1.15rem;
+  font-weight: 500;
   text-align: left;
   transition:
     color 200ms var(--ease),
@@ -461,14 +547,14 @@
 }
 .map-parts button:hover {
   color: var(--ink);
-  translate: 0.375rem 0;
+  translate: 0.25rem 0;
 }
 .map-parts li[data-open] button {
   color: var(--ink);
 }
 .map-parts p {
-  max-width: 30em;
-  padding: 0.25rem 0 1rem;
+  padding: 0 0 0.875rem;
+  font-size: 0.94rem;
 }
 @media (max-width: 899px) {
   .map-spot {
@@ -480,117 +566,92 @@
   }
 }
 
-/* The ledger right now: a field of the mid tone with the four totals set large. */
-.strip {
-  margin-top: var(--gap-section);
-  background: var(--mid);
-  color: var(--on-ink);
-}
-.strip-inner {
-  max-width: calc(var(--wide) + 2 * var(--gutter));
-  margin: 0 auto;
-  padding: clamp(5rem, 9vw, 9rem) var(--gutter);
-}
-.strip :focus-visible {
-  outline-color: var(--on-ink);
-}
-.strip a:hover {
-  color: var(--strip);
-}
+/* The ledger right now: four small sheets, then the newest entries as a ruled list. */
 .strip-body {
   display: grid;
-  gap: 2.5rem;
-  min-height: 9rem;
-  margin-bottom: 2.5rem;
+  gap: 1.75rem;
+  min-height: 7rem;
+  margin-bottom: 2rem;
 }
 .strip-totals {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2rem 1.5rem;
-}
-/* The figure leads and its name sits under it. */
-.strip-totals div {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-}
-.strip-totals dt {
-  margin-top: 0.625rem;
-  font-weight: 600;
-}
-.strip-totals dd {
-  font-family: var(--display);
-  font-size: var(--fs-h2);
-  line-height: 0.95;
-  letter-spacing: -0.03em;
-  overflow-wrap: anywhere;
-}
-.strip-totals .unit {
-  font-size: var(--fs-lead);
-  letter-spacing: 0;
+  gap: 1.25rem;
 }
 @media (min-width: 900px) {
   .strip-totals {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-.strip-note {
-  max-width: 30em;
+/* The figure leads and its name sits under it. */
+.strip-totals div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: 1rem 1.125rem;
+  background: var(--sheet);
+  border: 2px solid var(--ink);
+  border-radius: 12px 6px 14px 8px / 8px 14px 6px 12px;
+  box-shadow: 3px 4px 0 var(--shadow);
+  rotate: -0.5deg;
+}
+.strip-totals div:nth-child(even) {
+  rotate: 0.5deg;
+}
+.strip-totals dt {
+  margin-top: 0.375rem;
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+.strip-totals dd {
   font-family: var(--display);
-  font-size: var(--fs-h3);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  font-weight: 500;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.strip-totals .unit {
+  font-size: 0.9rem;
+}
+.strip-note {
+  max-width: var(--measure);
+  font-family: var(--display);
+  font-size: 1.25rem;
 }
 .strip-latest {
-  display: grid;
-  gap: 0.5rem;
   padding: 0;
   list-style: none;
+  border-top: 1.5px solid var(--ink);
 }
 .strip-latest li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 2rem;
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px dashed var(--rule);
+  font-size: 0.94rem;
+}
+.strip-latest li > :first-child {
+  font-family: var(--code);
+  font-size: 0.85rem;
+  color: var(--mid);
 }
 .strip-kind::first-letter {
   text-transform: uppercase;
 }
-
-/* Visitor */
-.visitor {
-  display: grid;
-  gap: 2rem 4rem;
-  align-items: start;
-}
-@media (min-width: 900px) {
-  .visitor {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+@media (max-width: 559px) {
+  .strip-latest li {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
-}
-.visitor-text {
-  display: grid;
-  gap: 1.25rem;
-}
-.visitor-code {
-  display: grid;
-  gap: 0.75rem;
-  min-width: 0;
-}
-.visitor pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.visitor-code .button {
-  justify-self: start;
+  .strip-latest li > :first-child {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .escrow[data-tone="wait"] .escrow-outcome::before,
   .step[data-status="active"] .step-mark {
-    animation: pulse 1.4s ease-in-out infinite;
-  }
-  .choice:hover:not(:disabled) {
-    transform: translateY(-0.1875rem);
+    animation: blink 1.4s ease-in-out infinite;
   }
   .map-spot[aria-pressed="true"]::after {
     content: "";
@@ -601,101 +662,26 @@
     animation: ring 1.8s var(--ease) infinite;
   }
 }
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
 @keyframes ring {
   from {
     opacity: 0.45;
-    scale: 1.7;
+    scale: 1.6;
   }
   to {
     opacity: 0;
-    scale: 3.4;
+    scale: 3.2;
   }
 }
 
-/* Wallet pay flow */
-.wallet {
-  display: grid;
-  gap: 1.25rem;
-  justify-items: start;
-}
-.wallet .button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-.wallet-account strong {
-  font-family: var(--code);
-  font-size: 0.95em;
-}
-.wallet-disconnect {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font-weight: 600;
-}
-.wallet-disconnect:hover {
-  color: var(--mid);
-}
-.wallet-sellers {
-  display: grid;
-  gap: 0.75rem;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.wallet-sellers legend {
-  margin-bottom: 0.25rem;
-  font-weight: 600;
-}
-.wallet-seller {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.25rem 0.875rem;
-  padding: 1rem 1.25rem;
-  background: var(--strip);
-  cursor: pointer;
-}
-.wallet-seller:has(input:checked) {
-  box-shadow: inset 0.375rem 0 0 var(--rose);
-}
-.wallet-seller input {
-  grid-row: span 2;
-  width: 1.25rem;
-  height: 1.25rem;
-  margin: 0.1875rem 0 0;
-  accent-color: var(--ink);
-}
-.wallet-seller-name {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.wallet-seller-note {
-  font-size: 1rem;
-}
-.wallet-sellers:disabled .wallet-seller {
-  cursor: progress;
-  opacity: 0.6;
-}
-.wallet-status {
-  min-height: 1.55em;
-  font-weight: 500;
-}
-.wallet-cli {
-  width: 100%;
-}
-.wallet-cli summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-.wallet-cli[open] summary {
-  margin-bottom: 1rem;
-}
-
-/* The wallet controls sit on the demo's ink field. */
-.demo .wallet-account strong {
-  color: var(--soft);
-}
-.demo .wallet-cli summary {
-  color: var(--soft);
+/* Reduced motion: no wobble on buttons, calls or chips. Kept last so it outranks their hover. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.button, .choice):hover:not(:disabled),
+  .logo-chip:hover {
+    animation: none;
+  }
 }

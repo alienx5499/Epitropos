@@ -1,0 +1,278 @@
+/* The masthead and the footer. */
+:root {
+  /* Two loose pen strokes, drawn under links on hover. */
+  --pen: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%2012'%20preserveAspectRatio='none'%3E%3Cg%20fill='none'%20stroke='black'%20stroke-width='1.6'%20stroke-linecap='round'%3E%3Cpath%20vector-effect='non-scaling-stroke'%20d='M1%207%20C%2014%203,%2026%2010,%2040%206%20S%2066%203,%2079%207%20S%2094%209,%2099%204'/%3E%3Cpath%20vector-effect='non-scaling-stroke'%20d='M4%2010%20C%2030%208,%2062%2011,%2097%208'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Full-width bar with an ink rule under it: the wordmark at the left edge, the nav at the right. */
+.masthead {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem 1.75rem;
+  min-height: var(--header-h);
+  padding: 0.5rem 1.5rem;
+  background: var(--paper);
+  border-bottom: 1.5px solid var(--ink);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  margin-right: auto;
+  font-family: var(--display);
+  font-size: 1.6rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1;
+  text-decoration: none;
+}
+.brand img {
+  width: 2.125rem;
+  height: 2.125rem;
+}
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.375rem;
+  font-size: 0.98rem;
+}
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.nav a::after {
+  inset: auto -3% 0.25rem;
+  height: 0.7em;
+}
+.nav a[aria-current="page"] {
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .masthead {
+    padding: 0.5rem 1rem;
+  }
+  .brand {
+    font-size: 1.4rem;
+  }
+  .nav .hide-narrow {
+    display: none;
+  }
+}
+
+/* Footer: a paper band whose top edge steps down, clouds drifting along it, then two short rows. */
+.site-footer {
+  position: relative;
+  margin-top: 4.5rem;
+  padding: 0 0 2.5rem;
+  background: var(--paper-2);
+  font-size: 0.9rem;
+  clip-path: polygon(
+    0 0,
+    14% 0,
+    14% 10px,
+    26% 10px,
+    26% 20px,
+    38% 20px,
+    38% 30px,
+    62% 30px,
+    62% 20px,
+    74% 20px,
+    74% 10px,
+    86% 10px,
+    86% 0,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
+}
+.footer-inner {
+  display: grid;
+  gap: 1.25rem 3rem;
+}
+@media (min-width: 860px) {
+  .footer-inner {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.footer-about p {
+  max-width: 34rem;
+  margin-bottom: 0.25rem;
+}
+.footer-about nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.375rem;
+}
+.footer-about nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+/* Built with: small paper chips with an ink edge, like a credits line. */
+.built-with {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.875rem;
+}
+.built-with h2 {
+  font-family: var(--text);
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.built-with ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+.logo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding: 0 0.625rem;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--edge-chip);
+  background: var(--sheet);
+  box-shadow: 2px 2px 0 var(--shadow);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    transform 0.1s ease,
+    box-shadow 0.15s ease;
+}
+.logo-chip img {
+  width: auto;
+  height: 1rem;
+}
+.logo-chip:hover {
+  box-shadow: 3px 4px 0 var(--shadow);
+  animation: wobble 0.35s ease-in-out;
+}
+.logo-chip:active {
+  animation: none;
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+/* Footer sky: three cloud layers at three depths and receipts on the wind. Everything moves by
+   translate only, so the browser never re-lays out the page. */
+.footer-sky {
+  position: relative;
+  height: clamp(4.5rem, 7vw, 6.5rem);
+  margin-bottom: 0.5rem;
+  overflow: hidden;
+  pointer-events: none;
+}
+.footer-sky picture {
+  position: absolute;
+}
+.footer-sky img {
+  width: 100%;
+  height: auto;
+}
+.cloud {
+  left: 0;
+  animation: cloud-drift linear infinite;
+}
+.cloud-1 {
+  top: 18%;
+  width: 34vw;
+  animation-duration: 140s;
+  animation-delay: -40s;
+}
+.cloud-2 {
+  top: 46%;
+  width: 26vw;
+  opacity: 0.75;
+  animation-duration: 95s;
+  animation-delay: -70s;
+}
+.cloud-3 {
+  top: 64%;
+  width: 20vw;
+  opacity: 0.5;
+  scale: -1 1;
+  animation-duration: 65s;
+  animation-delay: -15s;
+}
+@keyframes cloud-drift {
+  from {
+    translate: 100vw 0;
+  }
+  to {
+    translate: -100% 0;
+  }
+}
+.page {
+  left: 0;
+  top: 30%;
+  animation: receipt-blow linear infinite;
+}
+.page-1 {
+  width: 2.6vw;
+  animation-duration: 21s;
+  animation-delay: -4s;
+}
+.page-2 {
+  width: 2.2vw;
+  top: 52%;
+  animation-duration: 27s;
+  animation-delay: -15s;
+}
+.page-3 {
+  width: 1.9vw;
+  top: 24%;
+  animation-duration: 33s;
+  animation-delay: -26s;
+}
+@keyframes receipt-blow {
+  0% {
+    translate: 105vw 2rem;
+    rotate: 8deg;
+  }
+  25% {
+    translate: 75vw -1rem;
+    rotate: -10deg;
+  }
+  50% {
+    translate: 48vw 1.5rem;
+    rotate: 14deg;
+  }
+  75% {
+    translate: 22vw -0.5rem;
+    rotate: -6deg;
+  }
+  100% {
+    translate: -10vw 1rem;
+    rotate: 10deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloud,
+  .page {
+    animation: none;
+  }
+  .cloud-1 {
+    translate: 30vw 0;
+  }
+  .cloud-2 {
+    translate: 5vw 0;
+  }
+  .cloud-3 {
+    translate: 70vw 0;
+  }
+  .page {
+    display: none;
+  }
+}

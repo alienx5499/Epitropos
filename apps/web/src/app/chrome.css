@@ -53,17 +53,6 @@
   inset: auto -3% 0.2rem;
   height: 0.7em;
 }
-/* The current page carries a small inked seal before its name, never a standing underline. */
-.nav a[aria-current="page"]::before {
-  content: "";
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 52% 48% 55% 45% / 47% 56% 44% 53%;
-  background: var(--mid);
-  box-shadow:
-    0 0 0 2px var(--paper),
-    0 0 0 3.5px var(--mid);
-}
 @media (max-width: 640px) {
   .masthead {
     padding: 0.5rem 1rem;
@@ -281,10 +270,11 @@
   top: 64%;
   width: 20vw;
   opacity: 0.5;
-  scale: -1 1;
   animation-duration: 65s;
   animation-delay: -15s;
 }
+/* The wind blows right to left: every cloud travels head first, its puffy wide end leading and
+   the thin tail trailing behind, and the receipts blow the same way. */
 @keyframes footer-cloud-drift {
   from {
     translate: 100vw 0;

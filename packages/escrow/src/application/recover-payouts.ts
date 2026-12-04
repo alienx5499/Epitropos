@@ -17,7 +17,7 @@ export type RecoverPayoutsDeps = {
 // top, after this long the mirror is the final word on whether an earlier payout landed.
 export const RECOVER_AFTER_SEC = 180;
 
-const waited = (from: Date | null, now: Date) =>
+export const waited = (from: Date | null, now: Date) =>
   from !== null && now.getTime() - from.getTime() >= RECOVER_AFTER_SEC * 1000;
 
 const due = (e: Escrow, now: Date) =>
@@ -26,7 +26,11 @@ const due = (e: Escrow, now: Date) =>
   (e.payoutTriedAt === null || waited(e.payoutTriedAt, now));
 
 // Records the attempt before paying; a lost race means another run owns this escrow.
-const claim = async (store: EscrowStore, e: Escrow, now: Date): Promise<Escrow | null> => {
+export const claimAttempt = async (
+  store: EscrowStore,
+  e: Escrow,
+  now: Date,
+): Promise<Escrow | null> => {
   const next = amend(e, { payoutTriedAt: now });
   try {
     await store.save(next, e.version);
@@ -49,7 +53,7 @@ const recover = async (deps: RecoverPayoutsDeps, e: Escrow): Promise<boolean> =>
     from: e.createdAt,
     until: new Date(last + RECOVER_AFTER_SEC * 1000),
   });
-  const claimed = await claim(deps.store, e, deps.clock.now());
+  const claimed = await claimAttempt(deps.store, e, deps.clock.now());
   if (!claimed) return false;
   await finishPayout(deps, claimed, payTo, sent);
   return true;

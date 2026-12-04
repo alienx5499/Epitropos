@@ -1,5 +1,6 @@
 import type { AccountId, Money, PaymentId } from "@epitropos/shared-kernel";
 import type { FailReason, SellerResponse } from "../domain/check.ts";
+import type { AgentDecision, JudgeInput, RateReading } from "../domain/decision.ts";
 import type { Escrow, EscrowState } from "../domain/escrow.ts";
 import type { LedgerEntry, LedgerTotals } from "../domain/ledger.ts";
 import type { PromiseParse, SellerPromise } from "../domain/promise.ts";
@@ -23,6 +24,13 @@ export type CheckLogEntry = {
   fee: Money;
   scheduleId: string | null;
   at: Date;
+  // Set when the AI judge looked at a passing answer.
+  agent?: {
+    decision: AgentDecision;
+    decisionHash: string;
+    cancelTx: string | null;
+    refundTx: string | null;
+  };
 };
 
 export interface PaymentGateway {
@@ -74,6 +82,16 @@ export interface PayoutHistory {
 
 export interface CheckLog {
   append(e: CheckLogEntry): Promise<{ sequence: number; txId: string }>;
+}
+
+export interface AnswerJudge {
+  // Never throws: when it cannot decide it answers trust, and the scheduled refund stays the backstop.
+  judge(input: JudgeInput): Promise<AgentDecision>;
+}
+
+export interface ReferenceRate {
+  // A price from a public source the seller does not control.
+  current(): Promise<RateReading>;
 }
 
 export interface ReceiptLedger {

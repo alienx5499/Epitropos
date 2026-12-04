@@ -2,12 +2,13 @@ import { type PaymentId, safeErrorText, withRetry } from "@epitropos/shared-kern
 import { ageSec, judge, type SellerResponse } from "../domain/check.ts";
 import { amend, type Escrow, transition } from "../domain/escrow.ts";
 import type { SellerPromise } from "../domain/promise.ts";
+import { decide } from "./agent-judge.ts";
 import { checkLogEntry } from "./check-log-entry.ts";
 import { StaleWrite, UnknownEscrow } from "./errors.ts";
 import type { CheckLog } from "./ports.ts";
-import { type SettlePassDeps, settlePass } from "./settle-pass.ts";
+import { type ReleaseDeps, releasePass } from "./release-pass.ts";
 
-export type RunCheckDeps = SettlePassDeps & { readonly checkLog: CheckLog };
+export type RunCheckDeps = ReleaseDeps & { readonly checkLog: CheckLog };
 
 // Writes the log outcome onto whatever state the escrow reached, retrying once on a race.
 const recordLog = async (
@@ -57,14 +58,30 @@ export const runCheck = async (
     throw err;
   }
 
-  const [logged, settled] = await Promise.allSettled([
-    withRetry(() => deps.checkLog.append(entry), {
+  const agent = deps.agent;
+  const decided =
+    verdict.kind === "pass" && agent ? await decide({ ...deps, agent }, judged, p, r.body) : judged;
+  const append = (x: Escrow) =>
+    withRetry(() => deps.checkLog.append(checkLogEntry(x) ?? entry), {
       attempts: 3,
       baseMs: deps.retryBaseMs ?? 250,
       maxMs: 2000,
-    }),
-    verdict.kind === "pass" ? settlePass(deps, paymentId, p.payTo) : Promise.resolve(judged),
-  ]);
+    });
+  const settle = () =>
+    verdict.kind === "pass" ? releasePass(deps, decided, p) : Promise.resolve(decided);
+
+  // A cancel is logged after it runs so the entry carries its transaction ids; every other
+  // outcome is logged beside the settlement, as before.
+  let logged: PromiseSettledResult<{ txId: string }>;
+  let settled: PromiseSettledResult<Escrow>;
+  if (decided.decision?.verdict === "cancel") {
+    settled = (await Promise.allSettled([settle()]))[0];
+    logged = (
+      await Promise.allSettled([append(settled.status === "fulfilled" ? settled.value : decided)])
+    )[0];
+  } else {
+    [logged, settled] = await Promise.allSettled([append(decided), settle()]);
+  }
   if (logged.status === "rejected") {
     console.warn(
       `check log failed for ${paymentId}, marked pending: ${safeErrorText(logged.reason)}`,

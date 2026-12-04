@@ -1,3 +1,5 @@
+export * from "./agent-cancel.ts";
+export * from "./agent-judge.ts";
 export * from "./check-log-entry.ts";
 export * from "./errors.ts";
 export * from "./get-escrow.ts";
@@ -7,7 +9,9 @@ export * from "./payout.ts";
 export * from "./ports.ts";
 export * from "./reconcile-refunds.ts";
 export * from "./record-receipts.ts";
+export * from "./recover-agent-cancels.ts";
 export * from "./recover-payouts.ts";
+export * from "./release-pass.ts";
 export * from "./retry-check-logs.ts";
 export * from "./run-check.ts";
 export * from "./settle-pass.ts";

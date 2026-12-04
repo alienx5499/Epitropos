@@ -2,19 +2,30 @@
 pragma solidity 0.8.28;
 
 contract VerdictReceipts {
+    // Same 0 and 1 as the old bool (fail, pass), so existing encoders stay valid.
+    uint8 public constant FAIL = 0;
+    uint8 public constant PASS = 1;
+    uint8 public constant CANCELLED_BY_AGENT = 2;
+
     struct Entry {
         string paymentId;
-        bool pass;
+        uint8 verdict;
         bytes32 digest;
+        // sha256 of the AI decision behind the verdict; zero when no AI decision was made.
+        bytes32 decisionHash;
     }
 
     address public immutable writer;
     mapping(bytes32 id => bytes32 digest) public digestOf;
+    mapping(bytes32 id => bytes32 hash) public decisionOf;
+    mapping(bytes32 id => uint8 verdict) public verdictOf;
 
-    event Receipt(bytes32 indexed id, string paymentId, bool pass, bytes32 digest);
+    event Receipt(bytes32 indexed id, string paymentId, uint8 verdict, bytes32 digest, bytes32 decisionHash);
 
     error NotWriter();
     error EmptyDigest();
+    error InvalidVerdict(uint8 verdict);
+    error AlreadyRecorded(bytes32 id);
 
     constructor() {
         writer = msg.sender;
@@ -24,13 +35,27 @@ contract VerdictReceipts {
     function record(Entry[] calldata entries) external returns (uint256 added) {
         if (msg.sender != writer) revert NotWriter();
         for (uint256 i; i < entries.length; ++i) {
-            Entry calldata e = entries[i];
-            if (e.digest == bytes32(0)) revert EmptyDigest();
-            bytes32 id = keccak256(bytes(e.paymentId));
-            if (digestOf[id] != bytes32(0)) continue;
-            digestOf[id] = e.digest;
-            emit Receipt(id, e.paymentId, e.pass, e.digest);
+            if (digestOf[keccak256(bytes(entries[i].paymentId))] != bytes32(0)) continue;
+            _store(entries[i]);
             ++added;
         }
+    }
+
+    // Strict form of record: a second receipt for the same escrow id reverts instead of being skipped.
+    function recordOne(Entry calldata e) external {
+        if (msg.sender != writer) revert NotWriter();
+        bytes32 id = keccak256(bytes(e.paymentId));
+        if (digestOf[id] != bytes32(0)) revert AlreadyRecorded(id);
+        _store(e);
+    }
+
+    function _store(Entry calldata e) private {
+        if (e.digest == bytes32(0)) revert EmptyDigest();
+        if (e.verdict > CANCELLED_BY_AGENT) revert InvalidVerdict(e.verdict);
+        bytes32 id = keccak256(bytes(e.paymentId));
+        digestOf[id] = e.digest;
+        decisionOf[id] = e.decisionHash;
+        verdictOf[id] = e.verdict;
+        emit Receipt(id, e.paymentId, e.verdict, e.digest, e.decisionHash);
     }
 }

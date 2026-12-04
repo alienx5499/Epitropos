@@ -14,15 +14,22 @@ import type { VerdictReceipt } from "../../domain/receipt.ts";
 import { type SendOptions, sendEvm, type TachiKey, type TachiRpc } from "./tachi-client.ts";
 
 export const RECEIPTS_ABI = parseAbi([
-  "struct Entry { string paymentId; bool pass; bytes32 digest; }",
+  "struct Entry { string paymentId; uint8 verdict; bytes32 digest; bytes32 decisionHash; }",
   "function record(Entry[] entries) returns (uint256 added)",
   "function digestOf(bytes32 id) view returns (bytes32)",
-  "event Receipt(bytes32 indexed id, string paymentId, bool pass, bytes32 digest)",
+  "function decisionOf(bytes32 id) view returns (bytes32)",
+  "function verdictOf(bytes32 id) view returns (uint8)",
+  "event Receipt(bytes32 indexed id, string paymentId, uint8 verdict, bytes32 digest, bytes32 decisionHash)",
 ]);
 
 const RECEIPT_TOPIC = toEventSelector(
-  "Receipt(bytes32 indexed id, string paymentId, bool pass, bytes32 digest)",
+  "Receipt(bytes32 indexed id, string paymentId, uint8 verdict, bytes32 digest, bytes32 decisionHash)",
 );
+
+// Fail and pass keep the 0 and 1 the contract's old bool had.
+export const VERDICT_CODES = { fail: 0, pass: 1, cancelled_by_agent: 2 } as const;
+
+export const ZERO_HASH: Hex = `0x${"00".repeat(32)}`;
 
 // Fixed key order, so anyone can rebuild the same bytes from the escrow API and compare digests.
 export const encodeReceipt = (r: VerdictReceipt): string =>
@@ -47,8 +54,9 @@ const recordCalldata = (rs: readonly VerdictReceipt[]): Hex =>
     args: [
       rs.map((r) => ({
         paymentId: r.paymentId,
-        pass: r.verdict === "pass",
+        verdict: VERDICT_CODES[r.verdict],
         digest: receiptDigest(r),
+        decisionHash: (r.decisionHash ?? ZERO_HASH) as Hex,
       })),
     ],
   });

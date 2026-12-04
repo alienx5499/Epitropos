@@ -27,6 +27,7 @@ import {
   RECEIPTS_ABI,
   receiptDigest,
   TachiReceipts,
+  ZERO_HASH,
 } from "../../src/infrastructure/tachi/tachi-receipts.ts";
 
 const CONTRACT = "0x1111111111111111111111111111111111111111";
@@ -51,7 +52,7 @@ const vtxo = (id: string, amount: number, patch: Partial<VTXOItem> = {}): VTXOIt
   locked: false,
   ...patch,
 });
-const receiptLog = (paymentId: string, pass: boolean, digest: Hex) => ({
+const receiptLog = (paymentId: string, verdict: number, digest: Hex, decisionHash: Hex) => ({
   address: CONTRACT,
   topics: encodeEventTopics({
     abi: RECEIPTS_ABI,
@@ -59,13 +60,18 @@ const receiptLog = (paymentId: string, pass: boolean, digest: Hex) => ({
     args: { id: keccak256(stringToBytes(paymentId)) },
   }) as string[],
   data: encodeAbiParameters(
-    [{ type: "string" }, { type: "bool" }, { type: "bytes32" }],
-    [paymentId, pass, digest],
+    [{ type: "string" }, { type: "uint8" }, { type: "bytes32" }, { type: "bytes32" }],
+    [paymentId, verdict, digest, decisionHash],
   ),
 });
 const entriesOf = (tx: EVMTx) => {
   const { args } = decodeFunctionData({ abi: RECEIPTS_ABI, data: `0x${bytesToHex(tx.data)}` });
-  return args[0] as readonly { paymentId: string; pass: boolean; digest: Hex }[];
+  return args[0] as readonly {
+    paymentId: string;
+    verdict: number;
+    digest: Hex;
+    decisionHash: Hex;
+  }[];
 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -111,7 +117,7 @@ class FakeTachi implements TachiRpc {
     const tx = this.sent.at(-1) as EVMTx;
     const fresh = entriesOf(tx).filter((e) => !this.onChain.has(e.paymentId));
     for (const e of fresh) this.onChain.add(e.paymentId);
-    const logs = fresh.map((e) => receiptLog(e.paymentId, e.pass, e.digest));
+    const logs = fresh.map((e) => receiptLog(e.paymentId, e.verdict, e.digest, e.decisionHash));
     return { status: this.status, gas_used: 90_000, logs: this.status ? logs : [] };
   }
 }
@@ -151,12 +157,29 @@ describe("TachiReceipts", () => {
     expect(rpc.sent).toHaveLength(1);
     const tx = rpc.sent[0] as EVMTx;
     expect(entriesOf(tx)).toEqual([
-      { paymentId: rs[0]?.paymentId as string, pass: false, digest: receiptDigest(receipt(1)) },
-      { paymentId: rs[1]?.paymentId as string, pass: true, digest: receiptDigest(rs[1] as never) },
+      {
+        paymentId: rs[0]?.paymentId as string,
+        verdict: 0,
+        digest: receiptDigest(receipt(1)),
+        decisionHash: ZERO_HASH,
+      },
+      {
+        paymentId: rs[1]?.paymentId as string,
+        verdict: 1,
+        digest: receiptDigest(rs[1] as never),
+        decisionHash: ZERO_HASH,
+      },
     ]);
     expect(`0x${bytesToHex(tx.to)}`).toBe(CONTRACT);
     expect(tx.nonce).toBe(7n);
     expect(schnorr.verify(tx.signature as Uint8Array, await evmSigHash(tx), key.pubKey)).toBe(true);
+  });
+
+  test("carries the decision hash and the cancelled verdict into the call", async () => {
+    const { rpc, ledger } = setup();
+    const decisionHash = `0x${"ab".repeat(32)}`;
+    await ledger.record([receipt(1, { verdict: "cancelled_by_agent", decisionHash })]);
+    expect(entriesOf(rpc.sent[0] as EVMTx)[0]).toMatchObject({ verdict: 2, decisionHash });
   });
 
   test("simulates first, sizes gas with headroom and returns change to the key", async () => {

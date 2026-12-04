@@ -5,7 +5,9 @@ import { type Escrow, type EscrowState, FINAL_STATES } from "./escrow.ts";
 // What an escrow's final outcome says, written once per payment to an outside ledger.
 export type VerdictReceipt = {
   readonly paymentId: PaymentId;
-  readonly verdict: "pass" | "fail";
+  readonly verdict: "pass" | "fail" | "cancelled_by_agent";
+  // 0x-prefixed sha256 of the AI decision behind the verdict; absent when none was made.
+  readonly decisionHash?: string;
   readonly reasons: readonly FailReason[];
   readonly outcome: EscrowState;
   readonly price: Money;

@@ -3,14 +3,24 @@ pragma solidity 0.8.28;
 
 import {VerdictReceipts} from "../src/VerdictReceipts.sol";
 
+// The one cheatcode used, declared here because the project carries no test library.
+interface Vm {
+    function expectEmit(bool, bool, bool, bool, address) external;
+}
+
 // Calls record from an address that is not the writer.
 contract Stranger {
     function tryRecord(VerdictReceipts r, VerdictReceipts.Entry[] calldata entries) external {
         r.record(entries);
     }
+
+    function tryRecordOne(VerdictReceipts r, VerdictReceipts.Entry calldata e) external {
+        r.recordOne(e);
+    }
 }
 
 contract VerdictReceiptsTest {
+    Vm internal constant vm = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
     VerdictReceipts internal receipts;
 
     function setUp() public {
@@ -18,8 +28,18 @@ contract VerdictReceiptsTest {
     }
 
     function entry(string memory id, bool pass, bytes32 digest) internal pure returns (VerdictReceipts.Entry memory) {
-        return VerdictReceipts.Entry({paymentId: id, pass: pass, digest: digest});
+        return entryWith(id, pass ? 1 : 0, digest, bytes32(0));
     }
+
+    function entryWith(string memory id, uint8 verdict, bytes32 digest, bytes32 decisionHash)
+        internal
+        pure
+        returns (VerdictReceipts.Entry memory)
+    {
+        return VerdictReceipts.Entry({paymentId: id, verdict: verdict, digest: digest, decisionHash: decisionHash});
+    }
+
+    event Receipt(bytes32 indexed id, string paymentId, uint8 verdict, bytes32 digest, bytes32 decisionHash);
 
     function one(VerdictReceipts.Entry memory e) internal pure returns (VerdictReceipts.Entry[] memory batch) {
         batch = new VerdictReceipts.Entry[](1);
@@ -88,5 +108,62 @@ contract VerdictReceiptsTest {
         uint256 before = gasleft();
         receipts.record(batch);
         require(before - gasleft() < 500_000, "batch too costly");
+    }
+
+    function testDecisionHashAndVerdictStored() public {
+        bytes32 h = bytes32(uint256(0xabc));
+        receipts.record(one(entryWith("0.0.1@1.1", 2, bytes32(uint256(1)), h)));
+        bytes32 id = keccak256(bytes("0.0.1@1.1"));
+        require(receipts.decisionOf(id) == h, "decision hash");
+        require(receipts.verdictOf(id) == 2, "cancelled verdict");
+    }
+
+    function testNoAiDecisionStoresZeroHash() public {
+        receipts.record(one(entry("0.0.1@1.1", true, bytes32(uint256(1)))));
+        require(receipts.decisionOf(keccak256(bytes("0.0.1@1.1"))) == bytes32(0), "zero hash");
+    }
+
+    function testReceiptEventCarriesDecisionHash() public {
+        bytes32 h = bytes32(uint256(0xabc));
+        bytes32 id = keccak256(bytes("0.0.1@1.1"));
+        vm.expectEmit(true, false, false, true, address(receipts));
+        emit Receipt(id, "0.0.1@1.1", 1, bytes32(uint256(1)), h);
+        receipts.record(one(entryWith("0.0.1@1.1", 1, bytes32(uint256(1)), h)));
+    }
+
+    function testRecordOneAllowsFirstReceipt() public {
+        receipts.recordOne(entry("0.0.1@1.1", true, bytes32(uint256(1))));
+        require(digestFor("0.0.1@1.1") == bytes32(uint256(1)), "digest");
+    }
+
+    function testRecordOneRejectsDuplicateWithAlreadyRecorded() public {
+        receipts.recordOne(entry("0.0.1@1.1", true, bytes32(uint256(1))));
+        bytes32 id = keccak256(bytes("0.0.1@1.1"));
+        try receipts.recordOne(entry("0.0.1@1.1", false, bytes32(uint256(9)))) {
+            revert("duplicate recorded");
+        } catch (bytes memory reason) {
+            require(
+                keccak256(reason) == keccak256(abi.encodeWithSelector(VerdictReceipts.AlreadyRecorded.selector, id)),
+                "wrong error"
+            );
+        }
+        require(digestFor("0.0.1@1.1") == bytes32(uint256(1)), "digest kept");
+    }
+
+    function testRecordOneRejectsStranger() public {
+        Stranger s = new Stranger();
+        try s.tryRecordOne(receipts, entry("0.0.1@1.1", true, bytes32(uint256(1)))) {
+            revert("stranger recorded");
+        } catch (bytes memory reason) {
+            require(bytes4(reason) == VerdictReceipts.NotWriter.selector, "wrong error");
+        }
+    }
+
+    function testUnknownVerdictReverts() public {
+        try receipts.record(one(entryWith("0.0.1@1.1", 3, bytes32(uint256(1)), bytes32(0)))) {
+            revert("bad verdict recorded");
+        } catch (bytes memory reason) {
+            require(bytes4(reason) == VerdictReceipts.InvalidVerdict.selector, "wrong error");
+        }
     }
 }

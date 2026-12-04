@@ -40,8 +40,10 @@ export const escrowRecords = (appUrl: string): NameRecords => ({
     {
       key: "agent-context",
       value:
-        "Epitropos: x402 escrow on Hedera testnet. Pay GET /api/call/<seller ENS name>; the seller is checked against its eth.epitropos.promise record, paid minus 2% on pass, and a scheduled refund returns your payment by itself on fail.",
+        "Epitropos: x402 escrow on Hedera testnet. Pay GET /api/call/<seller ENS name>; the seller is checked against its eth.epitropos.promise record, paid minus 2% on pass, and a scheduled refund returns your payment by itself on fail. Read-only MCP tools at agent-endpoint[mcp]: read_promise, quote_call, get_escrow, ledger_totals.",
     },
     { key: "agent-endpoint[web]", value: `${httpsBase(appUrl, "app url")}/api/call/` },
+    // ENSIP-26: the MCP server that lets other agents read promises, quote calls and track escrows.
+    { key: "agent-endpoint[mcp]", value: `${httpsBase(appUrl, "app url")}/api/mcp` },
   ],
 });

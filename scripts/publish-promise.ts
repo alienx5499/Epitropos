@@ -1,5 +1,6 @@
 // Publishes the seller promises on Sepolia ENSv2: gives epitropos.eth a resolver if it has none,
-// creates weather.epitropos.eth and stale.epitropos.eth, and writes their text records.
+// creates weather.epitropos.eth and stale.epitropos.eth, and writes their text records, including
+// the ENSIP-26 agent-context and agent-endpoint[mcp] that let other agents find the MCP server.
 // Dry run (prints the plan, sends nothing):
 //   bun --env-file=<path to .env> scripts/publish-promise.ts
 // Send (Prabal only):
@@ -238,4 +239,6 @@ if (send) {
     });
     log(`read back ${n.name} agent-endpoint[web] = ${v ?? "(empty)"}`);
   }
+  const mcp = await pub.getEnsText({ name: normalize(PARENT), key: "agent-endpoint[mcp]" });
+  log(`read back ${PARENT} agent-endpoint[mcp] = ${mcp ?? "(empty)"}`);
 }

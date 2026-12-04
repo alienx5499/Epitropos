@@ -55,4 +55,16 @@ describe("escrowRecords", () => {
       "https://epitropos.example/api/call/",
     );
   });
+
+  test("publishes the ENSIP-26 context and MCP endpoint on the escrow name", () => {
+    const r = escrowRecords("https://epitropos.example/");
+    expect(r.texts.map((t) => t.key)).toEqual([
+      "agent-context",
+      "agent-endpoint[web]",
+      "agent-endpoint[mcp]",
+    ]);
+    expect(r.texts.find((t) => t.key === "agent-endpoint[mcp]")?.value).toBe(
+      "https://epitropos.example/api/mcp",
+    );
+  });
 });

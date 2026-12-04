@@ -1,7 +1,7 @@
 {
   "label": "weather",
   "path": "/rate",
-  "context": "Live HBAR to USD rate from the Hedera mirror node. Returns {hbarUsd, asOf}. Paid per call through Epitropos escrow: refunded automatically if the answer is stale, incomplete or slow.",
+  "context": "Live HBAR to USD rate from the Hedera mirror node. Returns {hbarUsd, asOf}. Paid per call through Epitropos escrow: refunded automatically if the answer is stale, incomplete or slow. Quote it and track the escrow over MCP: see agent-endpoint[mcp] on epitropos.eth.",
   "promise": {
     "v": 1,
     "asset": "0.0.0",

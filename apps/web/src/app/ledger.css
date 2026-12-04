@@ -1,18 +1,25 @@
-/* Ledger: outside income is the one figure that matters, so it gets a field of ink to itself. */
+/* Ledger: outside income is the one figure that matters, so it gets the big notice with the
+   steward's fee jar; the other totals are small sheets and the entries a ruled table. */
 .ledger-page {
-  max-width: calc(var(--wide) + 2 * var(--gutter));
+  max-width: 72rem;
   margin: 0 auto;
-  padding: clamp(2.5rem, 6vw, 6rem) var(--gutter) 0;
+  padding: 3rem 1.5rem 0;
+}
+@media (max-width: 640px) {
+  .ledger-page {
+    padding: 2rem 1rem 0;
+  }
 }
 .ledger-head p a {
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 .ledger-head .button {
   justify-self: start;
 }
 .totals {
   display: grid;
-  gap: 0.25rem;
+  gap: 1.5rem 1.25rem;
 }
 @media (min-width: 760px) {
   .totals {
@@ -23,79 +30,85 @@
 .total {
   display: flex;
   flex-direction: column;
-  padding: 1.75rem;
-  background: var(--strip);
+  padding: 1rem 1.125rem;
+  background: var(--sheet);
+  border: 2px solid var(--ink);
+  border-radius: 12px 6px 14px 8px / 8px 14px 6px 12px;
+  box-shadow: 3px 4px 0 var(--shadow);
+  rotate: 0.5deg;
+}
+.total:nth-child(odd) {
+  rotate: -0.5deg;
 }
 .total-outside {
   position: relative;
   grid-column: 1 / -1;
   overflow: hidden;
-  padding: clamp(1.75rem, 4vw, 3.5rem);
-  background: var(--ink);
-  color: var(--on-ink);
+  padding: 1.75rem 1.5rem;
+  border-radius: var(--edge-card);
+  rotate: -0.3deg;
 }
 .total-outside > p {
   position: relative;
   z-index: 1;
 }
 .total-label {
-  margin-top: 0.75rem;
-  font-weight: 600;
+  margin-top: 0.375rem;
+  font-size: 0.92rem;
+  font-weight: 500;
 }
 .total-hbar {
   order: -1;
   font-family: var(--display);
-  font-size: var(--fs-h2);
-  line-height: 1;
-  letter-spacing: -0.03em;
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  font-weight: 500;
+  line-height: 1.05;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 .total-outside .total-label {
-  margin-top: 1.5rem;
-  font-size: var(--fs-lead);
+  margin-top: 0.75rem;
+  font-size: 1.05rem;
 }
 .total-outside .total-hbar {
-  font-size: clamp(4.5rem, 14vw, 14rem);
-  line-height: 0.85;
-  letter-spacing: -0.045em;
+  font-size: clamp(3rem, 8vw, 5.5rem);
+  line-height: 0.95;
 }
 .total-hbar .unit {
-  font-size: var(--fs-lead);
-  letter-spacing: 0;
+  font-size: 0.9rem;
 }
 .total-outside .total-hbar .unit {
-  font-size: var(--fs-h3);
+  font-size: 1.25rem;
 }
 .total-usd {
-  margin-top: 0.5rem;
+  margin-top: 0.25rem;
+  color: var(--mid);
+  font-size: 0.94rem;
   font-variant-numeric: tabular-nums;
-}
-.total-outside .total-usd {
-  font-weight: 500;
 }
 .total-note {
   max-width: 60%;
   margin-top: 0.5rem;
+  font-size: 0.94rem;
   overflow-wrap: anywhere;
 }
-/* The steward's fee jar, cut out of the art set, set into the corner of the field. */
+/* The steward's fee jar, cut out of the art set, set into the corner of the notice. */
 .ledger-jar {
   position: absolute;
-  right: clamp(-2rem, -2vw, -0.5rem);
-  bottom: -14%;
-  width: clamp(8.5rem, 26vw, 23rem);
+  right: 1.5rem;
+  bottom: -8%;
+  width: clamp(7rem, 18vw, 13rem);
 }
 .ledger-jar img {
   width: 100%;
 }
 .ledger-rows {
-  margin-top: clamp(4rem, 8vw, 7.5rem);
+  margin-top: 3.5rem;
 }
 .ledger-note {
-  margin: 0.75rem 0 1.5rem;
+  margin: 0.5rem 0 1.25rem;
   color: var(--mid);
-  font-weight: 500;
+  font-size: 0.94rem;
 }
 .table-scroll {
   overflow-x: auto;
@@ -103,24 +116,29 @@
 table.ledger {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--fs-small);
+  font-size: 0.9rem;
 }
 table.ledger th,
 table.ledger td {
-  padding: 0.9375rem 1.5rem 0.9375rem 0;
+  padding: 0.625rem 1.25rem 0.625rem 0;
   text-align: left;
   white-space: nowrap;
-  border-bottom: 1px solid var(--soft);
+  border-top: 1px dashed var(--rule);
 }
 table.ledger th {
-  color: var(--mid);
-  font-weight: 600;
+  border-top: 0;
+  border-bottom: 1.5px solid var(--ink);
+  font-weight: 500;
+}
+table.ledger td.figure {
+  font-family: var(--code);
+  font-size: 0.85rem;
 }
 table.ledger tbody tr {
   transition: background-color 160ms var(--ease);
 }
 table.ledger tbody tr:hover {
-  background: var(--strip);
+  background: var(--paper-2);
 }
 table.ledger .num {
   text-align: right;
@@ -132,14 +150,13 @@ table.ledger .num {
   text-transform: uppercase;
 }
 .ledger-empty {
-  padding: 2.5rem 0;
+  padding: 2rem 0;
   font-family: var(--display);
-  font-size: var(--fs-h3);
-  letter-spacing: -0.02em;
+  font-size: 1.25rem;
   color: var(--mid);
 }
 .ledger-next {
-  margin-top: 2rem;
+  margin-top: 1.5rem;
 }
 @keyframes jar-in {
   from {

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Sprite } from "./art.tsx";
 
 const REPO = process.env.NEXT_PUBLIC_REPO_URL;
 
@@ -27,6 +28,7 @@ export function SiteHeader({ current }: { current: "demo" | "ledger" }) {
 export function SiteFooter() {
   return (
     <footer className="site-footer">
+      <Sprite name="sand" vw={100} className="footer-sand" />
       <p className="footer-mark">Epitropos</p>
       <div className="footer-row">
         <p>

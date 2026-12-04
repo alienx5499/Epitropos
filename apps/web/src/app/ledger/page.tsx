@@ -1,5 +1,6 @@
 import { listLedger } from "@epitropos/escrow";
 import { hashscanAccount, hashscanTopic } from "@epitropos/shared-kernel";
+import { Sprite } from "../../components/art.tsx";
 import { LedgerTable } from "../../components/ledger-table.tsx";
 import { SiteFooter, SiteHeader } from "../../components/site-chrome.tsx";
 import { app, reconcileNow } from "../../server/composition-root.ts";
@@ -58,6 +59,7 @@ export default async function LedgerPage({
                 ? `From ${vm.outsidePayers.join(", ")}`
                 : "No outside payer yet"}
             </p>
+            <Sprite name="jar" vw={26} className="ledger-jar" priority />
           </div>
           <div className="total">
             <p className="total-label">All income</p>

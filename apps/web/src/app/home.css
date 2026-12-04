@@ -1,0 +1,476 @@
+/* Demo: a field of ink, with the two calls on the left and the escrow they open on the right. */
+.demo {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.demo-inner {
+  max-width: calc(var(--wide) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: clamp(5rem, 9vw, 9rem) var(--gutter);
+}
+.demo :focus-visible {
+  outline-color: var(--soft);
+}
+.demo-grid {
+  display: grid;
+  gap: 2rem;
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .demo-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 3rem;
+  }
+}
+.choices {
+  display: grid;
+  gap: 0.75rem;
+}
+.choice {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 10.5rem;
+  padding: 1.75rem 2rem 1.75rem 1.5rem;
+  border: 0;
+  /* A bar down the left edge marks the call that was pressed. */
+  border-left: 0.5rem solid transparent;
+  text-align: left;
+  color: var(--ink);
+  background: var(--soft);
+  transition:
+    transform 220ms var(--ease),
+    background-color 220ms var(--ease);
+}
+.choice-good {
+  background: var(--paper);
+}
+.choice:hover:not(:disabled) {
+  background: var(--strip);
+}
+.choice[aria-pressed="true"] {
+  border-left-color: var(--mid);
+}
+.choice-stale[aria-pressed="true"] {
+  border-left-color: var(--rose);
+}
+.choice:active:not(:disabled) {
+  transform: scale(0.985);
+}
+.choice:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+.choice-title {
+  font-family: var(--display);
+  font-size: var(--fs-h3);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.choice-seller {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.choice-expect {
+  font-size: var(--fs-small);
+}
+.demo-status {
+  min-height: 1.55em;
+  margin-top: 1.25rem;
+  font-weight: 500;
+}
+
+/* Escrow panel: the steps of one payment, legible at video size. */
+.escrow {
+  padding: clamp(1.5rem, 3vw, 2.75rem);
+  background: var(--paper);
+  color: var(--ink);
+}
+.escrow :focus-visible {
+  outline-color: var(--mid);
+}
+.escrow-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 1.75rem;
+}
+.escrow-seller {
+  font-family: var(--display);
+  font-size: var(--fs-h3);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.escrow-id {
+  margin-top: 0.375rem;
+  color: var(--mid);
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.escrow-outcome {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: var(--fs-lead);
+  font-weight: 700;
+}
+.escrow-outcome::before {
+  content: "";
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.escrow[data-tone="idle"] .escrow-outcome,
+.escrow[data-tone="ok"] .escrow-outcome {
+  color: var(--mid);
+}
+.escrow[data-tone="refund"] .escrow-outcome {
+  color: var(--rose);
+}
+.steps {
+  padding: 0;
+  list-style: none;
+}
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: 1.25rem;
+  padding-bottom: 1.625rem;
+}
+.step:last-child {
+  padding-bottom: 0;
+}
+/* The track joining one mark to the next. */
+.step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 0.75rem;
+  top: 1.875rem;
+  bottom: 0.125rem;
+  width: 0.25rem;
+  background: var(--soft);
+}
+.step[data-status="done"]:not(:last-child)::before,
+.step[data-status="fail"]:not(:last-child)::before {
+  background: var(--mid);
+}
+.step-mark {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  border: 0.25rem solid var(--soft);
+  background: var(--paper);
+  transition:
+    background-color 400ms var(--ease),
+    border-color 400ms var(--ease);
+}
+.step[data-status="done"] .step-mark {
+  background: var(--mid);
+  border-color: var(--mid);
+}
+.step[data-status="active"] .step-mark {
+  border-color: var(--ink);
+}
+.step[data-status="fail"] .step-mark {
+  border-color: var(--rose);
+}
+.step[data-status="refund"] .step-mark {
+  background: var(--rose);
+  border-color: var(--rose);
+}
+.step-body {
+  padding-top: 0.0625rem;
+}
+.step-title {
+  font-size: var(--fs-lead);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.step[data-status="pending"] .step-title {
+  color: var(--mid);
+  font-weight: 500;
+}
+.step-detail {
+  margin-top: 0.125rem;
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+}
+.step[data-status="fail"] .step-detail {
+  font-weight: 600;
+}
+.step-link {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.625rem;
+  margin-top: 0.375rem;
+  padding: 0.25rem 0;
+  font-size: var(--fs-small);
+  text-decoration: none;
+}
+.step-link-label {
+  color: var(--mid);
+  font-weight: 700;
+}
+.step-link-id {
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline;
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+.step-link:hover .step-link-id {
+  color: var(--mid);
+}
+
+/* Refund clock: the art set's hourglass, draining with the real countdown. */
+.refund-clock {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2.5rem);
+  margin-bottom: 2rem;
+  padding: 1.5rem clamp(1.25rem, 3vw, 2.25rem);
+  background: var(--strip);
+}
+.refund-clock .hg {
+  flex: none;
+  width: clamp(6rem, 12vw, 10.5rem);
+}
+.clock-time {
+  color: var(--rose);
+  font-family: var(--display);
+  font-size: clamp(4rem, 8vw, 8.5rem);
+  font-weight: 500;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.clock-note {
+  margin-top: 0.625rem;
+  font-weight: 500;
+}
+
+/* Problem */
+.problem {
+  display: grid;
+  gap: 2rem 4rem;
+  align-items: center;
+}
+@media (min-width: 900px) {
+  .problem {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+.problem-text {
+  display: grid;
+  gap: 1.25rem;
+}
+.problem-text p {
+  font-size: var(--fs-lead);
+}
+
+/* Promise: a field of the strip tone, the seller's banner on one side and its live record on the other. */
+.promise {
+  margin-top: var(--gap-section);
+  background: var(--strip);
+}
+.promise-inner {
+  display: grid;
+  gap: 2.5rem 4rem;
+  align-items: center;
+  max-width: calc(var(--wide) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: clamp(5rem, 9vw, 9rem) var(--gutter);
+}
+.promise-flag {
+  position: relative;
+  width: min(100%, 26rem);
+}
+.promise-flag picture {
+  position: absolute;
+  display: block;
+}
+.promise-flag img {
+  width: 100%;
+}
+.promise-text {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+.promise-text > p {
+  max-width: 34em;
+}
+@media (min-width: 900px) {
+  .promise-inner {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+  .promise-flag {
+    width: 100%;
+  }
+}
+.promise-record {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  margin-top: 1rem;
+}
+.promise-record figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  font-family: var(--display);
+  font-size: var(--fs-h3);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.promise-record figcaption span {
+  color: var(--mid);
+}
+.terms {
+  display: grid;
+  gap: 0.125rem;
+}
+.terms div {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.875rem 1.125rem;
+  background: var(--paper);
+}
+.terms dt {
+  font-weight: 700;
+}
+.promise-read {
+  color: var(--mid);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+/* Visitor */
+.visitor {
+  display: grid;
+  gap: 2rem 4rem;
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .visitor {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+.visitor-text {
+  display: grid;
+  gap: 1.25rem;
+}
+.visitor-code {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.visitor pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.visitor-code .button {
+  justify-self: start;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .escrow[data-tone="wait"] .escrow-outcome::before,
+  .step[data-status="active"] .step-mark {
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  .choice:hover:not(:disabled) {
+    transform: translateY(-0.1875rem);
+  }
+}
+
+/* Wallet pay flow */
+.wallet {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+}
+.wallet .button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.wallet-account strong {
+  font-family: var(--code);
+  font-size: 0.95em;
+}
+.wallet-disconnect {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.1875rem;
+}
+.wallet-disconnect:hover {
+  color: var(--mid);
+}
+.wallet-sellers {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.wallet-sellers legend {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+.wallet-seller {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem 0.875rem;
+  padding: 1rem 1.25rem;
+  background: var(--strip);
+  cursor: pointer;
+}
+.wallet-seller:has(input:checked) {
+  box-shadow: inset 0.375rem 0 0 var(--rose);
+}
+.wallet-seller input {
+  grid-row: span 2;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.1875rem 0 0;
+  accent-color: var(--ink);
+}
+.wallet-seller-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.wallet-seller-note {
+  font-size: 1rem;
+}
+.wallet-sellers:disabled .wallet-seller {
+  cursor: progress;
+  opacity: 0.6;
+}
+.wallet-status {
+  min-height: 1.55em;
+  font-weight: 500;
+}
+.wallet-cli {
+  width: 100%;
+}
+.wallet-cli summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.wallet-cli[open] summary {
+  margin-bottom: 1rem;
+}

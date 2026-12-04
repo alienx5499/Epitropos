@@ -20,6 +20,11 @@ ALTER TABLE __escrows ADD COLUMN IF NOT EXISTS pay_to text;
 ALTER TABLE __escrows ADD COLUMN IF NOT EXISTS payout_tried_at timestamptz;
 ALTER TABLE __escrows ADD COLUMN IF NOT EXISTS measured jsonb;
 ALTER TABLE __escrows ADD COLUMN IF NOT EXISTS decision jsonb;
+-- Whether the verdict is counted in the seller's reputation. Rows from before the column came are
+-- null until the UPDATE below: final ones count as done, so history is not replayed.
+ALTER TABLE __escrows ADD COLUMN IF NOT EXISTS reputed bool;
+ALTER TABLE __escrows ALTER COLUMN reputed SET DEFAULT false;
+UPDATE __escrows SET reputed = state IN ('paid_out', 'refunded', 'refunded_late', 'refunded_direct', 'cancelled_by_agent') WHERE reputed IS NULL;
 CREATE TABLE IF NOT EXISTS __seller_spend (
   seller text PRIMARY KEY,
   reserved bigint NOT NULL
@@ -34,6 +39,7 @@ ON CONFLICT (seller) DO UPDATE SET reserved = GREATEST(__seller_spend.reserved, 
 CREATE INDEX IF NOT EXISTS __escrows_log_pending ON __escrows (updated_at) WHERE log_pending;
 CREATE INDEX IF NOT EXISTS __escrows_state_updated ON __escrows (state, updated_at);
 CREATE INDEX IF NOT EXISTS __escrows_uncosted ON __escrows (updated_at) WHERE NOT costed;
+CREATE INDEX IF NOT EXISTS __escrows_unreputed ON __escrows (updated_at) WHERE reputed = false;
 CREATE INDEX IF NOT EXISTS __escrows_unreceipted ON __escrows (updated_at) WHERE NOT (txs ? 'receipt');
 CREATE TABLE IF NOT EXISTS __ledger (
   at timestamptz NOT NULL,

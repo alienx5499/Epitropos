@@ -1,3 +1,4 @@
+import type { PaymentId } from "@epitropos/shared-kernel";
 import { StaleWrite } from "../../application/errors.ts";
 import type { StoredReputation } from "../../application/reputation-writer.ts";
 import {
@@ -28,27 +29,34 @@ export const readReputations = async (
   );
 };
 
-// Version 0 inserts and loses to any existing row; otherwise the WHERE clause lets one of two
-// racing writers win.
+// One statement saves the reputation and marks the escrow counted, and the mark is what gates the
+// save, so a verdict is counted once however often it is retried. Version 0 inserts and loses to
+// any existing row; otherwise the version check lets one of two racing writers win.
 export const writeReputation = async (
   sql: Sql,
-  table: string,
+  tables: { reputation: string; escrows: string },
   seller: string,
   rep: SellerReputation,
   expectedVersion: number,
-): Promise<void> => {
-  const record = encodeReputation(rep);
-  const rows =
+  paymentId: PaymentId,
+): Promise<boolean> => {
+  const { reputation, escrows } = tables;
+  const uncounted = `EXISTS (SELECT 1 FROM ${escrows} WHERE payment_id = $3 AND reputed = false)`;
+  const save =
     expectedVersion === 0
-      ? await sql(
-          `INSERT INTO ${table} (seller, version, record) VALUES ($1, 1, $2)
-           ON CONFLICT (seller) DO NOTHING RETURNING seller`,
-          [seller, record],
-        )
-      : await sql(
-          `UPDATE ${table} SET version = version + 1, record = $2, updated_at = now()
-           WHERE seller = $1 AND version = $3 RETURNING seller`,
-          [seller, record, expectedVersion],
-        );
-  if (rows.length === 0) throw new StaleWrite(seller);
+      ? `INSERT INTO ${reputation} (seller, version, record) SELECT $1, 1, $2 WHERE ${uncounted}
+         ON CONFLICT (seller) DO NOTHING RETURNING seller`
+      : `UPDATE ${reputation} SET version = version + 1, record = $2, updated_at = now()
+         WHERE seller = $1 AND version = $4 AND ${uncounted} RETURNING seller`;
+  const params = [seller, encodeReputation(rep), paymentId];
+  const rows = await sql(
+    `WITH saved AS (${save})
+     UPDATE ${escrows} SET reputed = true WHERE payment_id = $3 AND EXISTS (SELECT 1 FROM saved)
+     RETURNING payment_id`,
+    expectedVersion === 0 ? params : [...params, expectedVersion],
+  );
+  if (rows.length > 0) return true;
+  const mark = await sql(`SELECT reputed FROM ${escrows} WHERE payment_id = $1`, [paymentId]);
+  if (mark[0]?.reputed === false) throw new StaleWrite(seller);
+  return false;
 };

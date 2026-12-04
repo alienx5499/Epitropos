@@ -2,14 +2,14 @@ import { type Clock, tinybar } from "@epitropos/shared-kernel";
 import { amend, type Escrow, transition } from "../domain/escrow.ts";
 import { StaleWrite } from "./errors.ts";
 import type { EscrowStore, ScheduleStatusReader, TxFeeReader } from "./ports.ts";
-import { type ReputationWriter, reportVerdict } from "./reputation-writer.ts";
+import { type ReputationMirror, reportVerdict } from "./reputation-writer.ts";
 
 export type ReconcileDeps = {
   readonly store: EscrowStore;
   readonly statusReader: ScheduleStatusReader;
   readonly feeReader: TxFeeReader;
   readonly clock: Clock;
-  readonly reputation?: ReputationWriter;
+  readonly reputationMirror?: ReputationMirror;
 };
 
 type Status = { executedAt: Date | null; deleted: boolean; txId: string | null };
@@ -52,7 +52,7 @@ const bookRefund = async (deps: ReconcileDeps, e: Escrow, s: Status): Promise<Es
     amount: e.price,
     txId: s.txId,
   });
-  await reportVerdict(deps.reputation, next, s.executedAt);
+  await reportVerdict(deps, next, s.executedAt);
   return next;
 };
 

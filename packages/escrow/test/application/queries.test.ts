@@ -28,6 +28,7 @@ const readOnly = (store: EscrowStore): EscrowStore => {
     saveWithinSellerCap: deny,
     reputations: (s) => store.reputations(s),
     saveReputation: deny,
+    listUnreputed: (l) => store.listUnreputed(l),
   };
 };
 

@@ -8,7 +8,7 @@ import {
 import { neon } from "@neondatabase/serverless";
 import { StaleWrite } from "../../application/errors.ts";
 import type { EscrowStore } from "../../application/ports.ts";
-import type { StoredReputation } from "../../application/reputation-writer.ts";
+import { type StoredReputation, VERDICT_STATES } from "../../application/reputation-writer.ts";
 import type { AgentDecision } from "../../domain/decision.ts";
 import { type Escrow, type EscrowState, FINAL_STATES } from "../../domain/escrow.ts";
 import type { LedgerEntry, LedgerTotals } from "../../domain/ledger.ts";
@@ -275,7 +275,22 @@ export class PostgresEscrowStore implements EscrowStore {
     return readReputations(this.sql, this.reputation, sellers);
   }
 
-  saveReputation(seller: string, rep: SellerReputation, expectedVersion: number): Promise<void> {
-    return writeReputation(this.sql, this.reputation, seller, rep, expectedVersion);
+  saveReputation(
+    seller: string,
+    rep: SellerReputation,
+    expectedVersion: number,
+    paymentId: PaymentId,
+  ): Promise<boolean> {
+    const tables = { reputation: this.reputation, escrows: this.escrows };
+    return writeReputation(this.sql, tables, seller, rep, expectedVersion, paymentId);
+  }
+
+  async listUnreputed(limit: number): Promise<Escrow[]> {
+    const rows = await this.sql(
+      `SELECT ${COLUMNS} FROM ${this.escrows} WHERE reputed = false AND state = ANY($1)
+       ORDER BY updated_at LIMIT $2`,
+      [VERDICT_STATES, limit],
+    );
+    return rows.map(fromRow);
   }
 }

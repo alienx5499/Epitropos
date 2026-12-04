@@ -79,12 +79,15 @@ const storeKey = (raw: string): string => {
   }
 };
 
-// The store is the source of truth; the ENS mirror counts only when the store has no entry.
+// The store is the source of truth; the ENS mirror counts only when the store has no entry and
+// the name is one Epitropos itself writes the record for.
 const decide = (
   stored: StoredReputation | undefined,
   ens: EnsReputation,
+  mirrored: boolean,
 ): SellerReputation | null => {
   if (stored) return withEffectiveStatus(stored.rep);
+  if (!mirrored) return null;
   if (ens.kind === "invalid") return unreadableReputation();
   return ens.kind === "ok" ? ens.rep : null;
 };
@@ -94,13 +97,24 @@ export class EnsResolver implements PromiseDirectory {
   private readonly inFlight = new Map<string, Promise<EnsRead>>();
 
   // `reputations` is Epitropos's own record of each seller and wins over the ENS mirror; without
-  // it the mirror alone decides.
+  // it the mirror alone decides. `mirrored` lists the names whose ENS record may stand in for a
+  // missing store entry; null trusts every name's record.
   constructor(
     private readonly read: TextReader,
     private readonly clock: Clock,
     private readonly options: ParseOptions = {},
     private readonly reputations: ReputationSource | null = null,
+    private readonly mirrored: ReadonlySet<string> | null = null,
   ) {}
+
+  private reputationOf(
+    stored: Map<string, StoredReputation> | null | undefined,
+    name: string,
+    ens: EnsReputation,
+  ): SellerReputation | null {
+    const key = storeKey(name);
+    return decide(stored?.get(key), ens, this.mirrored === null || this.mirrored.has(key));
+  }
 
   // For quoting and paying: never a stale promise, since its payTo or price may have changed, and
   // never a pruned seller. If the store cannot be read, no seller is quoted.
@@ -117,7 +131,7 @@ export class EnsResolver implements PromiseDirectory {
             { ok: false, reason: "missing_record", detail: "reputation store unavailable" },
           ];
         }
-        const rep = decide(stored.get(storeKey(n)), r.ens);
+        const rep = this.reputationOf(stored, n, r.ens);
         return rep?.status === "pruned"
           ? [n, { ok: false, reason: "pruned", detail: PRUNED_DETAIL }]
           : [n, r.value];
@@ -130,7 +144,7 @@ export class EnsResolver implements PromiseDirectory {
   async display(name: string): Promise<PromiseRead> {
     const { reads, stored } = await this.gather([name]);
     const r = reads[0] as EnsRead;
-    const reputation = decide(stored?.get(storeKey(name)), r.ens);
+    const reputation = this.reputationOf(stored, name, r.ens);
     return { value: r.value, reputation, readAt: r.readAt, stale: r.stale };
   }
 

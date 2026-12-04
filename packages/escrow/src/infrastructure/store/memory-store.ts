@@ -1,7 +1,7 @@
 import type { Money, PaymentId } from "@epitropos/shared-kernel";
 import { StaleWrite } from "../../application/errors.ts";
 import type { EscrowStore } from "../../application/ports.ts";
-import type { StoredReputation } from "../../application/reputation-writer.ts";
+import { type StoredReputation, VERDICT_STATES } from "../../application/reputation-writer.ts";
 import { type Escrow, type EscrowState, FINAL_STATES } from "../../domain/escrow.ts";
 import { type LedgerEntry, type LedgerTotals, totals } from "../../domain/ledger.ts";
 import { owesReceipt } from "../../domain/receipt.ts";
@@ -17,6 +17,8 @@ export class MemoryEscrowStore implements EscrowStore {
   private readonly ledger = new Map<string, LedgerEntry>();
   private readonly reserved = new Map<string, bigint>();
   private readonly reputation = new Map<string, StoredReputation>();
+  // Escrows whose verdict is counted in `reputation`, like the reputed column.
+  private readonly reputed = new Set<PaymentId>();
 
   async insertIfAbsent(e: Escrow): Promise<{ inserted: boolean; escrow: Escrow }> {
     const existing = this.escrows.get(e.paymentId);
@@ -119,10 +121,19 @@ export class MemoryEscrowStore implements EscrowStore {
     seller: string,
     rep: SellerReputation,
     expectedVersion: number,
-  ): Promise<void> {
+    paymentId: PaymentId,
+  ): Promise<boolean> {
+    if (!this.escrows.has(paymentId) || this.reputed.has(paymentId)) return false;
     if ((this.reputation.get(seller)?.version ?? 0) !== expectedVersion) {
       throw new StaleWrite(seller);
     }
     this.reputation.set(seller, { rep, version: expectedVersion + 1 });
+    this.reputed.add(paymentId);
+    return true;
+  }
+
+  async listUnreputed(limit: number): Promise<Escrow[]> {
+    const final = await this.listByState(VERDICT_STATES, Number.MAX_SAFE_INTEGER);
+    return final.filter((e) => !this.reputed.has(e.paymentId)).slice(0, limit);
   }
 }

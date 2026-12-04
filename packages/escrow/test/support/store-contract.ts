@@ -254,37 +254,46 @@ export const escrowStoreContract = (name: string, make: () => EscrowStore): void
         (r) => applyVerdict(r, "pass", t0),
         emptyReputation(),
       );
+    const A = "a.epitropos.eth";
+    const seeded = async (store: EscrowStore, ...ns: number[]) => {
+      for (const n of ns) await store.insertIfAbsent(escrowFor(n));
+      return store;
+    };
 
     test("an unknown seller is absent, a saved one comes back with its version", async () => {
-      const store = make();
-      expect((await store.reputations(["a.epitropos.eth"])).size).toBe(0);
-      await store.saveReputation("a.epitropos.eth", rep(2), 0);
-      const hit = (await store.reputations(["a.epitropos.eth", "b.epitropos.eth"])).get(
-        "a.epitropos.eth",
-      );
+      const store = await seeded(make(), 1);
+      expect((await store.reputations([A])).size).toBe(0);
+      expect(await store.saveReputation(A, rep(2), 0, pid(1))).toBe(true);
+      const hit = (await store.reputations([A, "b.epitropos.eth"])).get(A);
       expect(hit?.version).toBe(1);
       expect(hit?.rep.passes).toBe(2);
     });
 
     test("a save with the wrong version is refused, the right one bumps it", async () => {
-      const store = make();
-      await store.saveReputation("a.epitropos.eth", rep(1), 0);
-      await expect(store.saveReputation("a.epitropos.eth", rep(2), 0)).rejects.toBeInstanceOf(
-        StaleWrite,
-      );
-      await expect(store.saveReputation("a.epitropos.eth", rep(2), 5)).rejects.toBeInstanceOf(
-        StaleWrite,
-      );
-      await store.saveReputation("a.epitropos.eth", rep(2), 1);
-      const hit = (await store.reputations(["a.epitropos.eth"])).get("a.epitropos.eth");
+      const store = await seeded(make(), 1, 2);
+      await store.saveReputation(A, rep(1), 0, pid(1));
+      await expect(store.saveReputation(A, rep(2), 0, pid(2))).rejects.toBeInstanceOf(StaleWrite);
+      await expect(store.saveReputation(A, rep(2), 5, pid(2))).rejects.toBeInstanceOf(StaleWrite);
+      expect(await store.saveReputation(A, rep(2), 1, pid(2))).toBe(true);
+      const hit = (await store.reputations([A])).get(A);
       expect(hit).toMatchObject({ version: 2 });
       expect(hit?.rep.passes).toBe(2);
     });
 
     test("a first save for a seller that has none and expects a version is refused", async () => {
-      await expect(make().saveReputation("z.epitropos.eth", rep(1), 3)).rejects.toBeInstanceOf(
-        StaleWrite,
-      );
+      const save = (await seeded(make(), 1)).saveReputation(A, rep(1), 3, pid(1));
+      await expect(save).rejects.toBeInstanceOf(StaleWrite);
+    });
+
+    test("an escrow's verdict counts once, and counted escrows leave the retry list", async () => {
+      const store = await seeded(make(), 1, 2, 3);
+      await store.save(transition(escrowFor(1), "refunded_direct"), 0);
+      await store.save({ ...escrowFor(2), state: "paid_out" }, 0);
+      expect((await store.listUnreputed(10)).map((e) => e.paymentId)).toEqual([pid(2)]);
+      expect(await store.saveReputation(A, rep(1), 0, pid(2))).toBe(true);
+      expect(await store.saveReputation(A, rep(2), 1, pid(2))).toBe(false);
+      expect((await store.reputations([A])).get(A)?.version).toBe(1);
+      expect(await store.listUnreputed(10)).toEqual([]);
     });
   });
 };

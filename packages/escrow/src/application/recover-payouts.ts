@@ -4,7 +4,7 @@ import { splitPayment } from "../domain/fee.ts";
 import { StaleWrite } from "./errors.ts";
 import { finishPayout, payoutMemo } from "./payout.ts";
 import type { EscrowStore, PayoutHistory, Payouts, ScheduleStatusReader } from "./ports.ts";
-import type { ReputationWriter } from "./reputation-writer.ts";
+import type { ReputationMirror } from "./reputation-writer.ts";
 
 export type RecoverPayoutsDeps = {
   readonly store: EscrowStore;
@@ -12,7 +12,7 @@ export type RecoverPayoutsDeps = {
   readonly history: PayoutHistory;
   readonly payouts: Payouts;
   readonly clock: Clock;
-  readonly reputation?: ReputationWriter;
+  readonly reputationMirror?: ReputationMirror;
 };
 
 // A Hedera transaction can reach consensus up to 120 s after its valid start; with mirror lag on

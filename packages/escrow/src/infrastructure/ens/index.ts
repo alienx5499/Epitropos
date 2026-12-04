@@ -1,2 +1,2 @@
 export * from "./ens-resolver.ts";
-export * from "./reputation-writer.ts";
+export * from "./reputation-mirror.ts";

@@ -18,6 +18,16 @@ const rpcUrl = (): string => {
   return url;
 };
 
+// The epitropos.eth subnames whose ENS reputation record Epitropos writes. Only these are mirrored,
+// and only their record may stand in for a seller the store has not seen.
+export const mirroredSellers = (): Set<string> =>
+  new Set(
+    (process.env.EPITROPOS_SELLERS ?? "")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+  );
+
 // Local sellers on http://localhost are for a laptop demo only, never on a deployment.
 const allowLocal = () => process.env.ALLOW_LOCAL_SELLERS === "1" && !process.env.VERCEL;
 
@@ -27,9 +37,13 @@ let quoting: EnsResolver | null = null;
 // For pages: needs only the public Sepolia RPC, so they can show live promises without any
 // Hedera key or database. It never decides a payment, so it reads reputation from ENS alone.
 export const directory = (): EnsResolver => {
-  display ??= new EnsResolver(viemTextReader(rpcUrl()), SystemClock, {
-    allowLocal: allowLocal(),
-  });
+  display ??= new EnsResolver(
+    viemTextReader(rpcUrl()),
+    SystemClock,
+    { allowLocal: allowLocal() },
+    null,
+    mirroredSellers(),
+  );
   return display;
 };
 
@@ -41,6 +55,7 @@ export const quoteDirectory = (reputations: ReputationSource): EnsResolver => {
     SystemClock,
     { allowLocal: allowLocal() },
     reputations,
+    mirroredSellers(),
   );
   return quoting;
 };

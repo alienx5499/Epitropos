@@ -56,6 +56,24 @@ describe("EnsResolver reputation", () => {
   );
   const NAME = "rates.epitropos.eth";
 
+  test("with an allowlist, only allowlisted names fall back to the ENS record", async () => {
+    const read = async (_n: string, key: string) =>
+      key === REPUTATION_KEY ? pruned : (records[key] ?? null);
+    const clock = new FixedClock(new Date("2026-12-05T09:00:00Z"));
+    const only = (names: string[]) =>
+      new EnsResolver(read, clock, {}, storeWith(null), new Set(names));
+    expect((await quoted(only([NAME])))?.ok).toBe(false);
+    expect((await quoted(only(["other.epitropos.eth"])))?.ok).toBe(true);
+    const garbled = new EnsResolver(
+      async (_n, key) => (key === REPUTATION_KEY ? "{not json" : (records[key] ?? null)),
+      clock,
+      {},
+      storeWith(null),
+      new Set([NAME]),
+    );
+    expect((await quoted(garbled))?.ok).toBe(false);
+  });
+
   test("refuses to quote a pruned seller with a fixed reason", async () => {
     const out = (await withReputation(pruned).lookup([NAME])).get(NAME);
     expect(out).toEqual({

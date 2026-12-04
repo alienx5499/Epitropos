@@ -33,7 +33,7 @@ export const finishAgentCancel = async (
     amount: e.price,
     txId: refund.txId,
   });
-  await reportVerdict(deps.reputation, done, at);
+  await reportVerdict(deps, done, at);
   return done;
 };
 

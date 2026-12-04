@@ -10,6 +10,7 @@ import {
   recoverAgentCancels,
   recoverPayouts,
   retryCheckLogs,
+  retryReputations,
 } from "@epitropos/escrow";
 import {
   CoinGeckoRate,
@@ -36,7 +37,7 @@ import { demoBuyer } from "./demo-buyer.ts";
 import { demoSellers, quoteDirectory } from "./directory.ts";
 import type { PaidCallDeps } from "./paid-call.ts";
 import { type Step, throttledSteps } from "./reconcile.ts";
-import { reputationWriter } from "./reputation.ts";
+import { reputationMirror } from "./reputation.ts";
 
 const need = (name: string): string => {
   const v = process.env[name];
@@ -107,7 +108,7 @@ const build = () => {
   // Local sellers on http://localhost are for a laptop demo only, never on a deployment.
   const allowLocal = process.env.ALLOW_LOCAL_SELLERS === "1" && !process.env.VERCEL;
   const topic = process.env.HCS_TOPIC_ID;
-  const reputation = reputationWriter(store);
+  const ensMirror = reputationMirror();
   const deps: PaidCallDeps = {
     store,
     clock: SystemClock,
@@ -124,7 +125,7 @@ const build = () => {
     gateway: x402OrgFacilitator(escrow),
     seller: new SellerClient({ allowLocal }),
     agent: agent(),
-    reputation: reputation ?? undefined,
+    reputationMirror: ensMirror ?? undefined,
   };
   // Parsed like every other account id, so a checksummed id pasted from HashPack still matches the
   // plain id payments carry; a typo fails at startup instead of counting as outside income.
@@ -154,7 +155,7 @@ const build = () => {
     topic: topic ?? null,
     runDemo,
     receipts: receipts(),
-    reputation,
+    reputationMirror: ensMirror,
   };
 };
 
@@ -168,7 +169,7 @@ export const app = () => {
 
 // For after(): keeps a serverless function alive until queued ENS reputation mirror writes finish.
 export const reputationSettled = (): Promise<void> =>
-  built?.reputation?.settled() ?? Promise.resolve();
+  built?.reputationMirror?.settled() ?? Promise.resolve();
 
 // Pages call this before reading, so refunds Hedera ran by itself show up without a cron job, and
 // a seller whose payout failed after the refund schedule was deleted still gets paid, and check
@@ -185,7 +186,7 @@ export const reconcileNow = throttledSteps(() => {
             statusReader: mirror,
             feeReader: mirror,
             clock: deps.clock,
-            reputation: deps.reputation,
+            reputationMirror: deps.reputationMirror,
           },
           50,
         ),
@@ -200,7 +201,7 @@ export const reconcileNow = throttledSteps(() => {
             history: mirror,
             payouts: deps.payouts,
             clock: deps.clock,
-            reputation: deps.reputation,
+            reputationMirror: deps.reputationMirror,
           },
           50,
         ),
@@ -215,12 +216,13 @@ export const reconcileNow = throttledSteps(() => {
             payouts: deps.payouts,
             history: mirror,
             clock: deps.clock,
-            reputation: deps.reputation,
+            reputationMirror: deps.reputationMirror,
           },
           50,
         ),
     ],
     ["check logs", () => retryCheckLogs({ store: deps.store, checkLog: deps.checkLog }, 5)],
+    ["reputation", () => retryReputations(deps, 20)],
   ];
   // Last, so escrows the steps above just made final get their receipt in the same run.
   if (receipts) {

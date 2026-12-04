@@ -2,7 +2,7 @@ import type { AccountId, Clock, PaymentId } from "@epitropos/shared-kernel";
 import { type Escrow, transition } from "../domain/escrow.ts";
 import { splitPayment } from "../domain/fee.ts";
 import type { EscrowStore, Payouts } from "./ports.ts";
-import { type ReputationWriter, reportVerdict } from "./reputation-writer.ts";
+import { type ReputationMirror, reportVerdict } from "./reputation-writer.ts";
 
 export const payoutMemo = (id: PaymentId) => `epitropos:payout:${id}`;
 
@@ -10,7 +10,7 @@ type PayoutDeps = {
   readonly store: EscrowStore;
   readonly payouts: Payouts;
   readonly clock: Clock;
-  readonly reputation?: ReputationWriter;
+  readonly reputationMirror?: ReputationMirror;
 };
 
 // Pays the seller share of an escrow whose refund schedule is gone and books fee and payout.
@@ -54,6 +54,6 @@ export const finishPayout = async (
       txId,
     });
   }
-  await reportVerdict(deps.reputation, paid, at);
+  await reportVerdict(deps, paid, at);
   return paid;
 };

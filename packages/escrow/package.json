@@ -12,6 +12,8 @@
     "@epitropos/shared-kernel": "workspace:*",
     "@hiero-ledger/sdk": "2.90.1",
     "@neondatabase/serverless": "1.2.2",
+    "@noble/curves": "1.9.1",
+    "@tachibtc/tachi-sdk-ts": "0.3.0",
     "@x402/core": "2.32.0",
     "@x402/hedera": "2.32.0",
     "viem": "2.58.8"

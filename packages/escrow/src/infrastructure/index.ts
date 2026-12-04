@@ -8,4 +8,6 @@ export * from "./hedera/mirror-node.ts";
 export * from "./seller/seller-client.ts";
 export * from "./store/memory-store.ts";
 export * from "./store/postgres-store.ts";
+export * from "./tachi/tachi-client.ts";
+export * from "./tachi/tachi-receipts.ts";
 export * from "./x402/x402-facilitator.ts";

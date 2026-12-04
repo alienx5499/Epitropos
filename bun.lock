@@ -61,6 +61,8 @@
         "@epitropos/shared-kernel": "workspace:*",
         "@hiero-ledger/sdk": "2.90.1",
         "@neondatabase/serverless": "1.2.2",
+        "@noble/curves": "1.9.1",
+        "@tachibtc/tachi-sdk-ts": "0.3.0",
         "@x402/core": "2.32.0",
         "@x402/hedera": "2.32.0",
         "viem": "2.58.8",
@@ -235,6 +237,8 @@
     "@scure/bip39": ["@scure/bip39@1.6.0", "", { "dependencies": { "@noble/hashes": "~1.8.0", "@scure/base": "~1.2.5" } }, "sha512-+lF0BbLiJNwVlev4eKelw1WWLaiKXw7sSl8T6FvBlWkdX+94aGJ4o8XjUdlyhTCjd8c+B3KT3JfS8P0bLRNU6A=="],
 
     "@swc/helpers": ["@swc/helpers@0.5.23", "", { "dependencies": { "tslib": "^2.8.0" } }, "sha512-5lSsMOTXURePglDfvuAQUqkGek9Hg2kksOYay2m0+XR++b2NWYL/4sWyuvVBIs8oKnJaxkdi9whaL/sqN13afw=="],
+
+    "@tachibtc/tachi-sdk-ts": ["@tachibtc/tachi-sdk-ts@0.3.0", "", {}, "sha512-xySZrcEDca+pL7/6Df4q+Kvu9yP/noo91ox79E0WPwG6fdyZZL8ph6RfMUuPc4wGgK2asu6/svGA6CG51+MOKg=="],
 
     "@types/bun": ["@types/bun@1.4.4", "", { "dependencies": { "bun-types": "1.4.4" } }, "sha512-9wkRDXUXK124pEnAutE6n/l18j+i9GC5IAHK8TmX/2nlySETmky0OU6yL5U8pW1AoKh++AN9auDCr647BfurjQ=="],
 

@@ -1,0 +1,132 @@
+import { Permanent, safeErrorText, Transient } from "@epitropos/shared-kernel";
+import { schnorr } from "@noble/curves/secp256k1";
+import {
+  bytesToHex,
+  type EVMCallRequest,
+  type EVMReceipt,
+  type EVMSigner,
+  type EVMTx,
+  type EVMTxCommon,
+  evmAddressFromPubKey,
+  evmTxHash,
+  MAX_GAS_PER_EVM_CALL,
+  MIN_GAS_PRICE,
+  maxGasFeeSats,
+  signEVMTx,
+  type TachiClient,
+  toBytes,
+} from "@tachibtc/tachi-sdk-ts";
+
+// The daemon calls the receipts adapter and the deploy script both need.
+export type TachiRpc = Pick<
+  TachiClient,
+  "evmCall" | "getAddressVtxos" | "getEvmNonce" | "sendEvmTx" | "getEvmReceipt"
+>;
+
+export type TachiKey = {
+  // x-only public key hex: owns the VTXOs.
+  readonly pubKey: string;
+  // msg.sender of the key's EVM transactions.
+  readonly address: string;
+  readonly sign: EVMSigner;
+};
+
+export type SendOptions = { readonly receiptTimeoutMs: number; readonly pollMs: number };
+
+// Blocks land about every 5 s; a minute covers a slow one with room.
+const DEFAULT_SEND: SendOptions = { receiptTimeoutMs: 60_000, pollMs: 1_000 };
+
+// Headroom over the simulated gas, as the Tachi docs advise.
+const GAS_HEADROOM = 1.2;
+
+export const tachiKey = (privateKeyHex: string): TachiKey => {
+  const secret = toBytes(privateKeyHex, "private key");
+  const pubKey = bytesToHex(schnorr.getPublicKey(secret));
+  return { pubKey, address: evmAddressFromPubKey(pubKey), sign: (h) => schnorr.sign(h, secret) };
+};
+
+// The SDK rejects with plain Errors; sort them so callers never parse SDK messages.
+export const classify = (err: unknown): Error => {
+  if (err instanceof Transient || err instanceof Permanent) return err;
+  const text = safeErrorText(err);
+  return /timed out|request failed|failed: 5\d\d/.test(text)
+    ? new Transient(text)
+    : new Permanent(text);
+};
+
+const rpcCall = async <T>(work: () => Promise<T>): Promise<T> => {
+  try {
+    return await work();
+  } catch (err) {
+    throw classify(err);
+  }
+};
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// The receipt endpoint rejects until the tx is in a block, so poll it up to the deadline.
+const waitForReceipt = async (rpc: TachiRpc, hash: string, o: SendOptions): Promise<EVMReceipt> => {
+  const deadline = Date.now() + o.receiptTimeoutMs;
+  for (;;) {
+    try {
+      return await rpc.getEvmReceipt(hash);
+    } catch (err) {
+      if (Date.now() >= deadline) {
+        throw new Transient(
+          `no receipt for ${hash} after ${o.receiptTimeoutMs} ms: ${safeErrorText(err)}`,
+        );
+      }
+    }
+    await sleep(o.pollMs);
+  }
+};
+
+// Simulates first, because a reverted tx still spends its inputs, gas and nonce. Then spends every
+// spendable VTXO of the key, sends the change back to it, and waits for a successful receipt.
+export const sendEvm = async (
+  rpc: TachiRpc,
+  key: TachiKey,
+  sim: Omit<EVMCallRequest, "from">,
+  build: (common: EVMTxCommon) => EVMTx,
+  o: SendOptions = DEFAULT_SEND,
+): Promise<{ hash: string; receipt: EVMReceipt }> => {
+  const [simulated, owned, nonce] = await Promise.all([
+    rpcCall(() => rpc.evmCall({ ...sim, from: key.address })),
+    rpcCall(() => rpc.getAddressVtxos(key.pubKey)),
+    rpcCall(() => rpc.getEvmNonce(key.pubKey)),
+  ]);
+  if (simulated.status !== 1) {
+    throw new Permanent(`simulation failed: ${simulated.error ?? "reverted"}`);
+  }
+  const gasLimit = BigInt(Math.ceil(simulated.gas_used * GAS_HEADROOM));
+  if (gasLimit > MAX_GAS_PER_EVM_CALL) throw new Permanent(`needs ${gasLimit} gas, over the cap`);
+
+  const spendable = owned.vtxos.filter((v) => !v.spent && !v.locked);
+  const total = spendable.reduce((sum, v) => sum + BigInt(v.amount), 0n);
+  const fee = maxGasFeeSats({ gasLimit, gasPrice: MIN_GAS_PRICE });
+  if (total < fee) throw new Permanent(`key holds ${total} spendable sats, gas needs ${fee}`);
+  const change = total - fee;
+
+  const signed = await signEVMTx(
+    build({
+      inputs: spendable.map((v) => v.id),
+      outputs: change > 0n ? [{ owner: key.pubKey, amount: change }] : [],
+      pubKey: key.pubKey,
+      nonce,
+      gasLimit,
+      gasPrice: MIN_GAS_PRICE,
+    }),
+    key.sign,
+  );
+  const sent = await rpcCall(() => rpc.sendEvmTx(signed));
+  const check = sent.result as { code?: number; log?: string } | undefined;
+  // Usually a race with another sender over the same VTXOs or nonce; the next run tries again.
+  if (check?.code) throw new Transient(`broadcast refused (${check.code}): ${check.log ?? ""}`);
+
+  const hash = await evmTxHash(signed);
+  const receipt = await waitForReceipt(rpc, hash, o);
+  if (receipt.status !== 1) {
+    throw new Permanent(`tx ${hash} failed on chain: ${receipt.error ?? "reverted"}`);
+  }
+  return { hash, receipt };
+};

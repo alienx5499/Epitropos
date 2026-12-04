@@ -131,7 +131,6 @@
 /* The credits sit on the same sand as the creatures, with no rule between them. */
 .footer-credits {
   padding: 0 0 1.75rem;
-  background: var(--paper-2);
 }
 /* Left: the name, set like a small sign. */
 .footer-mark {
@@ -188,7 +187,7 @@
       ellipse at 50% 100%,
       transparent 60%,
       color-mix(in srgb, var(--sheet) 85%, transparent) 62% 70%,
-      transparent 72%
+      transparent 80%
     )
     0 0 / var(--w) 100% repeat-x;
 }
@@ -277,7 +276,18 @@
 }
 .footer-sand {
   padding: 0 0 0.5rem;
-  background: var(--paper-2);
+}
+/* A fine grain on the sand: a seamless tile under a veil of the plain sand colour, so the tone
+   stays the same and only the speckle shows through. */
+.footer-sand,
+.footer-credits {
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--paper-2) 80%, transparent),
+      color-mix(in srgb, var(--paper-2) 80%, transparent)
+    ),
+    url("/art/sand-grain-512.webp") 0 0 / 384px 384px;
+  background-color: var(--paper-2);
 }
 /* Five crabs spaced along the wet edge of the sand, not quite in a line. The snail, the two
    starfish and a washed-up receipt fill the four gaps between them, one each, centred on a gap by
@@ -288,7 +298,7 @@
   position: relative;
   z-index: 4;
   max-width: 72rem;
-  margin: -2rem auto 2.6rem;
+  margin: -2rem auto 5.2rem;
   padding: 0 var(--pad);
 }
 .shore-crabs {
@@ -312,6 +322,28 @@
 .shore-friends .friend-snail {
   --gap: 0.5;
   --crab-w: 2.8rem;
+  animation: snail-crawl 90s linear infinite;
+}
+/* The snail creeps right across its gap, turns round and creeps back; it stops while hidden. */
+.shore-friends .friend-snail[data-down] {
+  animation-play-state: paused;
+}
+@keyframes snail-crawl {
+  0% {
+    transform: translateX(-2.5rem);
+  }
+  48% {
+    transform: translateX(2.5rem);
+  }
+  50% {
+    transform: translateX(2.5rem) scaleX(-1);
+  }
+  98% {
+    transform: translateX(-2.5rem) scaleX(-1);
+  }
+  100% {
+    transform: translateX(-2.5rem);
+  }
 }
 .shore-friends .friend-pale {
   --gap: 1.5;
@@ -348,6 +380,43 @@
   }
   .shore-friends .friend-receipt {
     --crab-w: 3.4rem;
+  }
+}
+.beach-props {
+  position: absolute;
+  inset: 0 var(--pad);
+  pointer-events: none;
+}
+/* Shells and driftwood in the empty sand. A prop with a phone place sits on a third row under the
+   friends; the rest wait for a wide screen. */
+.beach {
+  display: none;
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  rotate: var(--r);
+  translate: -50% 0;
+}
+.beach img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.beach-phone {
+  display: block;
+  left: var(--mx);
+  top: var(--my);
+  width: var(--mw);
+  rotate: var(--mr);
+}
+@media (min-width: 640px) {
+  .beach {
+    display: block;
+    left: var(--x);
+    top: var(--y);
+    width: var(--w);
+    rotate: var(--r);
   }
 }
 .shore-crabs .crab:nth-child(even) {
@@ -393,22 +462,13 @@
   font-weight: 500;
   letter-spacing: 0;
 }
-/* Each chip is as wide as its own logo; rows wrap and stay left-aligned. */
+/* Each chip is as wide as its own logo, with the same gap between every chip. */
 .built-with ul {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   padding: 0;
   list-style: none;
-}
-/* Wide screens: the main five on the first row, the rest below. Columns line up on their left
-   edges, but each chip stays as wide as its own logo. */
-@media (min-width: 860px) {
-  .built-with ul {
-    display: grid;
-    grid-template-columns: repeat(5, max-content);
-    justify-items: start;
-  }
 }
 /* Every chip the same height, every logo the same height, every name the same size. */
 .logo-chip {
@@ -665,6 +725,7 @@
   .sea-swell,
   .sea-foam,
   .sea-glint,
+  .shore-friends .friend-snail,
   .sun-a {
     animation: none;
   }

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
 import { Sprite } from "./art.tsx";
+import { BeachProps } from "./beach-props.tsx";
 import { ConnectHashpack } from "./connect-hashpack.tsx";
 import { Crabs } from "./crabs.tsx";
 import { FooterClouds } from "./footer-clouds.tsx";
@@ -153,6 +154,7 @@ export function SiteFooter() {
               className="shore-crabs"
             />
             <ShoreFriends className="shore-friends" />
+            <BeachProps />
           </div>
         </div>
         <div className="footer-credits">
@@ -177,23 +179,26 @@ export function SiteFooter() {
             </div>
             <section className="built-with" aria-labelledby="built-title">
               <h2 id="built-title">Built with</h2>
-              <ul>
-                {BUILT_WITH.map((t) => (
-                  <li key={t.name}>
-                    <a
-                      className="logo-chip"
-                      href={t.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      title={t.use}
-                    >
-                      {/* biome-ignore lint/performance/noImgElement: small static vector logo */}
-                      <img src={`/logos/${t.logo}`} alt={"word" in t ? "" : t.name} height={20} />
-                      {"word" in t ? <span>{t.name}</span> : null}
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              {/* The main five on the first row, the rest below; every gap the same. */}
+              {[BUILT_WITH.slice(0, 5), BUILT_WITH.slice(5)].map((row) => (
+                <ul key={row[0]?.name}>
+                  {row.map((t) => (
+                    <li key={t.name}>
+                      <a
+                        className="logo-chip"
+                        href={t.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        title={t.use}
+                      >
+                        {/* biome-ignore lint/performance/noImgElement: small static vector logo */}
+                        <img src={`/logos/${t.logo}`} alt={"word" in t ? "" : t.name} height={20} />
+                        {"word" in t ? <span>{t.name}</span> : null}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ))}
             </section>
           </div>
         </div>

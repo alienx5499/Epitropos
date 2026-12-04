@@ -82,6 +82,16 @@ const SPRITES = {
   "sun-b": [284, 282, [150, 300]],
   "gull-up": [359, 221, [180, 360]],
   "gull-down": [359, 221, [180, 360]],
+  "beach-scallop": [323, 245, [64, 128]],
+  "beach-cone": [321, 204, [64, 128]],
+  "beach-pebbles": [309, 193, [64, 128]],
+  "beach-driftwood": [345, 180, [64, 128]],
+  "beach-seaweed": [345, 221, [64, 128]],
+  "beach-bottle": [298, 264, [64, 128]],
+  "beach-sanddollar": [297, 253, [64, 128]],
+  "beach-footprints": [350, 241, [64, 128]],
+  "beach-castle": [375, 290, [64, 128]],
+  "beach-urchin": [306, 227, [64, 128]],
   page1: [2033, 1153, [120, 240]],
   page2: [2089, 979, [120, 240]],
   page3: [1862, 1213, [120, 240]],
@@ -97,11 +107,13 @@ export function Sprite({
   name,
   vw,
   className,
+  style,
   priority,
 }: {
   name: SpriteName;
   vw: number;
   className?: string;
+  style?: CSSProperties;
   priority?: boolean;
 }) {
   const [w, h, widths] = SPRITES[name];
@@ -112,6 +124,7 @@ export function Sprite({
       ratio={[w, h]}
       sizes={`${vw}vw`}
       className={className}
+      style={style}
       priority={priority}
     />
   );

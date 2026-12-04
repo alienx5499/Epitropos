@@ -77,6 +77,17 @@ describe("reconcileRefunds", () => {
     expect(must(await deps.store.get(pid(1))).costed).toBe(true);
   });
 
+  test("a receipt written on another chain is not a Hedera cost", async () => {
+    const deps = setup();
+    await stored(deps.store, 1, "refunded_direct", {
+      txs: { refund: "0.0.1@1.3", receipt: "0xabc" },
+    });
+    deps.feeReader.set("0.0.1@1.3", tinybar(10_000n));
+    await reconcileRefunds(deps);
+    expect(deps.feeReader.calls).toEqual([["0.0.1@1.3"]]);
+    expect(must(await deps.store.get(pid(1))).costed).toBe(true);
+  });
+
   test("an escrow with a fee the mirror has not indexed yet waits for the next run", async () => {
     const deps = setup();
     await stored(deps.store, 1, "refunded_direct", {

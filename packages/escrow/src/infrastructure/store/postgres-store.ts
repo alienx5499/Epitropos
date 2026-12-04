@@ -147,6 +147,18 @@ export class PostgresEscrowStore implements EscrowStore {
     return rows.map(fromRow);
   }
 
+  // Mirrors owesReceipt; the partial index keeps this to escrows still without a receipt.
+  async listUnreceipted(limit: number): Promise<Escrow[]> {
+    const rows = await this.sql(
+      `SELECT ${COLUMNS} FROM ${this.escrows}
+       WHERE NOT txs ? 'receipt' AND state = ANY($1) AND verdict IS NOT NULL AND txs ? 'log'
+         AND txs ? (CASE WHEN state = 'paid_out' THEN 'payout' ELSE 'refund' END)
+       ORDER BY updated_at LIMIT $2`,
+      [FINAL_STATES, limit],
+    );
+    return rows.map(fromRow);
+  }
+
   async appendLedger(r: LedgerEntry): Promise<void> {
     await this.sql(
       `INSERT INTO ${this.ledger} (at, payment_id, kind, payer, amount, tx_id)

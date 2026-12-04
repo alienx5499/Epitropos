@@ -127,6 +127,35 @@ export const escrowStoreContract = (name: string, make: () => EscrowStore): void
       expect(await store.listUncosted(0)).toHaveLength(0);
     });
 
+    test("listUnreceipted returns escrows that owe a receipt, least recently saved first", async () => {
+      const store = make();
+      const fail = { kind: "fail", reasons: ["stale"] } as const;
+      const owed = (n: number, patch: Partial<Escrow>): Escrow => ({
+        ...escrowFor(n),
+        state: "refunded",
+        verdict: fail,
+        txs: { log: `0.0.1@4.${n}`, refund: `0.0.1@9.${n}` },
+        ...patch,
+      });
+      await store.insertIfAbsent(owed(1, {}));
+      await store.insertIfAbsent(owed(2, { state: "paid_out", verdict: { kind: "pass" } }));
+      await store.insertIfAbsent(
+        owed(3, { txs: { log: "0.0.1@4.3", refund: "0.0.1@9.3", receipt: "0xab" } }),
+      );
+      await store.insertIfAbsent(owed(4, { state: "refunded_direct", verdict: null }));
+      await store.insertIfAbsent(owed(5, { state: "failed" }));
+      await store.insertIfAbsent(owed(6, { txs: { refund: "0.0.1@9.6" }, logPending: true }));
+      await store.insertIfAbsent(owed(7, { state: "refunded_late", txs: { log: "0.0.1@4.7" } }));
+      await store.insertIfAbsent(
+        owed(8, { state: "paid_out", txs: { log: "0.0.1@4.8", payout: "0.0.1@3.8" } }),
+      );
+      await store.save(amend(owed(1, {}), { costed: true }), 0);
+      const got = await store.listUnreceipted(10);
+      expect(got.map((e) => e.paymentId)).toEqual([pid(8), pid(1)]);
+      expect((await store.listUnreceipted(1)).map((e) => e.paymentId)).toEqual([pid(8)]);
+      expect(await store.listUnreceipted(0)).toHaveLength(0);
+    });
+
     test("save keeps txs, verdict, expiry and flags", async () => {
       const store = make();
       const e = escrowFor(1);

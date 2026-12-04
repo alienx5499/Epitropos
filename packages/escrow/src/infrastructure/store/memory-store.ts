@@ -3,6 +3,7 @@ import { StaleWrite } from "../../application/errors.ts";
 import type { EscrowStore } from "../../application/ports.ts";
 import { type Escrow, type EscrowState, FINAL_STATES } from "../../domain/escrow.ts";
 import { type LedgerEntry, type LedgerTotals, totals } from "../../domain/ledger.ts";
+import { owesReceipt } from "../../domain/receipt.ts";
 
 const rowKey = (r: LedgerEntry) => `${r.paymentId}|${r.kind}`;
 
@@ -50,6 +51,10 @@ export class MemoryEscrowStore implements EscrowStore {
   async listUncosted(limit: number): Promise<Escrow[]> {
     const final = await this.listByState(FINAL_STATES, Number.MAX_SAFE_INTEGER);
     return final.filter((e) => !e.costed).slice(0, limit);
+  }
+
+  async listUnreceipted(limit: number): Promise<Escrow[]> {
+    return [...this.escrows.values()].filter(owesReceipt).slice(0, limit);
   }
 
   async appendLedger(row: LedgerEntry): Promise<void> {

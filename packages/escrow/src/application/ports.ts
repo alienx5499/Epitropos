@@ -3,6 +3,7 @@ import type { FailReason, SellerResponse } from "../domain/check.ts";
 import type { Escrow, EscrowState } from "../domain/escrow.ts";
 import type { LedgerEntry, LedgerTotals } from "../domain/ledger.ts";
 import type { PromiseParse, SellerPromise } from "../domain/promise.ts";
+import type { VerdictReceipt } from "../domain/receipt.ts";
 
 export type SettledPayment = {
   paymentId: PaymentId;
@@ -75,6 +76,12 @@ export interface CheckLog {
   append(e: CheckLogEntry): Promise<{ sequence: number; txId: string }>;
 }
 
+export interface ReceiptLedger {
+  // Idempotent per paymentId. Maps each id to the tx hash that wrote it, or null when it was
+  // already on chain.
+  record(rs: readonly VerdictReceipt[]): Promise<Map<PaymentId, string | null>>;
+}
+
 export interface PromiseDirectory {
   // Batched and cached.
   lookup(names: readonly string[]): Promise<Map<string, PromiseParse>>;
@@ -103,6 +110,9 @@ export interface EscrowStore {
   listLogPending(limit: number): Promise<Escrow[]>;
   // Final escrows whose Hedera fees are not booked yet.
   listUncosted(limit: number): Promise<Escrow[]>;
+  // Final escrows with a verdict, a logged check and a booked payout or refund, whose receipt is
+  // not written yet.
+  listUnreceipted(limit: number): Promise<Escrow[]>;
   // Keeps one row per payment id and kind.
   appendLedger(row: LedgerEntry): Promise<void>;
   ledgerPage(

@@ -6,6 +6,7 @@ export * from "./open-escrow.ts";
 export * from "./payout.ts";
 export * from "./ports.ts";
 export * from "./reconcile-refunds.ts";
+export * from "./record-receipts.ts";
 export * from "./recover-payouts.ts";
 export * from "./retry-check-logs.ts";
 export * from "./run-check.ts";

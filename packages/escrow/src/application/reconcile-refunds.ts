@@ -12,9 +12,12 @@ export type ReconcileDeps = {
 
 type Status = { executedAt: Date | null; deleted: boolean; txId: string | null };
 
-// The buyer pays for the payment transaction; every other one is paid by the escrow account.
+// The buyer pays for the payment transaction and the receipt lives on another chain; every other
+// one is a Hedera transaction paid by the escrow account.
 const escrowTxIds = (e: Escrow): string[] =>
-  Object.entries(e.txs).flatMap(([kind, id]) => (kind !== "payment" && id ? [id] : []));
+  Object.entries(e.txs).flatMap(([kind, id]) =>
+    kind !== "payment" && kind !== "receipt" && id ? [id] : [],
+  );
 
 const needsRefundTx = (e: Escrow) => e.state === "refunded_late" && !e.txs.refund;
 

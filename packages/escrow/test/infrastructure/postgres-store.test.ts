@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { type AccountId, tinybar } from "@epitropos/shared-kernel";
 import type { EscrowStore } from "../../src/application/ports.ts";
-import { transition } from "../../src/domain/escrow.ts";
+import { FINAL_STATES, transition } from "../../src/domain/escrow.ts";
 import { MemoryEscrowStore } from "../../src/infrastructure/store/memory-store.ts";
 import { migrate } from "../../src/infrastructure/store/migrate.ts";
 import {
@@ -101,6 +101,18 @@ describe("postgres queries", () => {
     const page = await new PostgresEscrowStore(sql).ledgerPage(null, 50);
     expect(seen[0]).toContain(51);
     expect(page).toEqual({ rows: [], next: null });
+  });
+
+  test("unreceipted escrows are one bounded query over the final states", async () => {
+    const seen: { text: string; params: unknown[] }[] = [];
+    const sql: Sql = async (text, params) => {
+      seen.push({ text, params });
+      return [];
+    };
+    expect(await new PostgresEscrowStore(sql).listUnreceipted(10)).toEqual([]);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.params).toEqual([FINAL_STATES, 10]);
+    expect(seen[0]?.text).toContain("NOT txs ? 'receipt'");
   });
 
   test("ids in a page cursor are compared byte by byte, like the memory store", () => {

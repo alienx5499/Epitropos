@@ -12,7 +12,7 @@ export type EscrowState =
   | "refunded_late"
   | "refunded_direct";
 
-export type TxKind = "payment" | "schedule" | "cancel" | "payout" | "refund" | "log";
+export type TxKind = "payment" | "schedule" | "cancel" | "payout" | "refund" | "log" | "receipt";
 
 export type Escrow = {
   readonly paymentId: PaymentId;

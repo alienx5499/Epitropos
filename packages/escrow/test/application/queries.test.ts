@@ -21,6 +21,7 @@ const readOnly = (store: EscrowStore): EscrowStore => {
     listByState: (s, l) => store.listByState(s, l),
     listLogPending: (l) => store.listLogPending(l),
     listUncosted: (l) => store.listUncosted(l),
+    listUnreceipted: (l) => store.listUnreceipted(l),
     ledgerPage: (c, l) => store.ledgerPage(c, l),
     ledgerTotals: (b) => store.ledgerTotals(b),
   };

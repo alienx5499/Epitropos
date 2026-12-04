@@ -7,11 +7,13 @@ import type {
   Payouts,
   PromiseDirectory,
   PromiseParse,
+  ReceiptLedger,
   RefundClock,
   ScheduleStatusReader,
   SellerGateway,
   SellerResponse,
   TxFeeReader,
+  VerdictReceipt,
 } from "@epitropos/escrow";
 import type { AccountId, Money, PaymentId } from "@epitropos/shared-kernel";
 
@@ -197,5 +199,32 @@ export class FakePayoutHistory implements PayoutHistory {
   async sentWithMemo(q: PayoutQuery): Promise<string | null> {
     this.calls.push(q);
     return this.known.get(q.memo) ?? null;
+  }
+}
+
+export class FakeReceiptLedger implements ReceiptLedger {
+  readonly batches: (readonly VerdictReceipt[])[] = [];
+  private readonly onChain = new Set<PaymentId>();
+  private readonly failures = new Failures();
+  private written = 0;
+
+  failNext(error: Error, times = 1): void {
+    this.failures.queue(error, times);
+  }
+
+  // The chain already holds this id, as after a crash between the write and the store save.
+  alreadyOnChain(id: PaymentId): void {
+    this.onChain.add(id);
+  }
+
+  async record(rs: readonly VerdictReceipt[]): Promise<Map<PaymentId, string | null>> {
+    this.failures.check();
+    this.batches.push(rs);
+    const out = new Map<PaymentId, string | null>();
+    for (const r of rs) {
+      out.set(r.paymentId, this.onChain.has(r.paymentId) ? null : `0xreceipt${++this.written}`);
+      this.onChain.add(r.paymentId);
+    }
+    return out;
   }
 }

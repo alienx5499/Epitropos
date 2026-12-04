@@ -80,12 +80,13 @@ const build = () => {
   };
   // Built on first press, so a deployment without a demo buyer still serves every other page.
   let demo: ReturnType<typeof demoRunner> | null = null;
-  const runDemo = (kind: string, origin: string) => {
+  const runDemo = (kind: string) => {
     demo ??= demoRunner(
       demoBuyer(deps, need("BUYER_ACCOUNT_ID"), need("BUYER_PRIVATE_KEY"), "2000000000"),
       sellers,
+      new URL(need("APP_URL")).origin,
     );
-    return demo(kind, origin);
+    return demo(kind);
   };
   return { deps, mirror, builders, escrow, topic: topic ?? null, runDemo };
 };

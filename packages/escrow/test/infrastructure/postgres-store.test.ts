@@ -127,10 +127,10 @@ if (live) {
     made.push(prefix);
     return lazy(prefix);
   });
+  // One DROP for every throwaway table: a round trip per table to Neon outran the 5 s hook limit.
   afterAll(async () => {
-    for (const p of made) {
-      await sql(`DROP TABLE IF EXISTS ${p}escrows`, []);
-      await sql(`DROP TABLE IF EXISTS ${p}ledger`, []);
-    }
-  });
+    if (made.length === 0) return;
+    const tables = made.flatMap((p) => [`${p}escrows`, `${p}ledger`]).join(", ");
+    await sql(`DROP TABLE IF EXISTS ${tables}`, []);
+  }, 30_000);
 }

@@ -3,6 +3,7 @@
 import { formatHbar, tinybar } from "@epitropos/shared-kernel";
 import { useState } from "react";
 import { PAY_ERROR_TEXT, payCall } from "../lib/visitor-pay.ts";
+import { Sprite } from "./art.tsx";
 import { CliCommand } from "./cli-command.tsx";
 import { EscrowSteps, EscrowTimeline } from "./escrow-timeline.tsx";
 import { useWallet } from "./wallet-provider.tsx";
@@ -87,6 +88,9 @@ export function DemoPanel({ sellers }: { sellers: readonly SellerOffer[] }) {
   return (
     <div className="demo-grid">
       <div className="sheet demo-controls">
+        <span className="demo-cutout" aria-hidden="true">
+          <Sprite name="buyer-token" vw={5} />
+        </span>
         {hashpack.enabled ? (
           <fieldset className="payer" disabled={busy}>
             <legend>Who pays</legend>

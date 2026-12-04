@@ -70,6 +70,36 @@
   gap: 1.125rem;
   rotate: -0.3deg;
 }
+/* The buyer with its coin, a paper cut-out taped over the sheet's top right corner. */
+.demo-cutout {
+  position: absolute;
+  z-index: 1;
+  top: -2rem;
+  right: -0.75rem;
+  width: 3.75rem;
+  rotate: 7deg;
+  filter: drop-shadow(2px 3px 0 var(--shadow));
+  pointer-events: none;
+}
+.demo-cutout::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  bottom: 0.25rem;
+  left: -0.25rem;
+  width: 2.75rem;
+  height: 0.875rem;
+  background: color-mix(in srgb, var(--paper-2) 70%, var(--soft));
+  opacity: 0.85;
+  rotate: -14deg;
+}
+@media (max-width: 640px) {
+  .demo-cutout {
+    right: 0.25rem;
+    width: 3rem;
+  }
+}
+
 /* Who pays: two hand-cut segments, the chosen one inked in. */
 .payer {
   display: inline-grid;

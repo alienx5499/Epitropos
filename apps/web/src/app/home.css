@@ -220,13 +220,7 @@
 }
 .step-link-id {
   font-variant-numeric: tabular-nums;
-  text-decoration: underline;
-  text-decoration-thickness: 0.09em;
-  text-underline-offset: 0.2em;
   overflow-wrap: anywhere;
-}
-.step-link:hover .step-link-id {
-  color: var(--mid);
 }
 
 /* Refund clock: the art set's hourglass, draining with the real countdown. */
@@ -595,9 +589,6 @@
   background: none;
   color: var(--ink);
   font-weight: 600;
-  text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 0.1875rem;
 }
 .wallet-disconnect:hover {
   color: var(--mid);

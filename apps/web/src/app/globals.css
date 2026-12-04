@@ -22,6 +22,8 @@
   --wide: 85rem;
   --gap-section: clamp(6rem, 11vw, 11rem);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Two loose pen strokes, drawn under nav links. */
+  --pen: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%2012'%20preserveAspectRatio='none'%3E%3Cg%20fill='none'%20stroke='black'%20stroke-width='1.6'%20stroke-linecap='round'%3E%3Cpath%20vector-effect='non-scaling-stroke'%20d='M1%207%20C%2014%203,%2026%2010,%2040%206%20S%2066%203,%2079%207%20S%2094%209,%2099%204'/%3E%3Cpath%20vector-effect='non-scaling-stroke'%20d='M4%2010%20C%2030%208,%2062%2011,%2097%208'/%3E%3C/g%3E%3C/svg%3E");
   color-scheme: light;
 }
 *,
@@ -83,11 +85,43 @@ h3 {
 }
 a {
   color: inherit;
-  text-decoration-thickness: 0.09em;
-  text-underline-offset: 0.2em;
 }
-a:hover {
-  color: var(--mid);
+/* Text links (never buttons): no underline and no line at rest. A hand-drawn pen stroke draws in
+   under the link on hover or keyboard focus, and wipes away when the pointer leaves. One rule for
+   the whole site, nav included. */
+:is(a:not(.button, .brand, .skip-link, .step-link), .step-link-id, .wallet-disconnect) {
+  position: relative;
+  text-decoration: none;
+}
+:is(a:not(.button, .brand, .skip-link, .step-link), .step-link-id, .wallet-disconnect)::after {
+  content: "";
+  position: absolute;
+  inset: auto -4% -0.3em;
+  height: 0.65em;
+  background: var(--pen-ink, var(--mid));
+  mask: var(--pen) center / 100% 100% no-repeat;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.45s cubic-bezier(0.65, 0, 0.35, 1);
+  pointer-events: none;
+}
+:is(a:not(.button, .brand, .skip-link, .step-link), .wallet-disconnect):is(
+  :hover,
+  :focus-visible
+)::after,
+.step-link:is(:hover, :focus-visible) .step-link-id::after {
+  clip-path: inset(0 0 0 0);
+}
+.site-header nav a::after {
+  inset: auto -4% 0.3rem;
+}
+.site-footer,
+.on-ink {
+  --pen-ink: var(--soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(a, .step-link-id, .wallet-disconnect)::after {
+    transition: none;
+  }
 }
 :focus-visible {
   outline: 0.1875rem solid var(--mid);
@@ -190,22 +224,15 @@ button {
   width: 2.25rem;
   height: 2.25rem;
 }
-.site-footer a:hover {
-  color: var(--soft);
-}
 .site-header nav {
   display: flex;
-  gap: clamp(1rem, 3vw, 2.25rem);
+  gap: clamp(1.25rem, 3vw, 2.25rem);
 }
 .site-header nav a {
-  padding: 0.625rem 0;
-  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
   font-weight: 500;
-}
-.site-header nav a[aria-current="page"],
-.site-header nav a:hover {
-  text-decoration: underline;
-  text-decoration-color: var(--mid);
 }
 .site-footer {
   position: relative;

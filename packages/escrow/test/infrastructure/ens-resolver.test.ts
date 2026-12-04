@@ -91,14 +91,46 @@ describe("EnsResolver", () => {
     expect(reads).toHaveLength(6);
   });
 
-  test("a read error after the cache expired serves the last good value", async () => {
-    const { resolver, reads, clock, failReads } = setup();
+  test("a fresh read says when it happened; a cache hit keeps that time", async () => {
+    const { resolver, clock } = setup();
+    const first = await resolver.display("rates.epitropos.eth");
+    expect(first.readAt).toEqual(new Date("2026-12-05T09:00:00Z"));
+    clock.advance(30_000);
+    const hit = await resolver.display("rates.epitropos.eth");
+    expect(hit.readAt).toEqual(new Date("2026-12-05T09:00:00Z"));
+    expect(hit.stale).toBe(false);
+  });
+
+  test("display serves the last good read, marked stale, for up to 5 minutes of RPC failure", async () => {
+    const { resolver, clock, failReads } = setup();
+    await resolver.lookup(["rates.epitropos.eth"]);
+    clock.advance(4 * 60_000);
+    failReads(true);
+    const out = await resolver.display("rates.epitropos.eth");
+    expect(out.value.ok).toBe(true);
+    expect(out.stale).toBe(true);
+    expect(out.readAt).toEqual(new Date("2026-12-05T09:00:00Z"));
+  });
+
+  test("past 5 minutes a failed read is a failure, even for display", async () => {
+    const { resolver, clock, failReads } = setup();
+    await resolver.lookup(["rates.epitropos.eth"]);
+    clock.advance(5 * 60_000 + 1);
+    failReads(true);
+    expect(await resolver.display("rates.epitropos.eth")).toEqual({
+      value: { ok: false, reason: "missing_record", detail: "ens read failed" },
+      readAt: null,
+      stale: false,
+    });
+  });
+
+  test("lookup, used to quote and pay, never returns a stale promise", async () => {
+    const { resolver, clock, failReads } = setup();
     await resolver.lookup(["rates.epitropos.eth"]);
     clock.advance(61_000);
     failReads(true);
     const out = must((await resolver.lookup(["rates.epitropos.eth"])).get("rates.epitropos.eth"));
-    expect(out.ok).toBe(true);
-    expect(reads).toHaveLength(6);
+    expect(out).toEqual({ ok: false, reason: "missing_record", detail: "ens read failed" });
   });
 
   test("names are normalised so case does not split the cache", async () => {

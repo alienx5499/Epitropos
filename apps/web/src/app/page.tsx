@@ -21,13 +21,14 @@ type LivePromise = { terms: [string, string][]; readAt: Date } | { error: string
 
 const readPromise = async (name: string): Promise<LivePromise> => {
   try {
-    const parsed = (await directory().lookup([name])).get(name);
-    if (!parsed) return { error: "no answer from ENS" };
+    // Display may show a read up to a few minutes old while Sepolia is down, with its real time.
+    const { value: parsed, readAt } = await directory().display(name);
     if (!parsed.ok) {
       console.warn(`promise for ${name}: ${parsed.reason}: ${parsed.detail}`);
       return { error: REASONS[parsed.reason] };
     }
-    return { terms: promiseTerms(parsed.promise), readAt: new Date() };
+    if (!readAt) return { error: "no answer from ENS" };
+    return { terms: promiseTerms(parsed.promise), readAt };
   } catch (e) {
     // RPC errors can carry the provider URL and its key; only redacted text is logged.
     console.warn(`promise lookup for ${name} failed: ${safeErrorText(e)}`);

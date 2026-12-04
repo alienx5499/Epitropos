@@ -8,6 +8,7 @@ import {
   type SellerPromise,
   type SettledPayment,
 } from "@epitropos/escrow";
+import { EnsResolver } from "@epitropos/escrow/infrastructure";
 import { parseAccountId, parsePaymentId, tinybar } from "@epitropos/shared-kernel";
 import {
   FakeBalance,
@@ -119,6 +120,27 @@ describe("paidCall", () => {
     expect(res.status).toBe(424);
     expect(((await res.json()) as { error: string }).error).toBe("promise_invalid");
     expect(gateway.required + gateway.settled).toBe(0);
+  });
+
+  test("a promise ENS cannot confirm right now is refused, even if an older read is cached", async () => {
+    const clock = new FixedClock(now);
+    let down = false;
+    const records: Record<string, string> = {
+      "agent-endpoint[web]": "https://rates.example/rate",
+      "eth.epitropos.promise": promiseJson(),
+    };
+    const read = async (_name: string, key: string) => {
+      if (down) throw new Error("rpc down");
+      return records[key] ?? null;
+    };
+    const { deps, gateway } = setup();
+    const live = { ...deps, directory: new EnsResolver(read, clock) };
+    expect((await paidCall(live, NAME, null, RESOURCE)).status).toBe(402);
+    clock.advance(61_000);
+    down = true;
+    const res = await paidCall(live, NAME, "signed", RESOURCE);
+    expect(res.status).toBe(424);
+    expect(gateway.settled).toBe(0);
   });
 
   test("a valid payment returns the seller body with verdict and escrow headers", async () => {

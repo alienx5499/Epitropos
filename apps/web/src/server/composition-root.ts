@@ -26,6 +26,7 @@ import { Permanent, SystemClock } from "@epitropos/shared-kernel";
 import { demoRunner } from "./demo.ts";
 import { demoBuyer } from "./demo-buyer.ts";
 import type { PaidCallDeps } from "./paid-call.ts";
+import { throttledSteps } from "./reconcile.ts";
 
 const need = (name: string): string => {
   const v = process.env[name];
@@ -112,29 +113,34 @@ export const app = () => {
   return built;
 };
 
-let lastReconcile = 0;
-
 // Pages call this before reading, so refunds Hedera ran by itself show up without a cron job, and
 // a seller whose payout failed after the refund schedule was deleted still gets paid, and check
 // log entries HCS refused earlier are written.
-export const reconcileNow = async (): Promise<void> => {
-  const now = Date.now();
-  if (now - lastReconcile < 10_000) return;
-  lastReconcile = now;
+export const reconcileNow = throttledSteps(() => {
   const { deps, mirror } = app();
-  await reconcileRefunds(
-    { store: deps.store, statusReader: mirror, feeReader: mirror, clock: deps.clock },
-    50,
-  );
-  await recoverPayouts(
-    {
-      store: deps.store,
-      statusReader: mirror,
-      history: mirror,
-      payouts: deps.payouts,
-      clock: deps.clock,
-    },
-    50,
-  );
-  await retryCheckLogs({ store: deps.store, checkLog: deps.checkLog }, 5);
-};
+  return [
+    [
+      "refunds",
+      () =>
+        reconcileRefunds(
+          { store: deps.store, statusReader: mirror, feeReader: mirror, clock: deps.clock },
+          50,
+        ),
+    ],
+    [
+      "payouts",
+      () =>
+        recoverPayouts(
+          {
+            store: deps.store,
+            statusReader: mirror,
+            history: mirror,
+            payouts: deps.payouts,
+            clock: deps.clock,
+          },
+          50,
+        ),
+    ],
+    ["check logs", () => retryCheckLogs({ store: deps.store, checkLog: deps.checkLog }, 5)],
+  ];
+}, 10_000);

@@ -1,4 +1,4 @@
-import { safeErrorText } from "@epitropos/shared-kernel";
+import { type Money, safeErrorText } from "@epitropos/shared-kernel";
 import { Art } from "../components/art.tsx";
 import { DemoPanel } from "../components/demo-panel.tsx";
 import { SiteFooter, SiteHeader } from "../components/site-chrome.tsx";
@@ -18,7 +18,7 @@ const REASONS = {
   bad_field: "the record has an invalid field",
 } as const;
 
-type LivePromise = { terms: [string, string][]; readAt: Date } | { error: string };
+type LivePromise = { terms: [string, string][]; readAt: Date; price: Money } | { error: string };
 
 const readPromise = async (name: string): Promise<LivePromise> => {
   try {
@@ -29,13 +29,17 @@ const readPromise = async (name: string): Promise<LivePromise> => {
       return { error: REASONS[parsed.reason] };
     }
     if (!readAt) return { error: "no answer from ENS" };
-    return { terms: promiseTerms(parsed.promise), readAt };
+    return { terms: promiseTerms(parsed.promise), readAt, price: parsed.promise.price };
   } catch (e) {
     // RPC errors can carry the provider URL and its key; only redacted text is logged.
     console.warn(`promise lookup for ${name} failed: ${safeErrorText(e)}`);
     return { error: "ENS could not be reached" };
   }
 };
+
+// The visitor's wallet pays HBAR only, so a seller priced in a token gets no pay button.
+const hbarPrice = (p: LivePromise) =>
+  "price" in p && p.price.asset === "HBAR" ? p.price.minor.toString() : null;
 
 const STEPS: readonly string[] = [
   "The buyer agent pays into escrow over x402.",
@@ -48,7 +52,7 @@ const STEPS: readonly string[] = [
 
 export default async function Home() {
   const sellers = demoSellers();
-  const live = await readPromise(sellers.good);
+  const [live, stale] = await Promise.all([readPromise(sellers.good), readPromise(sellers.stale)]);
   return (
     <>
       <SiteHeader current="demo" />
@@ -173,7 +177,12 @@ export default async function Home() {
           </figure>
         </section>
 
-        <VisitorBuy seller={sellers.good} />
+        <VisitorBuy
+          sellers={[
+            { kind: "good", name: sellers.good, priceTinybars: hbarPrice(live) },
+            { kind: "stale", name: sellers.stale, priceTinybars: hbarPrice(stale) },
+          ]}
+        />
       </main>
       <SiteFooter />
     </>

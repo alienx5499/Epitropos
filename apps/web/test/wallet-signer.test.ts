@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { Transaction, TransferTransaction } from "@hiero-ledger/sdk";
+import { PrivateKey, Transaction, TransferTransaction } from "@hiero-ledger/sdk";
 import type { PaymentRequirements } from "@x402/core/types";
-import { walletSigner } from "../src/lib/wallet-signer.ts";
+import { connectorSignBytes, walletSigner } from "../src/lib/wallet-signer.ts";
 
 const requirements: PaymentRequirements = {
   scheme: "exact",
@@ -35,6 +35,8 @@ describe("walletSigner", () => {
     expect(moves.get("0.0.11640687")).toBe("1500000000");
     const signatures = [...tx.getSignatures().values()].flatMap((byTx) => [...byTx.values()]);
     expect(signatures.every((m) => m.size === 0)).toBe(true);
+    // A WalletConnect wallet signs one node's body, so the transfer must name one node only.
+    expect(tx.nodeAccountIds?.map(String)).toEqual(["0.0.3"]);
   });
 
   test("refuses requirements with no fee payer", async () => {
@@ -54,5 +56,46 @@ describe("walletSigner", () => {
         network: "hedera:mainnet",
       }),
     ).rejects.toThrow();
+  });
+});
+
+describe("connectorSignBytes", () => {
+  const unsigned = async () => {
+    let bytes: Uint8Array = new Uint8Array();
+    await walletSigner("0.0.5005", async (b) => {
+      bytes = b;
+      return b;
+    }).createPartiallySignedTransferTransaction(requirements);
+    return bytes;
+  };
+
+  test("asks the connector to sign for the testnet account and returns the signed bytes", async () => {
+    const key = PrivateKey.generateED25519();
+    const asked: string[] = [];
+    const connector = {
+      signTransaction: async (p: { signerAccountId: string; transactionBody: Transaction }) => {
+        asked.push(p.signerAccountId);
+        return p.transactionBody.sign(key);
+      },
+    };
+    const out = await connectorSignBytes(connector, "0.0.5005")(await unsigned());
+    expect(asked).toEqual(["hedera:testnet:0.0.5005"]);
+    expect(key.publicKey.verifyTransaction(Transaction.fromBytes(out))).toBe(true);
+  });
+
+  test("keeps the wallet's own words when it rejects with a plain object", async () => {
+    const connector = {
+      signTransaction: () => Promise.reject({ code: 5000, message: "User rejected." }),
+    };
+    await expect(connectorSignBytes(connector, "0.0.5005")(await unsigned())).rejects.toThrow(
+      "wallet: User rejected.",
+    );
+  });
+
+  test("refuses an answer that is not a signed transaction", async () => {
+    const connector = { signTransaction: async () => ({ signatureMap: "" }) };
+    await expect(connectorSignBytes(connector, "0.0.5005")(await unsigned())).rejects.toThrow(
+      "no signed transaction",
+    );
   });
 });

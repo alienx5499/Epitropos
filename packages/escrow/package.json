@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./infrastructure": "./src/infrastructure/index.ts",
+    "./infrastructure/ens": "./src/infrastructure/ens/ens-resolver.ts",
     "./migrate": "./src/infrastructure/store/migrate.ts"
   },
   "dependencies": {

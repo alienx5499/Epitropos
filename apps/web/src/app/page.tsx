@@ -3,12 +3,13 @@ import { Art } from "../components/art.tsx";
 import { DemoPanel } from "../components/demo-panel.tsx";
 import { SiteFooter, SiteHeader } from "../components/site-chrome.tsx";
 import { VisitorBuy } from "../components/visitor-buy.tsx";
-import { demoSellers, directory } from "../server/composition-root.ts";
+import { demoSellers, directory } from "../server/directory.ts";
 import { promiseTerms } from "../server/promise-terms.ts";
 
-// The promise below is read from ENS on every request, never copied into the page.
+// The promise below is read live from ENS, never copied into the page. The page is rebuilt in the
+// background at most every 60 s, matching the resolver's cache, and shows when the record was read.
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 // Fixed wording only: lookup details can name internal URLs, so they are never shown.
 const REASONS = {

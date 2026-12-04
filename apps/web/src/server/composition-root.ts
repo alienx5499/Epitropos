@@ -7,7 +7,6 @@ import {
   retryCheckLogs,
 } from "@epitropos/escrow";
 import {
-  EnsResolver,
   HederaBalance,
   HederaHcs,
   HederaSchedule,
@@ -19,12 +18,12 @@ import {
   PostgresEscrowStore,
   parseKey,
   SellerClient,
-  viemTextReader,
   x402OrgFacilitator,
 } from "@epitropos/escrow/infrastructure";
 import { Permanent, SystemClock } from "@epitropos/shared-kernel";
 import { demoRunner } from "./demo.ts";
 import { demoBuyer } from "./demo-buyer.ts";
+import { demoSellers, directory } from "./directory.ts";
 import type { PaidCallDeps } from "./paid-call.ts";
 import { throttledSteps } from "./reconcile.ts";
 
@@ -39,22 +38,6 @@ const noTopic: CheckLog = {
   append: async () => {
     throw new Permanent("HCS_TOPIC_ID is not set");
   },
-};
-
-// The two ENS names the demo buttons pay; set per deployment, read live from Sepolia when used.
-export const demoSellers = () => ({
-  good: process.env.DEMO_GOOD_SELLER || "weather.epitropos.eth",
-  stale: process.env.DEMO_STALE_SELLER || "stale.epitropos.eth",
-});
-
-let ens: EnsResolver | null = null;
-
-// Needs only the public Sepolia RPC, so pages can show live promises without any Hedera key.
-export const directory = (): EnsResolver => {
-  // Local sellers on http://localhost are for a laptop demo only, never on a deployment.
-  const allowLocal = process.env.ALLOW_LOCAL_SELLERS === "1" && !process.env.VERCEL;
-  ens ??= new EnsResolver(viemTextReader(need("SEPOLIA_RPC_URL")), SystemClock, { allowLocal });
-  return ens;
 };
 
 const build = () => {

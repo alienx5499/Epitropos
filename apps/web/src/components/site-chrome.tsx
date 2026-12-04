@@ -67,6 +67,33 @@ const BUILT_WITH = [
     use: "Escrow store",
     logo: "neon-logo-light-color.svg",
   },
+  {
+    name: "HashPack",
+    href: "https://www.hashpack.app",
+    use: "Visitors pay a call from their own wallet",
+    logo: "hashpack-mark.png",
+    word: true,
+  },
+  {
+    name: "MCP",
+    href: "https://modelcontextprotocol.io",
+    use: "Agent tools at /api/mcp",
+    logo: "mcp-mark.svg",
+    word: true,
+  },
+  {
+    name: "Next.js",
+    href: "https://nextjs.org",
+    use: "The web app",
+    logo: "nextjs-logotype-light.svg",
+  },
+  {
+    name: "Bun",
+    href: "https://bun.sh",
+    use: "Runtime, tests and tooling",
+    logo: "bun-logo.svg",
+    word: true,
+  },
 ] as const;
 
 // The sky over the footer: a sun behind two cloud strips in three layers that drift by, receipts
@@ -92,59 +119,61 @@ function FooterSky() {
 export function SiteFooter() {
   return (
     <footer className="site-footer">
-      <FooterSky />
-      <div className="tide" aria-hidden="true" />
-      <div className="footer-sand">
-        <div className="shore">
-          <Crabs
-            ids={[1, 2, 3, 4, 5]}
-            sizes="(min-width: 640px) 5rem, 3.5rem"
-            className="shore-crabs"
-          />
-          <ShoreFriends className="shore-friends" />
-        </div>
-        <div className="wrap footer-inner">
-          <div className="footer-about">
-            <p>
-              <strong>Epitropos</strong> · escrow for agent payments over x402 on Hedera testnet,
-              with seller promises in ENS on Sepolia.
-            </p>
-            <nav aria-label="Footer">
-              <a href="/#demo">Try it</a>
-              <a href="/#how">How it works</a>
-              <a href="/ledger">Ledger</a>
-              {REPO ? (
-                <>
-                  <a href={REPO} target="_blank" rel="noreferrer">
-                    Source
-                  </a>
-                  <a href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer">
-                    MIT licence
-                  </a>
-                </>
-              ) : null}
-            </nav>
+      {/* The shore runs the full width and the credits sit on the same sand below the creatures. */}
+      <div className="footer-scene">
+        <FooterSky />
+        <div className="tide" aria-hidden="true" />
+        <div className="footer-sand">
+          <div className="shore">
+            <Crabs
+              ids={[1, 2, 3, 4, 5]}
+              sizes="(min-width: 640px) 5rem, 3.5rem"
+              className="shore-crabs"
+            />
+            <ShoreFriends className="shore-friends" />
           </div>
-          <section className="built-with" aria-labelledby="built-title">
-            <h2 id="built-title">Built with</h2>
-            <ul>
-              {BUILT_WITH.map((t) => (
-                <li key={t.name}>
-                  <a
-                    className="logo-chip"
-                    href={t.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    title={t.use}
-                  >
-                    {/* biome-ignore lint/performance/noImgElement: small static vector logo */}
-                    <img src={`/logos/${t.logo}`} alt={"word" in t ? "" : t.name} height={20} />
-                    {"word" in t ? <span>{t.name}</span> : null}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
+        </div>
+        <div className="footer-credits">
+          <div className="footer-inner">
+            <div className="footer-about">
+              <p className="footer-mark">Epitropos</p>
+              <nav aria-label="Footer">
+                <a href="/#demo">Try it</a>
+                <a href="/#how">How it works</a>
+                <a href="/ledger">Ledger</a>
+                {REPO ? (
+                  <>
+                    <a href={REPO} target="_blank" rel="noreferrer">
+                      Source
+                    </a>
+                    <a href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer">
+                      MIT licence
+                    </a>
+                  </>
+                ) : null}
+              </nav>
+            </div>
+            <section className="built-with" aria-labelledby="built-title">
+              <h2 id="built-title">Built with</h2>
+              <ul>
+                {BUILT_WITH.map((t) => (
+                  <li key={t.name}>
+                    <a
+                      className="logo-chip"
+                      href={t.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={t.use}
+                    >
+                      {/* biome-ignore lint/performance/noImgElement: small static vector logo */}
+                      <img src={`/logos/${t.logo}`} alt={"word" in t ? "" : t.name} height={20} />
+                      {"word" in t ? <span>{t.name}</span> : null}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
         </div>
       </div>
     </footer>

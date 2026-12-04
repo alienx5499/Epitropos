@@ -25,7 +25,7 @@ import {
   tachiRpc,
   x402OrgFacilitator,
 } from "@epitropos/escrow/infrastructure";
-import { Permanent, SystemClock } from "@epitropos/shared-kernel";
+import { Permanent, parseAccountId, SystemClock } from "@epitropos/shared-kernel";
 import { demoRunner } from "./demo.ts";
 import { demoBuyer } from "./demo-buyer.ts";
 import { demoSellers, directory } from "./directory.ts";
@@ -93,11 +93,14 @@ const build = () => {
     gateway: x402OrgFacilitator(escrow),
     seller: new SellerClient({ allowLocal }),
   };
-  const builders = new Set(
+  // Parsed like every other account id, so a checksummed id pasted from HashPack still matches the
+  // plain id payments carry; a typo fails at startup instead of counting as outside income.
+  const builders = new Set<string>(
     (process.env.BUILDER_ACCOUNTS ?? "")
       .split(",")
       .map((s) => s.trim())
-      .filter(Boolean),
+      .filter(Boolean)
+      .map(parseAccountId),
   );
   const sellers = demoSellers();
   // Built on first press, so a deployment without a demo buyer still serves every other page.

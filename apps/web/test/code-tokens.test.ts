@@ -29,6 +29,12 @@ describe("codeTokens", () => {
     ]);
   });
 
+  test("the // and # inside a url are not comments", () => {
+    const line = "git clone https://github.com/a/b#readme e";
+    expect(codeTokens(line).every((t) => t.kind !== "comment")).toBe(true);
+    expect(codeTokens("x(); // done").at(-1)).toEqual({ kind: "comment", text: "// done" });
+  });
+
   test("a keyword inside a word stays plain", () => {
     expect(codeTokens("imports constant").every((t) => t.kind === "plain")).toBe(true);
   });

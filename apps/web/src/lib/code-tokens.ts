@@ -5,8 +5,9 @@ export type CodeToken = {
   text: string;
 };
 
+// A comment starts at a line start or after a space, so the // in https:// stays part of the URL.
 const PATTERN =
-  /(#[^\n]*|\/\/[^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`[^`]*`)|(<[^<>\n]+>)|\b(import|from|const|await|new|export|return|async|function)\b/g;
+  /((?<=^|\s)(?:#|\/\/)[^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`[^`]*`)|(<[^<>\n]+>)|\b(import|from|const|await|new|export|return|async|function)\b/g;
 
 export const codeTokens = (code: string): CodeToken[] => {
   const out: CodeToken[] = [];

@@ -86,6 +86,16 @@ export const escrowStoreContract = (name: string, make: () => EscrowStore): void
       expect(await store.listByState(["failed"], 10)).toHaveLength(0);
     });
 
+    test("listCreatedBetween keeps the window, newest first, up to the limit", async () => {
+      const store = make();
+      const at = (minute: number) => new Date(t0.getTime() + minute * 60_000);
+      for (const n of [1, 2, 3, 4])
+        await store.insertIfAbsent({ ...escrowFor(n), createdAt: at(n) });
+      const rows = await store.listCreatedBetween(at(2), at(3), 10);
+      expect(rows.map((e) => e.paymentId)).toEqual([pid(3), pid(2)]);
+      expect(await store.listCreatedBetween(at(0), at(9), 1)).toHaveLength(1);
+    });
+
     test("ledgerPage walks 5 rows two at a time, ending with a null cursor", async () => {
       const store = make();
       for (const n of [3, 1, 5, 2, 4]) await store.appendLedger(ledgerRow(n, n));

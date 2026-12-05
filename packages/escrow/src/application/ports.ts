@@ -1,6 +1,7 @@
 import type { AccountId, Money, PaymentId } from "@epitropos/shared-kernel";
 import type { FailReason, SellerResponse } from "../domain/check.ts";
 import type { AgentDecision, JudgeInput, RateReading } from "../domain/decision.ts";
+import type { IncomingTransfer } from "../domain/drift.ts";
 import type { Escrow, EscrowState } from "../domain/escrow.ts";
 import type { LedgerEntry, LedgerRow, LedgerTotals } from "../domain/ledger.ts";
 import type { PromiseParse, SellerPromise } from "../domain/promise.ts";
@@ -125,12 +126,26 @@ export interface TxFeeReader {
   fees(txIds: readonly string[]): Promise<Map<string, Money>>;
 }
 
+export interface ChainAudit {
+  // Successful transfers in the window that credited the escrow, read over a bounded number of
+  // pages; truncated says pages were left unread.
+  incoming(q: {
+    from: Date;
+    until: Date;
+  }): Promise<{ transfers: IncomingTransfer[]; truncated: boolean }>;
+  // The mirror's result per transaction ("SUCCESS" or the failure code), null when it has no such
+  // transaction. Ids it could not read are left out.
+  results(txIds: readonly string[]): Promise<Map<string, string | null>>;
+}
+
 export interface EscrowStore extends ReputationStore {
   insertIfAbsent(e: Escrow): Promise<{ inserted: boolean; escrow: Escrow }>;
   get(id: PaymentId): Promise<Escrow | null>;
   // Throws StaleWrite when the stored version is not expectedVersion.
   save(e: Escrow, expectedVersion: number): Promise<void>;
   listByState(states: readonly EscrowState[], limit: number): Promise<Escrow[]>;
+  // Escrows created in the window, newest first.
+  listCreatedBetween(from: Date, until: Date, limit: number): Promise<Escrow[]>;
   // Escrows whose check log entry has not reached HCS yet.
   listLogPending(limit: number): Promise<Escrow[]>;
   // Final escrows whose Hedera fees are not booked yet.

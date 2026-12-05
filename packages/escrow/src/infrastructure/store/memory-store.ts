@@ -57,6 +57,13 @@ export class MemoryEscrowStore implements EscrowStore {
     return out;
   }
 
+  async listCreatedBetween(from: Date, until: Date, limit: number): Promise<Escrow[]> {
+    return [...this.escrows.values()]
+      .filter((e) => e.createdAt >= from && e.createdAt <= until)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, limit);
+  }
+
   async listLogPending(limit: number): Promise<Escrow[]> {
     return [...this.escrows.values()].filter((e) => e.logPending).slice(0, limit);
   }

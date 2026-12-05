@@ -42,6 +42,7 @@ INSERT INTO __seller_spend (seller, reserved)
 SELECT seller, SUM(price) FROM marked GROUP BY seller
 ON CONFLICT (seller) DO UPDATE SET reserved = __seller_spend.reserved + excluded.reserved;
 CREATE INDEX IF NOT EXISTS __escrows_log_pending ON __escrows (updated_at) WHERE log_pending;
+CREATE INDEX IF NOT EXISTS __escrows_created ON __escrows (created_at);
 CREATE INDEX IF NOT EXISTS __escrows_state_updated ON __escrows (state, updated_at);
 CREATE INDEX IF NOT EXISTS __escrows_uncosted ON __escrows (updated_at) WHERE NOT costed;
 CREATE INDEX IF NOT EXISTS __escrows_unreputed ON __escrows (updated_at) WHERE reputed = false;

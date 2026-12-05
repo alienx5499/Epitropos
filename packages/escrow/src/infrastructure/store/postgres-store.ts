@@ -146,6 +146,15 @@ export class PostgresEscrowStore implements EscrowStore {
     return rows.map(fromRow);
   }
 
+  async listCreatedBetween(from: Date, until: Date, limit: number): Promise<Escrow[]> {
+    const rows = await this.sql(
+      `SELECT ${COLUMNS} FROM ${this.escrows} WHERE created_at >= $1 AND created_at <= $2
+       ORDER BY created_at DESC LIMIT $3`,
+      [from.toISOString(), until.toISOString(), limit],
+    );
+    return rows.map(fromRow);
+  }
+
   async listLogPending(limit: number): Promise<Escrow[]> {
     const rows = await this.sql(
       `SELECT ${COLUMNS} FROM ${this.escrows} WHERE log_pending ORDER BY updated_at LIMIT $1`,

@@ -1,5 +1,6 @@
 export * from "./check.ts";
 export * from "./decision.ts";
+export * from "./drift.ts";
 export * from "./escrow.ts";
 export * from "./fee.ts";
 export * from "./ledger.ts";

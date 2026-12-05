@@ -35,7 +35,7 @@ const entityNum = (id: string) => Number(id.split(".")[2]);
 
 // Runs `fn` over `items`, at most FEE_CONCURRENCY at once. An item that fails is skipped, so one
 // mirror hiccup does not throw away the rest; callers treat a missing answer as "not known yet".
-const eachCapped = async (
+export const eachCapped = async (
   items: readonly string[],
   fn: (item: string) => Promise<void>,
 ): Promise<void> => {
@@ -55,7 +55,7 @@ const eachCapped = async (
 };
 
 // Mirror timestamps are "seconds.nanos"; millisecond precision is enough for display and order.
-const fromStamp = (s: string) => new Date(Math.floor(Number(s) * 1000));
+export const fromStamp = (s: string) => new Date(Math.floor(Number(s) * 1000));
 
 const toStatus = (s: MirrorSchedule): Status => {
   const at = s.executed_timestamp;
@@ -63,14 +63,14 @@ const toStatus = (s: MirrorSchedule): Status => {
 };
 
 // "0.0.1@123.456" is the SDK form; the mirror wants "0.0.1-123-456".
-const mirrorTxPath = (id: string) => {
+export const mirrorTxPath = (id: string) => {
   if (!id.includes("@")) return `/api/v1/transactions?timestamp=${id}`;
   const [account, time] = id.split("@");
   return `/api/v1/transactions/${account}-${time?.replace(".", "-")}`;
 };
 
 // "0.0.1-123-000000456" is the mirror form; the SDK prints "0.0.1@123.000000456".
-const sdkTxId = (id: string) => {
+export const sdkTxId = (id: string) => {
   const [account, secs, nanos] = id.split("-");
   return `${account}@${secs}.${nanos}`;
 };
@@ -90,7 +90,8 @@ export class MirrorNode
     this.base = o.base ?? TESTNET;
   }
 
-  private async get<T>(path: string): Promise<T | null> {
+  // Public so the audit adapter shares this client's base, timeout and error mapping.
+  async get<T>(path: string): Promise<T | null> {
     let res: Response;
     try {
       res = await this.fetchFn(`${this.base}${path}`, {

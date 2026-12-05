@@ -56,6 +56,7 @@ export const quoteDirectory = (reputations: ReputationSource): EnsResolver => {
     { allowLocal: allowLocal() },
     reputations,
     mirroredSellers(),
+    new Set([demoSellers().stale, demoSellers().sus].map((n) => n.toLowerCase())),
   );
   return quoting;
 };

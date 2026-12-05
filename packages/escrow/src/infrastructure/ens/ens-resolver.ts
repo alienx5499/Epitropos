@@ -105,6 +105,9 @@ export class EnsResolver implements PromiseDirectory {
     private readonly options: ParseOptions = {},
     private readonly reputations: ReputationSource | null = null,
     private readonly mirrored: ReadonlySet<string> | null = null,
+    // Sellers whose failures are the point (the stale and suspicious demos): their reputation is
+    // still recorded and shown, but a prune never stops them being called.
+    private readonly kept: ReadonlySet<string> = new Set(),
   ) {}
 
   private reputationOf(
@@ -132,7 +135,7 @@ export class EnsResolver implements PromiseDirectory {
           ];
         }
         const rep = this.reputationOf(stored, n, r.ens);
-        return rep?.status === "pruned"
+        return rep?.status === "pruned" && !this.kept.has(storeKey(n))
           ? [n, { ok: false, reason: "pruned", detail: PRUNED_DETAIL }]
           : [n, r.value];
       }),

@@ -83,6 +83,16 @@ describe("EnsResolver reputation", () => {
     });
   });
 
+  test("a kept demo seller is still quoted when pruned, others stay refused", async () => {
+    const read = async (_n: string, key: string) =>
+      key === REPUTATION_KEY ? pruned : (records[key] ?? null);
+    const clock = new FixedClock(new Date("2026-12-05T09:00:00Z"));
+    const kept = new EnsResolver(read, clock, {}, storeWith(null), null, new Set([NAME]));
+    expect((await quoted(kept))?.ok).toBe(true);
+    const notKept = new EnsResolver(read, clock, {}, storeWith(null), null, new Set(["x.eth"]));
+    expect((await quoted(notKept))?.ok).toBe(false);
+  });
+
   test("quotes an active seller and exposes its reputation for display", async () => {
     const active = encodeReputation(applyVerdict(emptyReputation(), "pass", AT));
     const resolver = withReputation(active);

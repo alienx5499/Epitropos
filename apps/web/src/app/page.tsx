@@ -1,5 +1,3 @@
-import type { SellerReputation } from "@epitropos/escrow";
-import { type Money, safeErrorText } from "@epitropos/shared-kernel";
 import { Art, Sprite } from "../components/art.tsx";
 import { DemoPanel } from "../components/demo-panel.tsx";
 import { HeroStage } from "../components/hero-stage.tsx";
@@ -7,55 +5,13 @@ import { HowItWorks } from "../components/how-it-works.tsx";
 import { LedgerStrip } from "../components/ledger-strip.tsx";
 import { SiteFooter, SiteHeader } from "../components/site-chrome.tsx";
 import { SystemMap } from "../components/system-map.tsx";
-import { demoSellers, directory } from "../server/directory.ts";
-import { promiseTerms } from "../server/promise-terms.ts";
+import { demoSellers } from "../server/directory.ts";
+import { type LivePromise, readPromise } from "../server/read-promise.ts";
 
 // The promise below is read live from ENS, never copied into the page. The page is rebuilt in the
 // background at most every 60 s, matching the resolver's cache, and shows when the record was read.
 export const runtime = "nodejs";
 export const revalidate = 60;
-
-// Fixed wording only: lookup details can name internal URLs, so they are never shown.
-const REASONS = {
-  missing_record: "no promise is published yet",
-  bad_json: "the record is not valid JSON",
-  bad_field: "the record has an invalid field",
-  pruned: "this seller was pruned after repeated failures",
-} as const;
-
-type LivePromise =
-  | {
-      terms: [string, string][];
-      refundAfterSec: number;
-      readAt: Date;
-      price: Money;
-      reputation: SellerReputation | null;
-    }
-  | { error: string; pruned?: true };
-
-const readPromise = async (name: string): Promise<LivePromise> => {
-  try {
-    // Display may show a read up to a few minutes old while Sepolia is down, with its real time.
-    const { value: parsed, readAt, reputation } = await directory().display(name);
-    if (!parsed.ok && parsed.reason === "pruned") return { error: REASONS.pruned, pruned: true };
-    if (!parsed.ok) {
-      console.warn(`promise for ${name}: ${parsed.reason}: ${parsed.detail}`);
-      return { error: REASONS[parsed.reason] };
-    }
-    if (!readAt) return { error: "no answer from ENS" };
-    return {
-      terms: promiseTerms(parsed.promise),
-      refundAfterSec: parsed.promise.refundAfterSec,
-      readAt,
-      price: parsed.promise.price,
-      reputation,
-    };
-  } catch (e) {
-    // RPC errors can carry the provider URL and its key; only redacted text is logged.
-    console.warn(`promise lookup for ${name} failed: ${safeErrorText(e)}`);
-    return { error: "ENS could not be reached" };
-  }
-};
 
 // How long the hero hourglass takes to run out when no promise has been read yet.
 const IDLE_GLASS_SEC = 60;
@@ -184,6 +140,9 @@ export default async function Home() {
                 { kind: "sus", name: sellers.sus, priceTinybars: hbarPrice(sus) },
               ]}
             />
+            <p className="demo-more">
+              <a href="/integrate">Use it from your agent</a>
+            </p>
           </div>
         </section>
 

@@ -16,6 +16,11 @@ const PAGE = 100;
 const FEE_CONCURRENCY = 5;
 // An account's creator never changes; "not found" may only be mirror lag, so it expires.
 const FUNDER_MISS_MS = 5 * 60_000;
+// Hedera sets a new rate hourly; a minute of lag in the dollar figure is harmless.
+const RATE_TTL_MS = 60_000;
+const FEE_CACHE_MAX = 10_000;
+
+type Rate = { cents: bigint; hbars: bigint; validFrom: Date };
 
 type Status = { executedAt: Date | null; deleted: boolean; txId: string | null };
 type MirrorSchedule = {
@@ -90,6 +95,9 @@ export class MirrorNode
     AccountFunders
 {
   private readonly funderCache = new TtlCache<string, string | null>({ ttlMs: null, max: 10_000 });
+  // A fee the mirror reports is the final charge, so it is kept; a missing one is never cached.
+  private readonly feeCache = new TtlCache<string, Money>({ ttlMs: null, max: FEE_CACHE_MAX });
+  private readonly rateCache = new TtlCache<"rate", Rate>({ ttlMs: RATE_TTL_MS, max: 1 });
 
   private readonly timeoutMs: number;
   private readonly base: string;
@@ -166,9 +174,17 @@ export class MirrorNode
   async fees(txIds: readonly string[]): Promise<Map<string, Money>> {
     const out = new Map<string, Money>();
     await eachCapped(txIds, async (id) => {
+      const known = this.feeCache.peek(id);
+      if (known) {
+        out.set(id, known);
+        return;
+      }
       const body = await this.get<{ transactions?: MirrorTx[] }>(mirrorTxPath(id));
       const tx = body?.transactions?.[0];
-      if (tx) out.set(id, tinybar(BigInt(tx.charged_tx_fee)));
+      if (!tx) return;
+      const fee = tinybar(BigInt(tx.charged_tx_fee));
+      this.feeCache.set(id, fee);
+      out.set(id, fee);
     });
     return out;
   }
@@ -263,7 +279,11 @@ export class MirrorNode
   }
 
   // Kept as a ratio of whole numbers so USD display never goes through a float.
-  async exchangeRate(): Promise<{ cents: bigint; hbars: bigint; validFrom: Date }> {
+  exchangeRate(): Promise<Rate> {
+    return this.rateCache.remember("rate", () => this.fetchRate());
+  }
+
+  private async fetchRate(): Promise<Rate> {
     const body = await this.get<{
       current_rate: { cent_equivalent: number; hbar_equivalent: number; expiration_time: number };
     }>("/api/v1/network/exchangerate");

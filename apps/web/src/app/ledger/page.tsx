@@ -1,16 +1,11 @@
-import {
-  countOutsidePayers,
-  type LedgerPos,
-  listLedger,
-  parsePrev,
-  payersNote,
-} from "@epitropos/escrow";
+import { type LedgerPos, parsePrev, payersNote } from "@epitropos/escrow";
 import { hashscanAccount, hashscanTopic } from "@epitropos/shared-kernel";
 import { after } from "next/server";
 import { Sprite } from "../../components/art.tsx";
 import { LedgerTable } from "../../components/ledger-table.tsx";
 import { SiteFooter, SiteHeader } from "../../components/site-chrome.tsx";
 import { app, reconcileThenSettle } from "../../server/composition-root.ts";
+import { ledgerData } from "../../server/ledger-data.ts";
 import { ledgerViewModel } from "../../server/ledger-view.ts";
 import { statusLine } from "../../server/status-view.ts";
 
@@ -27,15 +22,11 @@ export default async function LedgerPage({
   const pos: LedgerPos = { cursor: q.cursor ?? null, prev: parsePrev(q.prev) };
   // After the response, like the ledger API: a reconcile run never holds up the render.
   after(reconcileThenSettle);
-  const { deps, builders, mirror, escrow, topic, audit } = app();
-  const [page, rate, checked] = await Promise.all([
-    listLedger({ store: deps.store, builders }, pos.cursor),
-    mirror.exchangeRate(),
-    audit.latest(),
-  ]);
+  const { escrow, topic, audit } = app();
+  // Cached for about 15 s, so a burst of visitors shares one read of the store and the mirror.
+  const [{ page, rate, payers }, checked] = await Promise.all([ledgerData(pos), audit.latest()]);
   const vm = ledgerViewModel(page, rate, Boolean(process.env.TACHI_RECEIPTS_ADDRESS), pos);
   const t = vm.totals;
-  const payers = await countOutsidePayers({ funders: mirror }, vm.outsidePayers);
   return (
     <>
       <SiteHeader current="ledger" />

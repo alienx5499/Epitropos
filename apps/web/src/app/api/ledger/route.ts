@@ -1,5 +1,6 @@
 import { listLedger, parsePrev } from "@epitropos/escrow";
 import { after } from "next/server";
+import { LEDGER_CACHE } from "../../../server/cache-headers.ts";
 import { app, reconcileThenSettle } from "../../../server/composition-root.ts";
 import { ledgerJson } from "../../../server/ledger-view.ts";
 
@@ -13,5 +14,5 @@ export async function GET(req: Request) {
   after(reconcileThenSettle);
   const { deps, builders } = app();
   const page = await listLedger({ store: deps.store, builders }, pos.cursor);
-  return Response.json(ledgerJson(page, pos));
+  return Response.json(ledgerJson(page, pos), { headers: { "Cache-Control": LEDGER_CACHE } });
 }

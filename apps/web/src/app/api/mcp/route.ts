@@ -1,3 +1,4 @@
+import { NO_STORE, withCache } from "../../../server/cache-headers.ts";
 import { app } from "../../../server/composition-root.ts";
 import { mcpResponse } from "../../../server/mcp-server.ts";
 
@@ -7,7 +8,7 @@ export const dynamic = "force-dynamic";
 // The MCP endpoint published as agent-endpoint[mcp] on epitropos.eth. Read-only tools only.
 export async function POST(req: Request) {
   const { deps, builders, receipts } = app();
-  return mcpResponse(
+  const res = await mcpResponse(
     {
       directory: deps.directory,
       store: deps.store,
@@ -17,13 +18,14 @@ export async function POST(req: Request) {
     },
     req,
   );
+  return withCache(res, NO_STORE);
 }
 
 // Stateless: no server stream to open and no session to end.
 const notAllowed = () =>
   Response.json(
     { jsonrpc: "2.0", error: { code: -32000, message: "Method not allowed." }, id: null },
-    { status: 405, headers: { Allow: "POST" } },
+    { status: 405, headers: { Allow: "POST", "Cache-Control": NO_STORE } },
   );
 
 export const GET = notAllowed;

@@ -325,3 +325,37 @@ describe("MirrorNode.funders", () => {
     expect((await new MirrorNode(ESCROW, f.fn).funders(["0.0.2001"])).size).toBe(0);
   });
 });
+
+describe("MirrorNode caches", () => {
+  test("the exchange rate is read once inside a minute", async () => {
+    const f = fakeFetch(() => ({
+      current_rate: {
+        cent_equivalent: 152728,
+        hbar_equivalent: 30000,
+        expiration_time: 1796216400,
+      },
+    }));
+    const node = new MirrorNode(ESCROW, f.fn);
+    await node.exchangeRate();
+    await node.exchangeRate();
+    expect(f.urls).toHaveLength(1);
+  });
+
+  test("a fee is read once, and a transaction the mirror lacks is asked for again", async () => {
+    let known = false;
+    const f = fakeFetch((url) =>
+      url.pathname.includes("-1-1") || known
+        ? { transactions: [{ charged_tx_fee: 7, scheduled: false }] }
+        : undefined,
+    );
+    const node = new MirrorNode(ESCROW, f.fn);
+    await node.fees(["0.0.1@1.1"]);
+    await node.fees(["0.0.1@1.1"]);
+    expect(f.urls).toHaveLength(1);
+    await node.fees(["0.0.1@2.2"]);
+    await node.fees(["0.0.1@2.2"]);
+    expect(f.urls).toHaveLength(3);
+    known = true;
+    expect((await node.fees(["0.0.1@2.2"])).get("0.0.1@2.2")).toEqual(tinybar(7n));
+  });
+});

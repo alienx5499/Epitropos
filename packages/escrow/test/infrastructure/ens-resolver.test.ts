@@ -6,24 +6,7 @@ import {
   PROMISE_KEYS,
   viemTextReader,
 } from "../../src/infrastructure/ens/ens-resolver.ts";
-
-const PROMISE = JSON.stringify({
-  v: 1,
-  payTo: "0.0.7001",
-  asset: "0.0.0",
-  price: "500000000",
-  fields: ["hbarUsd", "asOf"],
-  freshField: "asOf",
-  maxAgeSec: 60,
-  maxLatencyMs: 2000,
-  refundAfterSec: 180,
-});
-
-const records: Record<string, string> = {
-  "agent-context": "HBAR/USD rate",
-  "agent-endpoint[web]": "https://rates.example/rate",
-  "eth.epitropos.promise": PROMISE,
-};
+import { ensRecords as records } from "../support/promise.ts";
 
 const setup = (delayMs = 0, failFirst = false) => {
   let fail = failFirst;

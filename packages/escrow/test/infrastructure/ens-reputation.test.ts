@@ -9,24 +9,7 @@ import {
   type SellerReputation,
 } from "../../src/domain/reputation.ts";
 import { EnsResolver } from "../../src/infrastructure/ens/ens-resolver.ts";
-
-const PROMISE = JSON.stringify({
-  v: 1,
-  payTo: "0.0.7001",
-  asset: "0.0.0",
-  price: "500000000",
-  fields: ["hbarUsd", "asOf"],
-  freshField: "asOf",
-  maxAgeSec: 60,
-  maxLatencyMs: 2000,
-  refundAfterSec: 180,
-});
-
-const records: Record<string, string> = {
-  "agent-context": "HBAR/USD rate",
-  "agent-endpoint[web]": "https://rates.example/rate",
-  "eth.epitropos.promise": PROMISE,
-};
+import { ensRecords as records } from "../support/promise.ts";
 
 describe("EnsResolver reputation", () => {
   const AT = new Date("2026-12-05T08:59:00Z");

@@ -46,6 +46,26 @@ export const readLedgerPage = async (
   return { rows: page, next: rows.length > limit && last ? cursorOf(last) : null };
 };
 
+// Offset paging for page numbers; the page is bounded by the caller, so the skipped rows stay few.
+export const readLedgerRowsAt = async (
+  sql: Sql,
+  tables: { ledger: string; escrows: string },
+  offset: number,
+  limit: number,
+): Promise<LedgerRow[]> => {
+  const rows = await sql(
+    `SELECT l.*, e.txs ? 'receipt' AS receipted FROM ${tables.ledger} l LEFT JOIN ${tables.escrows} e
+     USING (payment_id) ORDER BY l.at, l.payment_id, l.kind LIMIT $1 OFFSET $2`,
+    [limit, offset],
+  );
+  return rows.map((r) => ({ ...ledgerFromRow(r), receipted: r.receipted === true }));
+};
+
+export const readLedgerCount = async (sql: Sql, table: string): Promise<number> => {
+  const rows = await sql(`SELECT count(*)::int AS n FROM ${table}`, []);
+  return Number(rows[0]?.n ?? 0);
+};
+
 export const readLedgerTotals = async (
   sql: Sql,
   table: string,

@@ -106,20 +106,29 @@ export class MemoryEscrowStore implements EscrowStore {
   }
 
   // shortcut: sorts the whole ledger per page, fine for a local store, the Postgres store seeks an index.
+  private sortedLedger(): LedgerRow[] {
+    return [...this.ledger.values()]
+      .sort((a, b) => (orderKey(a) < orderKey(b) ? -1 : orderKey(a) > orderKey(b) ? 1 : 0))
+      .map((r) => ({ ...r, receipted: Boolean(this.escrows.get(r.paymentId)?.txs.receipt) }));
+  }
+
   async ledgerPage(
     cursor: string | null,
     limit: number,
   ): Promise<{ rows: LedgerRow[]; next: string | null }> {
-    const sorted = [...this.ledger.values()].sort((a, b) =>
-      orderKey(a) < orderKey(b) ? -1 : orderKey(a) > orderKey(b) ? 1 : 0,
-    );
+    const sorted = this.sortedLedger();
     const rest = cursor === null ? sorted : sorted.filter((r) => orderKey(r) > cursor);
-    const rows = rest.slice(0, limit).map((r) => ({
-      ...r,
-      receipted: Boolean(this.escrows.get(r.paymentId)?.txs.receipt),
-    }));
+    const rows = rest.slice(0, limit);
     const last = rows.at(-1);
     return { rows, next: rest.length > limit && last ? orderKey(last) : null };
+  }
+
+  async ledgerRowsAt(offset: number, limit: number): Promise<LedgerRow[]> {
+    return this.sortedLedger().slice(offset, offset + limit);
+  }
+
+  async ledgerCount(): Promise<number> {
+    return this.ledger.size;
   }
 
   async ledgerTotals(builders: ReadonlySet<string>): Promise<LedgerTotals> {

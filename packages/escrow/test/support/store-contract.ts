@@ -110,6 +110,15 @@ export const escrowStoreContract = (name: string, make: () => EscrowStore): void
       expect(c.next).toBe(null);
     });
 
+    test("ledgerRowsAt pages by offset in the same order and ledgerCount counts every row", async () => {
+      const store = make();
+      for (const n of [3, 1, 5, 2, 4]) await store.appendLedger(ledgerRow(n, n));
+      expect(await store.ledgerCount()).toBe(5);
+      expect((await store.ledgerRowsAt(0, 2)).map((r) => r.paymentId)).toEqual([pid(1), pid(2)]);
+      expect((await store.ledgerRowsAt(4, 2)).map((r) => r.paymentId)).toEqual([pid(5)]);
+      expect(await store.ledgerRowsAt(10, 2)).toEqual([]);
+    });
+
     test("a page that ends exactly on the last row has no next cursor", async () => {
       const store = make();
       for (const n of [1, 2]) await store.appendLedger(ledgerRow(n, n));

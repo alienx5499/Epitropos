@@ -51,7 +51,9 @@ export function LedgerTable({ vm }: { vm: LedgerViewModel }) {
               Newer
             </Link>
           ) : null}
-          <span className="ledger-page-no">Page {vm.page}</span>
+          <span className="ledger-page-no">
+            Page {vm.page} of {vm.pages}
+          </span>
           {vm.olderHref ? (
             <Link className="button button-ghost" href={vm.olderHref} rel="next" scroll={false}>
               Older

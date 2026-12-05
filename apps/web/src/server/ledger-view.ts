@@ -1,13 +1,14 @@
 import {
   FIRST_PAGE,
-  LEDGER_PAGE,
   type LedgerPage,
+  type LedgerPageAt,
   type LedgerPos,
   ledgerNav,
   ledgerQuery,
   PAGE_SIZES,
   type PageSize,
-  resizedPos,
+  pageNav,
+  pageQuery,
 } from "@epitropos/escrow";
 import {
   formatHbar,
@@ -16,10 +17,6 @@ import {
   tinybar,
   usdOfTinybars,
 } from "@epitropos/shared-kernel";
-
-// Keyed by size and cursor: the back stack only changes the links, not the rows.
-export const ledgerCacheKey = (pos: LedgerPos): string =>
-  `${pos.size ?? LEDGER_PAGE}|${pos.cursor ?? ""}`;
 
 // Plain JSON for the ledger: tinybars as strings so no amount passes through a float.
 // prevCursor is null on the first two pages: page 2 goes back to the first page, which has no
@@ -69,6 +66,7 @@ export type LedgerViewModel = {
     verifyHref: string | null;
   }[];
   readonly page: number;
+  readonly pages: number;
   readonly olderHref: string | null;
   readonly newerHref: string | null;
   // The rows-per-page choices; each link starts again at the first page.
@@ -91,17 +89,16 @@ const signedHbar = (minor: bigint) =>
 const SETTLES: readonly string[] = ["fee_income", "payout", "refund"];
 
 export const ledgerViewModel = (
-  page: LedgerPage,
+  page: LedgerPageAt,
   rate: { cents: bigint; hbars: bigint },
   receipts = false,
-  pos: LedgerPos = FIRST_PAGE,
 ): LedgerViewModel => {
-  const nav = ledgerNav(pos, page.next);
-  const href = (p: LedgerPos) => {
-    const q = ledgerQuery(p);
+  const nav = pageNav(page.page, page.pages);
+  const href = (n: number, size: PageSize) => {
+    const q = pageQuery(n, size);
     return q ? `/ledger?${q}` : "/ledger";
   };
-  const size = pos.size ?? LEDGER_PAGE;
+  const size = page.size;
   const amount = (minor: bigint): Amount => ({
     hbar: signedHbar(minor),
     usd: usdOfTinybars(minor, rate.cents, rate.hbars),
@@ -121,10 +118,12 @@ export const ledgerViewModel = (
           ? `/api/receipt/${encodeURIComponent(r.paymentId)}`
           : null,
     })),
-    page: nav.page,
-    olderHref: nav.older ? href(nav.older) : null,
-    newerHref: nav.newer ? href(nav.newer) : null,
-    sizes: PAGE_SIZES.map((s) => ({ size: s, href: href(resizedPos(s)), current: s === size })),
+    page: page.page,
+    pages: page.pages,
+    olderHref: nav.older ? href(nav.older, size) : null,
+    newerHref: nav.newer ? href(nav.newer, size) : null,
+    // A new size starts again at page 1, since the old page number counted rows of another size.
+    sizes: PAGE_SIZES.map((s) => ({ size: s, href: href(1, s), current: s === size })),
     totals: {
       allIncome: amount(t.allIncome.minor),
       outsideIncome: amount(t.outsideIncome.minor),

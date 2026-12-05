@@ -1,11 +1,11 @@
-import { parseLedgerPos, payersNote } from "@epitropos/escrow";
+import { parsePageNumber, parsePageSize, payersNote } from "@epitropos/escrow";
 import { hashscanAccount, hashscanTopic } from "@epitropos/shared-kernel";
 import { after } from "next/server";
 import { Sprite } from "../../components/art.tsx";
 import { LedgerTable } from "../../components/ledger-table.tsx";
 import { SiteFooter, SiteHeader } from "../../components/site-chrome.tsx";
 import { app, receiptsLinked, reconcileThenSettle } from "../../server/composition-root.ts";
-import { ledgerData } from "../../server/ledger-data.ts";
+import { ledgerByPage } from "../../server/ledger-data.ts";
 import { ledgerViewModel } from "../../server/ledger-view.ts";
 import { statusLine } from "../../server/status-view.ts";
 
@@ -16,16 +16,18 @@ export const metadata = { title: "Ledger" };
 export default async function LedgerPage({
   searchParams,
 }: {
-  searchParams: Promise<{ cursor?: string; prev?: string; size?: string }>;
+  searchParams: Promise<{ page?: string; size?: string }>;
 }) {
   const q = await searchParams;
-  const pos = parseLedgerPos(q);
   // After the response, like the ledger API: a reconcile run never holds up the render.
   after(reconcileThenSettle);
   const { escrow, topic, audit } = app();
   // Cached for about 15 s, so a burst of visitors shares one read of the store and the mirror.
-  const [{ page, rate, payers }, checked] = await Promise.all([ledgerData(pos), audit.latest()]);
-  const vm = ledgerViewModel(page, rate, receiptsLinked(), pos);
+  const [{ view, rate, payers }, checked] = await Promise.all([
+    ledgerByPage(parsePageNumber(q.page), parsePageSize(q.size)),
+    audit.latest(),
+  ]);
+  const vm = ledgerViewModel(view, rate, receiptsLinked());
   const t = vm.totals;
   return (
     <>

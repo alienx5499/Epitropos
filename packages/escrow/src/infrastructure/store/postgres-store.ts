@@ -7,7 +7,13 @@ import type { AgentDecision } from "../../domain/decision.ts";
 import { type Escrow, type EscrowState, FINAL_STATES } from "../../domain/escrow.ts";
 import type { LedgerEntry, LedgerRow, LedgerTotals } from "../../domain/ledger.ts";
 import type { SellerReputation } from "../../domain/reputation.ts";
-import { appendLedger, readLedgerPage, readLedgerTotals } from "./postgres-ledger.ts";
+import {
+  appendLedger,
+  readLedgerCount,
+  readLedgerPage,
+  readLedgerRowsAt,
+  readLedgerTotals,
+} from "./postgres-ledger.ts";
 import { readReputations, writeReputation } from "./postgres-reputation.ts";
 
 export type Sql = (text: string, params: unknown[]) => Promise<Record<string, unknown>[]>;
@@ -234,6 +240,19 @@ export class PostgresEscrowStore implements EscrowStore {
     limit: number,
   ): Promise<{ rows: LedgerRow[]; next: string | null }> {
     return readLedgerPage(this.sql, { ledger: this.ledger, escrows: this.escrows }, cursor, limit);
+  }
+
+  ledgerRowsAt(offset: number, limit: number): Promise<LedgerRow[]> {
+    return readLedgerRowsAt(
+      this.sql,
+      { ledger: this.ledger, escrows: this.escrows },
+      offset,
+      limit,
+    );
+  }
+
+  ledgerCount(): Promise<number> {
+    return readLedgerCount(this.sql, this.ledger);
   }
 
   ledgerTotals(builders: ReadonlySet<string>): Promise<LedgerTotals> {

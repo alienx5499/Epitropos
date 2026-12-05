@@ -175,6 +175,10 @@ export interface EscrowStore extends ReputationStore {
     cursor: string | null,
     limit: number,
   ): Promise<{ rows: LedgerRow[]; next: string | null }>;
+  // Offset paging for the website's page numbers: the rows from `offset` on, in the same order as
+  // ledgerPage, and the row count that tells how many pages there are.
+  ledgerRowsAt(offset: number, limit: number): Promise<LedgerRow[]>;
+  ledgerCount(): Promise<number>;
   // Totals over every row, computed where the rows live rather than by loading them all.
   ledgerTotals(builders: ReadonlySet<string>): Promise<LedgerTotals>;
 }

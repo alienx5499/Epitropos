@@ -124,11 +124,11 @@ describe("listLedger", () => {
     expect(out.totals.outsidePayers).toEqual(["0.0.9001"]);
   });
 
-  test("a page holds at most 50 rows and hands back a cursor", async () => {
+  test("a page holds at most 10 rows by default and hands back a cursor", async () => {
     const store = new MemoryEscrowStore();
     for (let n = 0; n < 120; n++) await store.appendLedger(fee(n, "0.0.100", 1n));
     const out = await listLedger({ store: readOnly(store), builders: new Set() }, null);
-    expect(out.rows).toHaveLength(50);
+    expect(out.rows).toHaveLength(10);
     expect(out.next).not.toBe(null);
     expect(out.totals.allIncome.minor).toBe(120n);
   });

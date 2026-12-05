@@ -1,9 +1,13 @@
 import {
   FIRST_PAGE,
+  LEDGER_PAGE,
   type LedgerPage,
   type LedgerPos,
   ledgerNav,
   ledgerQuery,
+  PAGE_SIZES,
+  type PageSize,
+  resizedPos,
 } from "@epitropos/escrow";
 import {
   formatHbar,
@@ -12,6 +16,10 @@ import {
   tinybar,
   usdOfTinybars,
 } from "@epitropos/shared-kernel";
+
+// Keyed by size and cursor: the back stack only changes the links, not the rows.
+export const ledgerCacheKey = (pos: LedgerPos): string =>
+  `${pos.size ?? LEDGER_PAGE}|${pos.cursor ?? ""}`;
 
 // Plain JSON for the ledger: tinybars as strings so no amount passes through a float.
 // prevCursor is null on the first two pages: page 2 goes back to the first page, which has no
@@ -63,6 +71,8 @@ export type LedgerViewModel = {
   readonly page: number;
   readonly olderHref: string | null;
   readonly newerHref: string | null;
+  // The rows-per-page choices; each link starts again at the first page.
+  readonly sizes: readonly { size: PageSize; href: string; current: boolean }[];
   readonly totals: {
     allIncome: Amount;
     outsideIncome: Amount;
@@ -87,10 +97,11 @@ export const ledgerViewModel = (
   pos: LedgerPos = FIRST_PAGE,
 ): LedgerViewModel => {
   const nav = ledgerNav(pos, page.next);
-  const href = (p: LedgerPos | null) => {
-    const q = p ? ledgerQuery(p) : "";
-    return p ? (q ? `/ledger?${q}` : "/ledger") : null;
+  const href = (p: LedgerPos) => {
+    const q = ledgerQuery(p);
+    return q ? `/ledger?${q}` : "/ledger";
   };
+  const size = pos.size ?? LEDGER_PAGE;
   const amount = (minor: bigint): Amount => ({
     hbar: signedHbar(minor),
     usd: usdOfTinybars(minor, rate.cents, rate.hbars),
@@ -111,8 +122,9 @@ export const ledgerViewModel = (
           : null,
     })),
     page: nav.page,
-    olderHref: href(nav.older),
-    newerHref: href(nav.newer),
+    olderHref: nav.older ? href(nav.older) : null,
+    newerHref: nav.newer ? href(nav.newer) : null,
+    sizes: PAGE_SIZES.map((s) => ({ size: s, href: href(resizedPos(s)), current: s === size })),
     totals: {
       allIncome: amount(t.allIncome.minor),
       outsideIncome: amount(t.outsideIncome.minor),

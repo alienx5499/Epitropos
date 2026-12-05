@@ -3,7 +3,7 @@ import { type LedgerEntry, listLedger, MemoryEscrowStore, newEscrow } from "@epi
 import { parseAccountId, parsePaymentId, tinybar } from "@epitropos/shared-kernel";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LedgerTable } from "../src/components/ledger-table.tsx";
-import { ledgerJson, ledgerViewModel } from "../src/server/ledger-view.ts";
+import { ledgerCacheKey, ledgerJson, ledgerViewModel } from "../src/server/ledger-view.ts";
 
 const t0 = new Date("2026-12-06T09:00:00Z");
 const row = (n: number, payer: string, kind: LedgerEntry["kind"] = "fee_income"): LedgerEntry => ({
@@ -18,13 +18,13 @@ const row = (n: number, payer: string, kind: LedgerEntry["kind"] = "fee_income")
 const rate = { cents: 152728n, hbars: 30000n };
 
 describe("ledger page", () => {
-  test("120 rows render one page of 50 and a link to the next page", async () => {
+  test("120 rows render one page of 10 and a link to the next page", async () => {
     const store = new MemoryEscrowStore();
     for (let n = 0; n < 120; n++) await store.appendLedger(row(n, "0.0.100"));
     const page = await listLedger({ store, builders: new Set(["0.0.100"]) }, null);
     const vm = ledgerViewModel(page, rate);
     const html = renderToStaticMarkup(<LedgerTable vm={vm} />);
-    expect(html.match(/<tr/g)?.length).toBe(51);
+    expect(html.match(/<tr/g)?.length).toBe(11);
     expect(vm.olderHref).toStartWith("/ledger?cursor=");
     expect(vm.newerHref).toBeNull();
     expect(html).toContain('href="/ledger?cursor=');
@@ -74,7 +74,7 @@ describe("ledger page", () => {
 
   test("page 3 links back to page 2 by its stack and the API reports the same cursors", async () => {
     const store = new MemoryEscrowStore();
-    for (let n = 0; n < 120; n++) await store.appendLedger(row(n, "0.0.100"));
+    for (let n = 0; n < 25; n++) await store.appendLedger(row(n, "0.0.100"));
     const deps = { store, builders: new Set<string>() };
     const p1 = await listLedger(deps, null);
     const p2 = await listLedger(deps, p1.next);
@@ -95,6 +95,40 @@ describe("ledger page", () => {
     await store.appendLedger(row(1, "0.0.100", "cost"));
     const vm = ledgerViewModel(await listLedger({ store, builders: new Set() }, null), rate);
     expect(vm.totals.net.hbar).toBe("-0.01");
+  });
+  test("the size picker links each size to its first page and marks the current one", async () => {
+    const store = new MemoryEscrowStore();
+    for (let n = 0; n < 30; n++) await store.appendLedger(row(n, "0.0.100"));
+    const deps = { store, builders: new Set<string>() };
+    const p1 = await listLedger(deps, null, 25);
+    const pos = { cursor: p1.next, prev: [], size: 25 as const };
+    const p2 = await listLedger(deps, pos.cursor, pos.size);
+    const vm = ledgerViewModel(p2, rate, false, pos);
+    expect(vm.rows).toHaveLength(5);
+    expect(vm.newerHref).toBe("/ledger?size=25");
+    expect(vm.sizes.find((s) => s.current)?.size).toBe(25);
+    expect(vm.sizes.map((s) => s.href)).toEqual([
+      "/ledger?size=5",
+      "/ledger",
+      "/ledger?size=25",
+      "/ledger?size=50",
+      "/ledger?size=75",
+      "/ledger?size=100",
+    ]);
+    const html = renderToStaticMarkup(<LedgerTable vm={vm} />);
+    expect(html).toMatch(/aria-current="page"[^>]*>25<\/a>/);
+    expect(ledgerJson(p1, { cursor: null, prev: [], size: 25 }).nextQuery).toBe(
+      `cursor=${encodeURIComponent(p1.next as string)}&size=25`,
+    );
+  });
+
+  test("the ledger cache keeps each size apart", () => {
+    expect(ledgerCacheKey({ cursor: null, prev: [] })).toBe("10|");
+    expect(ledgerCacheKey({ cursor: null, prev: [], size: 25 })).toBe("25|");
+    expect(ledgerCacheKey({ cursor: "C", prev: ["B"], size: 5 })).toBe("5|C");
+    expect(ledgerCacheKey({ cursor: "C", prev: [], size: 5 })).toBe(
+      ledgerCacheKey({ cursor: "C", prev: ["B"], size: 5 }),
+    );
   });
 });
 

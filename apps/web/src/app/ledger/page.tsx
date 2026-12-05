@@ -1,4 +1,4 @@
-import { type LedgerPos, parsePrev, payersNote } from "@epitropos/escrow";
+import { parseLedgerPos, payersNote } from "@epitropos/escrow";
 import { hashscanAccount, hashscanTopic } from "@epitropos/shared-kernel";
 import { after } from "next/server";
 import { Sprite } from "../../components/art.tsx";
@@ -16,10 +16,10 @@ export const metadata = { title: "Ledger" };
 export default async function LedgerPage({
   searchParams,
 }: {
-  searchParams: Promise<{ cursor?: string; prev?: string }>;
+  searchParams: Promise<{ cursor?: string; prev?: string; size?: string }>;
 }) {
   const q = await searchParams;
-  const pos: LedgerPos = { cursor: q.cursor ?? null, prev: parsePrev(q.prev) };
+  const pos = parseLedgerPos(q);
   // After the response, like the ledger API: a reconcile run never holds up the render.
   after(reconcileThenSettle);
   const { escrow, topic, audit } = app();

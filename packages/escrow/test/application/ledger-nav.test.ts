@@ -5,7 +5,11 @@ import {
   type LedgerPos,
   ledgerNav,
   ledgerQuery,
+  PAGE_SIZES,
+  parseLedgerPos,
+  parsePageSize,
   parsePrev,
+  resizedPos,
 } from "../../src/application/ledger-nav.ts";
 import { LEDGER_PAGE, listLedger } from "../../src/application/list-ledger.ts";
 import { MemoryEscrowStore } from "../../src/infrastructure/store/memory-store.ts";
@@ -81,7 +85,7 @@ describe("walking a real ledger with Older and Newer", () => {
     return store;
   };
   const open = async (store: MemoryEscrowStore, pos: LedgerPos) => {
-    const page = await listLedger({ store, builders: new Set() }, pos.cursor);
+    const page = await listLedger({ store, builders: new Set() }, pos.cursor, pos.size);
     return { ids: page.rows.map((r) => String(r.paymentId)), nav: ledgerNav(pos, page.next) };
   };
 
@@ -109,5 +113,69 @@ describe("walking a real ledger with Older and Newer", () => {
   test("a ledger of exactly one page has neither link", async () => {
     const { nav } = await open(await seed(LEDGER_PAGE), FIRST_PAGE);
     expect(nav).toEqual({ page: 1, older: null, newer: null });
+  });
+});
+
+describe("page size", () => {
+  test("only a listed size gets through; anything else is 10", () => {
+    for (const s of PAGE_SIZES) expect(parsePageSize(String(s))).toBe(s);
+    for (const raw of [null, undefined, "", "7", "1000", "-5", "10.0", " 25", "25abc", "0x19"]) {
+      expect(parsePageSize(raw)).toBe(10);
+    }
+  });
+
+  test("the size travels in the query with the cursor and stack, and is left out at 10", () => {
+    expect(ledgerQuery({ cursor: "C2", prev: ["C1"], size: 25 })).toBe("cursor=C2&prev=C1&size=25");
+    expect(ledgerQuery({ cursor: null, prev: [], size: 25 })).toBe("size=25");
+    expect(ledgerQuery({ cursor: "C2", prev: [], size: 10 })).toBe("cursor=C2");
+    const q = new URLSearchParams("cursor=C2&prev=C1&size=75");
+    expect(
+      parseLedgerPos({ cursor: q.get("cursor"), prev: q.get("prev"), size: q.get("size") }),
+    ).toEqual({ cursor: "C2", prev: ["C1"], size: 75 });
+  });
+
+  test("changing the size resets to the first page; Older and Newer keep it", () => {
+    expect(resizedPos(50)).toEqual({ cursor: null, prev: [], size: 50 });
+    const nav = ledgerNav({ cursor: "C2", prev: ["C1"], size: 5 }, "C3");
+    expect(nav.older).toEqual({ cursor: "C3", prev: ["C1", "C2"], size: 5 });
+    expect(nav.newer).toEqual({ cursor: "C1", prev: [], size: 5 });
+  });
+});
+
+describe("walking the ledger at every page size", () => {
+  test("each size pages forward and back over the same rows", async () => {
+    const store = new MemoryEscrowStore();
+    const total = 103;
+    for (let i = 0; i < total; i++) {
+      await store.appendLedger({
+        paymentId: parsePaymentId(`0.0.1@1796210730.${i}`),
+        at: new Date(Date.UTC(2026, 11, 6, 9, 0, i)),
+        payer: parseAccountId("0.0.100"),
+        kind: "fee_income",
+        amount: tinybar(1n),
+        txId: `0.0.1@1796210730.${i}`,
+      });
+    }
+    for (const size of PAGE_SIZES) {
+      const pages: string[][] = [];
+      let pos: LedgerPos = resizedPos(size);
+      for (;;) {
+        const page = await listLedger({ store, builders: new Set() }, pos.cursor, pos.size);
+        pages.push(page.rows.map((r) => String(r.paymentId)));
+        const nav = ledgerNav(pos, page.next);
+        expect(nav.page).toBe(pages.length);
+        if (!nav.older) break;
+        pos = nav.older;
+      }
+      expect(pages.length).toBe(Math.ceil(total / size));
+      expect(pages.flat()).toHaveLength(total);
+      expect(new Set(pages.flat()).size).toBe(total);
+      const back = ledgerNav(pos, null).newer;
+      if (pages.length > 1) {
+        if (!back) throw new Error("expected a Newer link");
+        const prior = await listLedger({ store, builders: new Set() }, back.cursor, back.size);
+        expect(prior.rows.map((r) => String(r.paymentId))).toEqual(pages.at(-2) as string[]);
+      }
+    }
   });
 });

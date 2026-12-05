@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { LedgerViewModel } from "../server/ledger-view.ts";
 
 export function LedgerTable({ vm }: { vm: LedgerViewModel }) {
@@ -46,18 +47,32 @@ export function LedgerTable({ vm }: { vm: LedgerViewModel }) {
       {vm.olderHref || vm.newerHref ? (
         <nav className="ledger-next" aria-label="Entries pages">
           {vm.newerHref ? (
-            <a className="button button-ghost" href={vm.newerHref} rel="prev">
+            <Link className="button button-ghost" href={vm.newerHref} rel="prev" scroll={false}>
               Newer
-            </a>
+            </Link>
           ) : null}
           <span className="ledger-page-no">Page {vm.page}</span>
           {vm.olderHref ? (
-            <a className="button button-ghost" href={vm.olderHref} rel="next">
+            <Link className="button button-ghost" href={vm.olderHref} rel="next" scroll={false}>
               Older
-            </a>
+            </Link>
           ) : null}
         </nav>
       ) : null}
+      <nav className="ledger-sizes" aria-label="Rows per page">
+        <span className="ledger-page-no">Rows per page</span>
+        {vm.sizes.map((s) => (
+          <Link
+            key={s.size}
+            className="ledger-size"
+            href={s.href}
+            scroll={false}
+            aria-current={s.current ? "page" : undefined}
+          >
+            {s.size}
+          </Link>
+        ))}
+      </nav>
     </>
   );
 }

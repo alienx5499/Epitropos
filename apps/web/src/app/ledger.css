@@ -167,6 +167,23 @@ table.ledger .num {
   gap: 1rem;
   margin-top: 1.5rem;
 }
+.ledger-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin-top: 1rem;
+  font-size: 0.9rem;
+}
+.ledger-size {
+  color: var(--mid);
+  font-variant-numeric: tabular-nums;
+}
+.ledger-size[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
 /* Status: the last check against Hedera on one pinned sheet, its verdict as a stamp. */
 .ledger-status {
   font-size: 0.95rem;

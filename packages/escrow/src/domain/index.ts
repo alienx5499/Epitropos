@@ -3,6 +3,7 @@ export * from "./decision.ts";
 export * from "./drift.ts";
 export * from "./escrow.ts";
 export * from "./fee.ts";
+export * from "./health.ts";
 export * from "./ledger.ts";
 export * from "./payers.ts";
 export * from "./policy.ts";

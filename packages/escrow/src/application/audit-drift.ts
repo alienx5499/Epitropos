@@ -33,7 +33,7 @@ const MIRROR_LAG_MS = 300_000;
 // A row is created a moment after its payment, so rows are read a little past the window.
 const ROW_MARGIN_MS = 600_000;
 
-const NON_FINAL: readonly EscrowState[] = [
+export const NON_FINAL: readonly EscrowState[] = [
   "opened",
   "clock_running",
   "passed",

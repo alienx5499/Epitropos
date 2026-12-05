@@ -5,6 +5,8 @@ export * from "./check-log-entry.ts";
 export * from "./count-payers.ts";
 export * from "./errors.ts";
 export * from "./get-escrow.ts";
+export * from "./health.ts";
+export * from "./health-probes.ts";
 export * from "./ledger-nav.ts";
 export * from "./ledger-pages.ts";
 export * from "./list-ledger.ts";

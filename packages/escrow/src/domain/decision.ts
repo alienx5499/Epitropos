@@ -121,6 +121,8 @@ export const rejectedDecision = (input: JudgeInput, reason: string): AgentDecisi
   costMicroUsd: 0,
 });
 
+export const JUDGE_UNAVAILABLE = "judge unavailable";
+
 // The judge could not be asked or did not answer; the scheduled refund is the backstop, so
 // the payment follows the deterministic path.
 export const unavailableDecision = (
@@ -130,7 +132,7 @@ export const unavailableDecision = (
   costMicroUsd = 0,
 ): AgentDecision => ({
   verdict: "trust",
-  reason: "judge unavailable",
+  reason: JUDGE_UNAVAILABLE,
   model,
   inputHash: input ? inputHashOf(input) : sha256Hex(""),
   rate: input?.reference ?? { usdPerHbar: 0, source: "none", at: now.toISOString() },

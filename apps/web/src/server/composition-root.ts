@@ -27,6 +27,7 @@ import {
   SellerClient,
   TachiReceipts,
   tachiKey,
+  tachiReceiptReader,
   tachiRpc,
   x402OrgFacilitator,
 } from "@epitropos/escrow/infrastructure";
@@ -74,6 +75,18 @@ const receipts = (): { ledger: ReceiptLedger; contract: string } | null => {
   }
   return { ledger: new TachiReceipts({ rpc: tachiRpc(url), key, contract }), contract };
 };
+
+// Reading receipts needs only the contract and an RPC, never the key, and no escrow config.
+export const receiptReads = () => {
+  const { TACHI_RPC_URL: url, TACHI_RECEIPTS_ADDRESS: contract } = process.env;
+  return {
+    contract: url && contract ? contract : null,
+    reader: tachiReceiptReader(url ?? "http://localhost", contract ?? ""),
+  };
+};
+
+// The ledger links rows to their receipts once a contract is named.
+export const receiptsLinked = (): boolean => Boolean(process.env.TACHI_RECEIPTS_ADDRESS);
 
 const price = (name: string, fallback: number): number => {
   const raw = process.env[name];

@@ -7,6 +7,7 @@ export * from "./hedera/hedera-treasury.ts";
 export * from "./hedera/mirror-audit.ts";
 export * from "./hedera/mirror-history.ts";
 export * from "./hedera/mirror-node.ts";
+export * from "./hedera/mirror-query.ts";
 export * from "./judge/groq-judge.ts";
 export * from "./rate/coingecko-rate.ts";
 export * from "./seller/seller-client.ts";

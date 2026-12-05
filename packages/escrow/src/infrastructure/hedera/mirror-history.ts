@@ -1,6 +1,7 @@
 import type { ChainDebit, ChainSchedule, ChainVerdict } from "../../application/rebuild-plan.ts";
-import type { FailReason } from "../../domain/check.ts";
-import { fromStamp, type MirrorNode, sdkTxId } from "./mirror-node.ts";
+import { FAIL_REASONS, type FailReason } from "../../domain/check.ts";
+import type { MirrorNode } from "./mirror-node.ts";
+import { fromStamp, sdkTxId } from "./mirror-query.ts";
 
 const PAGE = 100;
 const PAGES = 10;
@@ -36,13 +37,7 @@ const range = (q: URLSearchParams, w: Window) => {
   return q;
 };
 const text = (b64: string) => Buffer.from(b64, "base64").toString("utf8");
-const REASONS: readonly string[] = [
-  "status_not_ok",
-  "bad_json",
-  "missing_field",
-  "too_slow",
-  "stale",
-];
+const REASONS: readonly string[] = FAIL_REASONS;
 
 // A check log message as HederaHcs writes it; anything else on the topic is ignored.
 export const verdictOf = (m: MirrorMessage): ChainVerdict | null => {

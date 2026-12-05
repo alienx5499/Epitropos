@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { Sprite } from "../../components/art.tsx";
 import { LedgerTable } from "../../components/ledger-table.tsx";
 import { SiteFooter, SiteHeader } from "../../components/site-chrome.tsx";
-import { app, reconcileThenSettle } from "../../server/composition-root.ts";
+import { app, receiptsLinked, reconcileThenSettle } from "../../server/composition-root.ts";
 import { ledgerData } from "../../server/ledger-data.ts";
 import { ledgerViewModel } from "../../server/ledger-view.ts";
 import { statusLine } from "../../server/status-view.ts";
@@ -25,7 +25,7 @@ export default async function LedgerPage({
   const { escrow, topic, audit } = app();
   // Cached for about 15 s, so a burst of visitors shares one read of the store and the mirror.
   const [{ page, rate, payers }, checked] = await Promise.all([ledgerData(pos), audit.latest()]);
-  const vm = ledgerViewModel(page, rate, Boolean(process.env.TACHI_RECEIPTS_ADDRESS), pos);
+  const vm = ledgerViewModel(page, rate, receiptsLinked(), pos);
   const t = vm.totals;
   return (
     <>

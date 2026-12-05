@@ -1,14 +1,8 @@
 import type { Money } from "@epitropos/shared-kernel";
 import type { ChainAudit } from "../../application/ports.ts";
 import type { IncomingTransfer } from "../../domain/drift.ts";
-import {
-  eachCapped,
-  fromStamp,
-  type MirrorNode,
-  mirrorTxPath,
-  sdkTxId,
-  windowPath,
-} from "./mirror-node.ts";
+import type { MirrorNode } from "./mirror-node.ts";
+import { eachCapped, fromStamp, mirrorTxPath, sdkTxId, windowPath } from "./mirror-query.ts";
 
 // A day of payments at demo volume fits in a few pages; more waits for the next run.
 const AUDIT_PAGES = 10;

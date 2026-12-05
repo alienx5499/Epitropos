@@ -7,7 +7,14 @@ export type SellerResponse = {
   readonly timedOut: boolean;
 };
 
-export type FailReason = "status_not_ok" | "bad_json" | "missing_field" | "too_slow" | "stale";
+export const FAIL_REASONS = [
+  "status_not_ok",
+  "bad_json",
+  "missing_field",
+  "too_slow",
+  "stale",
+] as const;
+export type FailReason = (typeof FAIL_REASONS)[number];
 
 // What the check saw, kept so a check log entry can be written again later exactly as it was.
 export type CheckMeasure = {

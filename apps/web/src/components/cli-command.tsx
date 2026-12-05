@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import { REPO_URL } from "../lib/repo.ts";
 import { shellTokens } from "../lib/shell-tokens.ts";
+import { useCopy } from "./use-copy.ts";
 
 // A visitor without a wallet buys with their own testnet key on their own machine; the payment
 // still lands here and counts as outside income.
 export function CliCommand({ seller }: { seller: string }) {
   const [origin, setOrigin] = useState("https://<this site>");
-  const [copied, setCopied] = useState(false);
+  const [copied, copyText] = useCopy();
   useEffect(() => setOrigin(window.location.origin), []);
 
   // One step per line, joined with shell line breaks, so the card reads without wrapping.
@@ -24,10 +25,7 @@ export function CliCommand({ seller }: { seller: string }) {
   ];
   const command = lines.join(" \\\n  ");
 
-  const copy = async () => {
-    await navigator.clipboard.writeText(command);
-    setCopied(true);
-  };
+  const copy = () => copyText(command);
 
   return (
     <div className="code-card">

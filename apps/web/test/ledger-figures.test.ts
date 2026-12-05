@@ -29,7 +29,7 @@ test("only the newest three entries are listed, each with its HashScan link", ()
   const f = ledgerFigures(json);
   expect(f.latest.length).toBe(3);
   expect(f.latest[0]).toMatchObject({
-    time: "2026-12-06 09:00:01 UTC",
+    time: "12-06 09:00 UTC",
     kind: "fee income",
     hbar: "0.3000",
   });

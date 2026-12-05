@@ -864,7 +864,7 @@
 }
 .strip-latest li {
   display: grid;
-  grid-template-columns: 8rem minmax(0, 1fr) auto;
+  grid-template-columns: max-content minmax(0, 1fr) auto;
   gap: 0.25rem 1rem;
   padding: 0.75rem 0;
   border-bottom: 1px dashed var(--rule);
@@ -881,10 +881,8 @@
 }
 @media (max-width: 559px) {
   .strip-latest li {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .strip-latest li > :first-child {
-    grid-column: 1 / -1;
+    gap: 0.25rem 0.625rem;
+    font-size: 0.875rem;
   }
 }
 

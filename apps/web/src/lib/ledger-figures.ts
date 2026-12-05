@@ -38,7 +38,8 @@ export const ledgerFigures = (json: LedgerJson, latest = 3): LedgerFigures => ({
   ],
   latest: json.rows.slice(0, latest).map((r) => ({
     key: `${r.paymentId}|${r.kind}`,
-    time: `${r.at.slice(0, 10)} ${r.at.slice(11, 19)} UTC`,
+    // Short enough to keep one entry on one line on a phone; the ledger page has the full time.
+    time: `${r.at.slice(5, 10)} ${r.at.slice(11, 16)} UTC`,
     kind: r.kind.replace("_", " "),
     hbar: signedHbar(r.tinybars),
     href: hashscanTx(r.txId),

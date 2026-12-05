@@ -1,15 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import { codeTokens } from "../lib/code-tokens.ts";
+import { useCopy } from "./use-copy.ts";
 
 // A code card for text that is shown and copied exactly as written.
 export function CopyCode({ label, code }: { label: string; code: string }) {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    await navigator.clipboard.writeText(code);
-    setCopied(true);
-  };
+  const [copied, copyText] = useCopy();
+  const copy = () => copyText(code);
   return (
     <div className="code-card">
       <div className="code-bar">

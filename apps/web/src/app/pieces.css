@@ -181,8 +181,19 @@
   border-radius: 3px;
   padding: 0 0.15em;
 }
-.tok-op {
+.tok-op,
+.tok-comment {
   color: color-mix(in srgb, var(--soft) 70%, var(--ink));
+}
+.tok-comment {
+  font-style: italic;
+}
+.tok-string {
+  color: var(--brass);
+}
+.tok-keyword {
+  color: var(--soft);
+  font-weight: 600;
 }
 
 /* A hermit crab: the peeking drawing and the empty shell on one canvas, swapped to duck in. */

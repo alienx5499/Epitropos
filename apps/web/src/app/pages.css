@@ -1,4 +1,10 @@
 /* The integrate and sellers pages. */
+/* Integrate: one centred column, so the page sits in the middle on wide screens. */
+.integrate-page .wrap > * {
+  width: 100%;
+  max-width: 52rem;
+  margin-inline: auto;
+}
 .section .wrap > .code-card {
   max-width: 52rem;
 }

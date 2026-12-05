@@ -13,6 +13,12 @@ export const demoSellers = () => ({
   silent: process.env.DEMO_SILENT_SELLER || "silent.epitropos.eth",
 });
 
+// Demo sellers that fail on purpose, so they stay callable after a prune and the demo can show it.
+export const keptDemoSellers = (): string[] => {
+  const d = demoSellers();
+  return [d.stale, d.sus, d.silent];
+};
+
 const rpcUrl = (): string => {
   const url = process.env.SEPOLIA_RPC_URL;
   if (!url) throw new Error("missing env var SEPOLIA_RPC_URL");
@@ -57,9 +63,7 @@ export const quoteDirectory = (reputations: ReputationSource): EnsResolver => {
     { allowLocal: allowLocal() },
     reputations,
     mirroredSellers(),
-    new Set(
-      [demoSellers().stale, demoSellers().sus, demoSellers().silent].map((n) => n.toLowerCase()),
-    ),
+    new Set(keptDemoSellers().map((n) => n.toLowerCase())),
   );
   return quoting;
 };

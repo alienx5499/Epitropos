@@ -1,6 +1,6 @@
 import { PromiseRecord } from "../../components/promise-record.tsx";
 import { SiteFooter, SiteHeader } from "../../components/site-chrome.tsx";
-import { demoSellers, mirroredSellers } from "../../server/directory.ts";
+import { demoSellers, keptDemoSellers, mirroredSellers } from "../../server/directory.ts";
 import { readPromise } from "../../server/read-promise.ts";
 
 // Read live from ENS like the home page, rebuilt in the background at most every 60 s.
@@ -14,12 +14,11 @@ const lower = (names: string[]) => new Set(names.map((n) => n.toLowerCase()));
 
 export default async function SellersPage() {
   const demo = demoSellers();
-  const demoNames = lower([demo.good, demo.stale, demo.sus]);
-  // Demo sellers that stay callable after a prune, so the demo can show a failure.
-  const kept = lower([demo.stale, demo.sus]);
+  const demoNames = lower(Object.values(demo));
+  const kept = lower(keptDemoSellers());
   const names = [
     ...new Map(
-      [demo.good, demo.stale, demo.sus, ...mirroredSellers()].map((n) => [n.toLowerCase(), n]),
+      [...Object.values(demo), ...mirroredSellers()].map((n) => [n.toLowerCase(), n]),
     ).values(),
   ];
   const sellers = await Promise.all(

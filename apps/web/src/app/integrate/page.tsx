@@ -48,7 +48,7 @@ const TOOLS = [
 const VERDICTS = [
   ["pass", "the answer kept the promise and the seller was paid"],
   ["fail", "the answer broke the promise and the payment goes back"],
-  ["cancelled_by_agent", "you cancelled the call and the payment goes back"],
+  ["cancelled_by_agent", "the AI judge cancelled a suspicious answer and the payment came back"],
   ["held", "a person must approve the payout, or the scheduled refund returns the payment"],
   ["refunded", "the payment already went back to you"],
 ] as const;
@@ -61,7 +61,7 @@ export default function IntegratePage() {
   return (
     <>
       <SiteHeader current="integrate" />
-      <main id="main">
+      <main id="main" className="integrate-page">
         <section className="section" aria-labelledby="integrate-title">
           <div className="wrap">
             <div className="section-head">

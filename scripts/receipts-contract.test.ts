@@ -1,5 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { deployLines, deployMode, estimateLines, parseBytecode } from "./receipts-contract.ts";
+import { RECEIPTS_ABI } from "@epitropos/escrow/infrastructure";
+import { encodeErrorResult } from "viem";
+import {
+  deployLines,
+  deployMode,
+  estimateLines,
+  parseBytecode,
+  rejectArgs,
+  revertReason,
+} from "./receipts-contract.ts";
 
 describe("deployMode", () => {
   test("stays a dry run unless RUN_LIVE is 1", () => {
@@ -55,5 +64,39 @@ describe("output", () => {
       `contract: https://signet.tachibtcscan.com/evm/contract/${addr}`,
       "deploy tx: https://signet.tachibtcscan.com/tx/abc123",
     ]);
+  });
+});
+
+describe("rejectArgs", () => {
+  test("needs --payment and stays dry without RUN_LIVE", () => {
+    expect(rejectArgs(["--payment", "0.0.1@1.2"], {})).toEqual({
+      mode: "dry",
+      paymentId: "0.0.1@1.2",
+    });
+    expect(() => rejectArgs([], { RUN_LIVE: "1" })).toThrow("--payment");
+  });
+
+  test("goes live only with RUN_LIVE=1 and no --dry-run", () => {
+    expect(rejectArgs(["--payment", "p"], { RUN_LIVE: "1" }).mode).toBe("live");
+    expect(rejectArgs(["--payment", "p", "--dry-run"], { RUN_LIVE: "1" }).mode).toBe("dry");
+  });
+
+  test("refuses unknown arguments and a --payment with no value", () => {
+    expect(() => rejectArgs(["--send"], {})).toThrow("unknown argument --send");
+    expect(() => rejectArgs(["--payment"], {})).toThrow("unknown argument --payment");
+  });
+});
+
+describe("revertReason", () => {
+  test("names AlreadyRecorded with its id", () => {
+    const id = `0x${"ab".repeat(32)}` as const;
+    const data = encodeErrorResult({ abi: RECEIPTS_ABI, errorName: "AlreadyRecorded", args: [id] });
+    expect(revertReason(data)).toBe(`AlreadyRecorded(${id})`);
+  });
+
+  test("falls back to the node error, then to plain text", () => {
+    expect(revertReason(undefined, "execution reverted")).toBe("execution reverted");
+    expect(revertReason("0x")).toBe("reverted with no data");
+    expect(revertReason("0xdeadbeef", "boom")).toBe("boom");
   });
 });

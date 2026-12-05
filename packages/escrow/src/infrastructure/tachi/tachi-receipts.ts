@@ -1,5 +1,5 @@
 import type { PaymentId } from "@epitropos/shared-kernel";
-import { buildCallTx, type EVMLog } from "@tachibtc/tachi-sdk-ts";
+import type { EVMLog } from "@tachibtc/tachi-sdk-ts";
 import {
   decodeEventLog,
   encodeFunctionData,
@@ -11,11 +11,16 @@ import {
 } from "viem";
 import type { ReceiptLedger } from "../../application/ports.ts";
 import type { VerdictReceipt } from "../../domain/receipt.ts";
-import { type SendOptions, sendEvm, type TachiKey, type TachiRpc } from "./tachi-client.ts";
+import { callTx, type SendOptions, sendEvm, type TachiKey, type TachiRpc } from "./tachi-client.ts";
 
 export const RECEIPTS_ABI = parseAbi([
   "struct Entry { string paymentId; uint8 verdict; bytes32 digest; bytes32 decisionHash; }",
   "function record(Entry[] entries) returns (uint256 added)",
+  "function recordOne(Entry e)",
+  "error NotWriter()",
+  "error EmptyDigest()",
+  "error InvalidVerdict(uint8 verdict)",
+  "error AlreadyRecorded(bytes32 id)",
   "function digestOf(bytes32 id) view returns (bytes32)",
   "function receiptOf(bytes32 id) view returns (bytes32 digest, bytes32 decisionHash, uint8 verdict)",
   "event Receipt(bytes32 indexed id, string paymentId, uint8 verdict, bytes32 digest, bytes32 decisionHash)",
@@ -105,7 +110,7 @@ export class TachiReceipts implements ReceiptLedger {
       this.c.rpc,
       this.c.key,
       { to, data },
-      (common) => buildCallTx({ ...common, to, data }),
+      callTx(to, data),
       this.c.send,
     );
     const written = writtenIds(receipt.logs, to);

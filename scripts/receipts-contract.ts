@@ -1,4 +1,6 @@
+import { RECEIPTS_ABI } from "@epitropos/escrow/infrastructure";
 import { tachiscanContract, tachiscanTx } from "@epitropos/shared-kernel";
+import { decodeErrorResult, type Hex } from "viem";
 
 // Pure parts of scripts/deploy-receipts.ts: run mode, the forge artifact and what gets printed.
 export const ARTIFACT = "contracts/out/VerdictReceipts.sol/VerdictReceipts.json";
@@ -45,3 +47,34 @@ export const deployLines = (address: string, hash: string): string[] => [
   `contract: ${tachiscanContract(address)}`,
   `deploy tx: ${tachiscanTx(hash)}`,
 ];
+
+// Pure parts of scripts/receipt-rejected.ts.
+export type RejectArgs = { readonly mode: DeployMode; readonly paymentId: string };
+
+// --payment <escrow id> names an escrow that already has a receipt; RUN_LIVE=1 sends the reverting tx.
+export const rejectArgs = (
+  args: readonly string[],
+  env: Readonly<Record<string, string | undefined>>,
+): RejectArgs => {
+  let paymentId: string | undefined;
+  let dry = false;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === "--dry-run") dry = true;
+    else if (a === "--payment" && args[i + 1]) paymentId = args[++i];
+    else throw new Error(`unknown argument ${a}; use --payment <escrow id> [--dry-run]`);
+  }
+  if (!paymentId) throw new Error("--payment <escrow id> is required");
+  return { mode: env.RUN_LIVE === "1" && !dry ? "live" : "dry", paymentId };
+};
+
+// Names a custom error from its revert payload, so the output reads AlreadyRecorded(0x..) not hex.
+export const revertReason = (data: string | undefined, error?: string): string => {
+  if (!data || data === "0x") return error ?? "reverted with no data";
+  try {
+    const { errorName, args } = decodeErrorResult({ abi: RECEIPTS_ABI, data: data as Hex });
+    return `${errorName}(${(args ?? []).map(String).join(", ")})`;
+  } catch {
+    return error ?? data;
+  }
+};

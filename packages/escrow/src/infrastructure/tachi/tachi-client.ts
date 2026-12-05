@@ -1,6 +1,7 @@
 import { Permanent, safeErrorText, Transient } from "@epitropos/shared-kernel";
 import { schnorr } from "@noble/curves/secp256k1";
 import {
+  buildCallTx,
   buildDeployTx,
   bytesToHex,
   type EVMCallRequest,
@@ -118,8 +119,26 @@ export const sendEvm = async (
   build: (common: EVMTxCommon) => EVMTx,
   o: SendOptions = DEFAULT_SEND,
 ): Promise<{ hash: string; receipt: EVMReceipt }> => {
-  const [{ gasLimit, fee }, owned, nonce] = await Promise.all([
-    estimateEvm(rpc, key, sim),
+  const { gasLimit } = await estimateEvm(rpc, key, sim);
+  const { hash, receipt } = await broadcastEvm(rpc, key, gasLimit, build, o);
+  if (receipt.status !== 1) {
+    throw new Permanent(`tx ${hash} failed on chain: ${receipt.error ?? "reverted"}`);
+  }
+  return { hash, receipt };
+};
+
+// Sends with a fixed gas limit and no simulation, and returns the receipt whatever its status.
+// Only for a call meant to revert on chain (the rejected-action demo); everything else uses sendEvm.
+export const broadcastEvm = async (
+  rpc: TachiRpc,
+  key: TachiKey,
+  gasLimit: bigint,
+  build: (common: EVMTxCommon) => EVMTx,
+  o: SendOptions = DEFAULT_SEND,
+): Promise<{ hash: string; receipt: EVMReceipt }> => {
+  if (gasLimit > MAX_GAS_PER_EVM_CALL) throw new Permanent(`needs ${gasLimit} gas, over the cap`);
+  const fee = maxGasFeeSats({ gasLimit, gasPrice: MIN_GAS_PRICE });
+  const [owned, nonce] = await Promise.all([
     rpcCall(() => rpc.getAddressVtxos(key.pubKey)),
     rpcCall(() => rpc.getEvmNonce(key.pubKey)),
   ]);
@@ -146,12 +165,14 @@ export const sendEvm = async (
   if (check?.code) throw new Transient(`broadcast refused (${check.code}): ${check.log ?? ""}`);
 
   const hash = await evmTxHash(signed);
-  const receipt = await waitForReceipt(rpc, hash, o);
-  if (receipt.status !== 1) {
-    throw new Permanent(`tx ${hash} failed on chain: ${receipt.error ?? "reverted"}`);
-  }
-  return { hash, receipt };
+  return { hash, receipt: await waitForReceipt(rpc, hash, o) };
 };
+
+// Builds a contract call for sendEvm or broadcastEvm.
+export const callTx =
+  (to: string, data: string) =>
+  (common: EVMTxCommon): EVMTx =>
+    buildCallTx({ ...common, to, data });
 
 // A deploy is a send without `to`: the simulation runs the init code as the key.
 export const deployEvm = (

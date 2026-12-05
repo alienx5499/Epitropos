@@ -1,4 +1,4 @@
-import { type Clock, formatHbar, tinybar } from "@epitropos/shared-kernel";
+import { type Clock, formatHbarRounded, tinybar } from "@epitropos/shared-kernel";
 import { JUDGE_UNAVAILABLE } from "../domain/decision.ts";
 import { stuckRows } from "../domain/drift.ts";
 import { type DriftState, driftLight, driftState } from "../domain/health.ts";
@@ -22,12 +22,12 @@ export const escrowAccountProbe = (balance: EscrowBalance): HealthProbe =>
   probe("escrow", "Escrow account", async () => {
     try {
       const { value, ms } = await timed(() => balance.hbar());
-      const shown = `${formatHbar(value)} HBAR`;
+      const shown = `${formatHbarRounded(value.minor)} HBAR`;
       return value.minor >= FLOAT_FLOOR.minor
         ? { light: "green", text: `${shown} available`, latencyMs: ms }
         : {
             light: "yellow",
-            text: `${shown}, below the ${formatHbar(FLOAT_FLOOR)} HBAR float`,
+            text: `${shown}, below the ${formatHbarRounded(FLOAT_FLOOR.minor)} HBAR float`,
             latencyMs: ms,
           };
     } catch {

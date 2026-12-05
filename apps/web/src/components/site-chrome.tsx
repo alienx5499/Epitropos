@@ -180,6 +180,7 @@ export function SiteFooter() {
                 <a href="/integrate">Integrate</a>
                 <a href="/sellers">Sellers</a>
                 <a href="/ledger">Ledger</a>
+                <a href="/status">Status</a>
                 <a href={REPO_URL} target="_blank" rel="noreferrer">
                   Source
                 </a>

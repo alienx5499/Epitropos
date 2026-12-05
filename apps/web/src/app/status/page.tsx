@@ -1,7 +1,8 @@
 import { after } from "next/server";
 import { SiteFooter, SiteHeader } from "../../components/site-chrome.tsx";
-import { app, reconcileThenSettle } from "../../server/composition-root.ts";
-import { statusViewModel } from "../../server/status-view.ts";
+import { StatusBoard } from "../../components/status-parts.tsx";
+import { app, healthReport, reconcileThenSettle } from "../../server/composition-root.ts";
+import { healthViewModel, statusViewModel } from "../../server/status-view.ts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,7 +11,10 @@ export const metadata = { title: "Status" };
 export default async function StatusPage() {
   // After the response: a due check runs then, and the next visit shows it.
   after(reconcileThenSettle);
-  const vm = statusViewModel(await app().audit.latest(), new Date());
+  const [health, drift] = await Promise.all([healthReport(), app().audit.latest()]);
+  const now = new Date();
+  const board = healthViewModel(health, now);
+  const vm = statusViewModel(drift, now);
   return (
     <>
       <SiteHeader current="status" />
@@ -22,6 +26,7 @@ export default async function StatusPage() {
             mirror node, and the safe recovery steps fix what they already know how to fix.
           </p>
         </section>
+        <StatusBoard vm={board} />
         <section className="sheet status-sheet" aria-label="Last check">
           <p className="status-line">
             {vm.line} <span className="stamp">{vm.stamp}</span>
@@ -55,6 +60,9 @@ export default async function StatusPage() {
             </p>
           ))}
         </section>
+        <p className="status-foot">
+          Checks run on every ledger visit and daily; nothing here moves money.
+        </p>
       </main>
       <SiteFooter />
     </>

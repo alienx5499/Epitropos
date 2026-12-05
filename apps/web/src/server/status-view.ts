@@ -1,5 +1,14 @@
-import type { DriftKind, DriftReport, HealStep } from "@epitropos/escrow";
-import { formatHbar, hashscanSchedule, hashscanTx, tinybar } from "@epitropos/shared-kernel";
+import {
+  type DriftKind,
+  type DriftReport,
+  type DriftState,
+  driftLight,
+  driftState,
+  type HealStep,
+  type HealthReport,
+  type Light,
+} from "@epitropos/escrow";
+import { formatHbarRounded, hashscanSchedule, hashscanTx } from "@epitropos/shared-kernel";
 
 export const timeAgo = (at: Date, now: Date): string => {
   const sec = Math.max(0, Math.round((now.getTime() - at.getTime()) / 1000));
@@ -33,7 +42,55 @@ export const statusLine = (r: DriftReport | null, now: Date): string =>
     ? `Checked against Hedera ${timeAgo(new Date(r.at), now)} · ${plural(r.differences.length)}`
     : "Not checked against Hedera yet";
 
-const hbar = (minor: string) => formatHbar(tinybar(BigInt(minor)));
+const BADGE_LEAD: Record<DriftState, (n: number) => string> = {
+  never: () => "Not checked against Hedera yet",
+  open: plural,
+  stale: () => "Check is stale",
+  healed: () => "Self-healed items",
+  partial: () => "Partial check",
+  clear: () => "All systems normal",
+};
+
+// The ledger's link badge: a light plus words, so colour is never the only signal.
+export const badgeView = (r: DriftReport | null, now: Date) => {
+  const state = driftState(r, now);
+  const lead = BADGE_LEAD[state](r?.differences.length ?? 0);
+  return {
+    light: driftLight(state),
+    text: r ? `${lead} · checked ${timeAgo(new Date(r.at), now)}` : lead,
+  };
+};
+
+const BANNER: Record<Light, string> = {
+  green: "All systems operational",
+  yellow: "Degraded",
+  red: "Issue",
+  grey: "No data yet",
+};
+
+// Spoken beside each dot, for the same reason.
+export const LIGHT_WORD: Record<Light, string> = {
+  green: "Operational",
+  yellow: "Degraded",
+  red: "Issue",
+  grey: "Not in use",
+};
+
+export const healthViewModel = (h: HealthReport, now: Date) => ({
+  light: h.overall,
+  label: BANNER[h.overall],
+  checked: `Last checked ${timeAgo(new Date(h.at), now)}`,
+  components: h.components.map((c) => ({
+    key: c.key,
+    name: c.name,
+    light: c.light,
+    word: LIGHT_WORD[c.light],
+    text: c.text,
+    latency: c.latencyMs === undefined ? null : `${c.latencyMs} ms`,
+  })),
+});
+
+const hbar = (minor: string) => formatHbarRounded(BigInt(minor));
 
 export const statusViewModel = (r: DriftReport | null, now: Date) => ({
   line: statusLine(r, now),

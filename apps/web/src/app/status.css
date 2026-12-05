@@ -1,0 +1,140 @@
+/* Status lights: an inked circle filled green, amber, rose or grey. The words next to it say the
+   same thing, so the colour is never the only signal. */
+.dot {
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid var(--ink);
+  border-radius: 52% 48% 50% 50% / 50% 52% 48% 50%;
+  background: var(--tone, var(--light-grey));
+  box-shadow: 1px 1.5px 0 var(--shadow);
+}
+[data-light="green"] {
+  --tone: var(--light-green);
+}
+[data-light="yellow"] {
+  --tone: var(--light-yellow);
+}
+[data-light="red"] {
+  --tone: var(--light-red);
+}
+[data-light="grey"] {
+  --tone: var(--light-grey);
+}
+
+/* Ledger badge: a link with a border, so it reads as one. */
+.ledger-status {
+  margin-top: 0.5rem;
+}
+a.status-badge {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+  max-width: 100%;
+  padding: 0.4rem 0.9rem;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--edge-chip);
+  background: color-mix(in srgb, var(--tone) 10%, var(--sheet));
+  box-shadow: 2px 3px 0 var(--shadow);
+  color: var(--ink);
+  text-decoration: none;
+  transition: translate 0.2s var(--ease);
+}
+/* The site's pen stroke is for inline links; the badge underlines its own call to action. */
+a.status-badge::after {
+  display: none;
+}
+a.status-badge:is(:hover, :focus-visible) {
+  translate: 0 -1px;
+}
+.badge-go {
+  color: var(--mid);
+  font-weight: 600;
+}
+a.status-badge:is(:hover, :focus-visible) .badge-go {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Status page: banner, component list, drift sheet, footer note. */
+.status-page {
+  display: grid;
+  gap: 1.5rem;
+}
+/* One centred column, so the board sits in the middle of the page on wide screens. */
+.status-page > * {
+  width: 100%;
+  max-width: 46rem;
+  margin-inline: auto;
+}
+.status-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.85rem;
+  background: color-mix(in srgb, var(--tone) 12%, var(--sheet));
+}
+.status-banner .dot {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.status-banner h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+.status-checked {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--mid);
+  font-size: 0.95rem;
+}
+.component-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.component {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+}
+.component + .component {
+  border-top: 1px solid var(--rule);
+}
+.component .dot {
+  translate: 0 0.1rem;
+}
+.component-main {
+  flex: 1;
+  min-width: 0;
+}
+.component-main p {
+  margin: 0;
+}
+.component-name {
+  font-weight: 600;
+}
+.component-word {
+  margin-left: 0.35rem;
+  color: var(--mid);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+.component-text {
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+.component-latency {
+  margin: 0;
+  color: var(--mid);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.status-foot {
+  margin: 0;
+  color: var(--mid);
+  font-size: 0.9rem;
+}

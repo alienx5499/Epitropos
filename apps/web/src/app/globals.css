@@ -11,6 +11,12 @@
   --soft: #a8c3b8;
   /* Rose is 4.1:1 on paper: large text, marks and the refund state only, never body copy. */
   --rose: #c2456e;
+  /* Status lights. Each is 3:1 or better against the paper, for the inked dot; the words beside a
+     dot are ink, so no text depends on these. */
+  --light-green: #2f7d4f;
+  --light-yellow: #b9770e;
+  --light-red: #c2456e;
+  --light-grey: #6f8580;
   /* The brass of the hourglass posts, for code on the ink panel only. */
   --brass: #e2c27e;
   --on-ink: #f2ede2;

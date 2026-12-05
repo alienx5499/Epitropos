@@ -4,10 +4,11 @@ import { after } from "next/server";
 import { Sprite } from "../../components/art.tsx";
 import { LedgerTable } from "../../components/ledger-table.tsx";
 import { SiteFooter, SiteHeader } from "../../components/site-chrome.tsx";
+import { StatusBadge } from "../../components/status-parts.tsx";
 import { app, receiptsLinked, reconcileThenSettle } from "../../server/composition-root.ts";
 import { ledgerByPage } from "../../server/ledger-data.ts";
 import { ledgerViewModel } from "../../server/ledger-view.ts";
-import { statusLine } from "../../server/status-view.ts";
+import { badgeView } from "../../server/status-view.ts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -52,7 +53,7 @@ export default async function LedgerPage({
             . 1 HBAR is ${vm.hbarUsd} at the current Hedera rate.
           </p>
           <p className="ledger-status">
-            <a href="/status">{statusLine(checked, new Date())}</a>
+            <StatusBadge {...badgeView(checked, new Date())} />
           </p>
         </section>
         <section aria-label="Totals" className="totals">

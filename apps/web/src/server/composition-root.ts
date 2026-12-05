@@ -1,16 +1,24 @@
 import {
   type AgentDeps,
   type CheckLog,
+  checkHealth,
+  driftProbe,
   type EscrowStore,
+  escrowAccountProbe,
+  type HealthReport,
+  judgeProbe,
   MemoryEscrowStore,
   RELEASE_POLICY,
   type ReceiptLedger,
   recordReceipts,
+  refundsProbe,
   retryCheckLogs,
   retryReputations,
+  storeProbe,
 } from "@epitropos/escrow";
 import {
   CoinGeckoRate,
+  EnsProbe,
   GroqJudge,
   HederaHcs,
   HederaSchedule,
@@ -20,13 +28,16 @@ import {
   MemoryAuditStore,
   MirrorAudit,
   MirrorNode,
+  MirrorProbe,
   neonSql,
   PostgresAuditStore,
   PostgresEscrowStore,
   parseKey,
   SellerClient,
   TachiReceipts,
+  TtlCache,
   tachiKey,
+  tachiProbe,
   tachiReceiptReader,
   tachiRpc,
   x402OrgFacilitator,
@@ -36,7 +47,7 @@ import { auditRunner } from "./audit.ts";
 import { bearerMatches } from "./cron-auth.ts";
 import { demoRunner } from "./demo.ts";
 import { demoBuyer } from "./demo-buyer.ts";
-import { demoSellers, quoteDirectory } from "./directory.ts";
+import { demoSellers, directory, quoteDirectory } from "./directory.ts";
 import type { PaidCallDeps } from "./paid-call.ts";
 import { type Step, throttledSteps } from "./reconcile.ts";
 import { healersOf, recoveries } from "./recoveries.ts";
@@ -177,8 +188,20 @@ const build = () => {
     healersOf(recover),
     AUDIT_WINDOW_MS,
   );
+  // Read-only checks of each part; the status page shows them and nothing here moves money.
+  const probes = [
+    new MirrorProbe(mirror, SystemClock),
+    escrowAccountProbe(mirror),
+    storeProbe(store, sql !== null),
+    new EnsProbe(directory, sellers.good),
+    judgeProbe(Boolean(process.env.GROQ_API_KEY), store, SystemClock),
+    tachiProbe(process.env.TACHI_RPC_URL, process.env.TACHI_RECEIPTS_ADDRESS),
+    driftProbe({ lastAudit: audit.latest }, SystemClock),
+    refundsProbe(store, SystemClock),
+  ];
   return {
     deps,
+    probes,
     mirror,
     builders,
     escrow,
@@ -198,6 +221,16 @@ export const app = () => {
   built ??= build();
   return built;
 };
+
+const HEALTH_TTL_MS = 30_000;
+const PROBE_TIMEOUT_MS = 3_000;
+const healthCache = new TtlCache<"health", HealthReport>({ ttlMs: HEALTH_TTL_MS, max: 1 });
+
+// Probes are read-only, so a burst of status visits shares one run for 30 s.
+export const healthReport = (): Promise<HealthReport> =>
+  healthCache.remember("health", () =>
+    checkHealth(app().probes, { timeoutMs: PROBE_TIMEOUT_MS, now: SystemClock.now() }),
+  );
 
 // For after(): keeps a serverless function alive until queued ENS reputation mirror writes finish.
 export const reputationSettled = (): Promise<void> =>

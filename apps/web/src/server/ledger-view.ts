@@ -16,7 +16,6 @@ import {
   formatSignedHbar,
   formatUsdPerHbar,
   hashscanTx,
-  tinybar,
   usdOfTinybars,
 } from "@epitropos/shared-kernel";
 

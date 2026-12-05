@@ -114,6 +114,6 @@ describe("status view", () => {
       "https://hashscan.io/testnet/transaction/0.0.77-1796210731-9",
     ]);
     expect(vm.healed).toEqual([{ key: "refunds", text: "Refunds booked: 2" }]);
-    expect(vm.balance).toContain("15 HBAR in escrow; open escrows hold 5 HBAR");
+    expect(vm.balance).toContain("15.0000 HBAR in escrow; open escrows hold 5.0000 HBAR");
   });
 });

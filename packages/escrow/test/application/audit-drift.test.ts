@@ -111,6 +111,36 @@ describe("auditDrift", () => {
     expect(r.notes).toEqual(["payment check skipped: mirror down"]);
     expect(kinds(r)).toEqual(["stuck"]);
   });
+
+  test("the mirror checks run together and their notes keep a fixed order", async () => {
+    const deps = setup();
+    await stored(deps.store, 1, "paid_out");
+    let started = 0;
+    let peak = 0;
+    // The later a check is listed, the sooner it fails, so completion order is reversed.
+    const fail = (ms: number) => async (): Promise<never> => {
+      peak = Math.max(peak, ++started);
+      await new Promise((r) => setTimeout(r, ms));
+      throw new Transient("down");
+    };
+    const r = await auditDrift(
+      {
+        ...deps,
+        chain: { incoming: fail(40), results: fail(20) },
+        statusReader: { statuses: fail(30) },
+        balance: { hbar: fail(10) },
+      },
+      window,
+    );
+    expect(peak).toBe(4);
+    expect(r.notes).toEqual([
+      "payment check skipped: down",
+      "schedule check skipped: down",
+      "transaction check skipped: down",
+      "balance check skipped: down",
+    ]);
+    expect(r.balance).toBeNull();
+  });
 });
 
 describe("healDrift", () => {

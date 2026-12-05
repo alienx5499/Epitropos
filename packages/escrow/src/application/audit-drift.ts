@@ -47,19 +47,21 @@ const NON_FINAL: readonly EscrowState[] = [
 const hederaTxs = (e: Escrow): string[] =>
   Object.entries(e.txs).flatMap(([kind, id]) => (kind !== "receipt" && id ? [id] : []));
 
+type Guarded<T> = { value: T | null; note: string | null };
+
 const byId = (rows: readonly Escrow[]) => [...new Map(rows.map((e) => [e.paymentId, e])).values()];
 
 // Reads only: compares the store with the mirror and says what differs. One failing check is
-// noted and the others still run.
+// noted and the others still run. The mirror checks are independent, so they run together, and
+// their notes and differences are still listed in a fixed order.
 export const auditDrift = async (deps: AuditDeps, w: AuditWindow): Promise<DriftReport> => {
   const now = deps.clock.now();
   const notes: string[] = [];
-  const guard = async <T>(name: string, run: () => Promise<T>): Promise<T | null> => {
+  const guard = async <T>(name: string, run: () => Promise<T>): Promise<Guarded<T>> => {
     try {
-      return await run();
+      return { value: await run(), note: null };
     } catch (e) {
-      notes.push(`${name} check skipped: ${safeErrorText(e)}`);
-      return null;
+      return { value: null, note: `${name} check skipped: ${safeErrorText(e)}` };
     }
   };
   const [recent, live] = await Promise.all([
@@ -74,30 +76,39 @@ export const auditDrift = async (deps: AuditDeps, w: AuditWindow): Promise<Drift
   if (live.length === ROW_LIMIT) notes.push(`only ${ROW_LIMIT} open rows were read`);
   const differences: Difference[] = [];
 
-  const incoming = await guard("payment", () => deps.chain.incoming(w));
-  if (incoming) {
-    if (incoming.truncated) notes.push("more payments than one run reads; the rest wait");
-    differences.push(...unmatchedPayments(incoming.transfers, recent, deps.float));
-  }
-
   const watched = byId([
     ...live.filter((e) => e.state === "clock_running"),
     ...recent.filter((e) => FINAL_STATES.includes(e.state)),
   ]).filter((e) => e.scheduleId !== null);
-  if (watched.length > 0) {
-    const statuses = await guard("schedule", () =>
-      deps.statusReader.statuses(watched.map((e) => e.scheduleId as string)),
-    );
-    if (statuses) differences.push(...scheduleMismatches(watched, statuses));
-  }
-
   const settled = recent.filter((e) => now.getTime() - e.createdAt.getTime() >= MIRROR_LAG_MS);
   const txIds = [...new Set(settled.flatMap(hederaTxs))].slice(0, TX_CHECKS);
-  if (txIds.length > 0) {
-    const results = await guard("transaction", () => deps.chain.results(txIds));
+  const skipped: Guarded<never> = { value: null, note: null };
+
+  const [incoming, statuses, results, mirror] = await Promise.all([
+    guard("payment", () => deps.chain.incoming(w)),
+    watched.length > 0
+      ? guard("schedule", () =>
+          deps.statusReader.statuses(watched.map((e) => e.scheduleId as string)),
+        )
+      : skipped,
+    txIds.length > 0 ? guard("transaction", () => deps.chain.results(txIds)) : skipped,
+    guard("balance", () => deps.balance.hbar()),
+  ]);
+
+  if (incoming.note) notes.push(incoming.note);
+  if (incoming.value) {
+    if (incoming.value.truncated) notes.push("more payments than one run reads; the rest wait");
+    differences.push(...unmatchedPayments(incoming.value.transfers, recent, deps.float));
+  }
+
+  if (statuses.note) notes.push(statuses.note);
+  if (statuses.value) differences.push(...scheduleMismatches(watched, statuses.value));
+
+  if (results.note) notes.push(results.note);
+  if (results.value) {
     const owner = new Map(settled.flatMap((e) => hederaTxs(e).map((id) => [id, e.paymentId])));
-    for (const id of results ? txIds : []) {
-      const r = results?.get(id);
+    for (const id of txIds) {
+      const r = results.value.get(id);
       if (r === undefined || r === "SUCCESS") continue;
       differences.push({
         kind: r === null ? "tx_missing" : "tx_failed",
@@ -112,13 +123,15 @@ export const auditDrift = async (deps: AuditDeps, w: AuditWindow): Promise<Drift
 
   differences.push(...stuckRows(live, now, STUCK_GRACE_SEC));
 
-  const mirror = await guard("balance", () => deps.balance.hbar());
+  if (mirror.note) notes.push(mirror.note);
   return {
     at: now.toISOString(),
     from: w.from.toISOString(),
     until: w.until.toISOString(),
     differences,
-    balance: mirror ? { mirror: mirror.minor.toString(), held: heldHbar(live).toString() } : null,
+    balance: mirror.value
+      ? { mirror: mirror.value.minor.toString(), held: heldHbar(live).toString() }
+      : null,
     healed: [],
     notes,
   };

@@ -122,7 +122,9 @@ jobs:
           DATABASE_URL: ${{ env.PG_URL }}
         run: |
           set -eu
-          bun test --preload "$NEON_PRELOAD" \
+          # Each query goes through the local Neon HTTP proxy (about 3.5 s in CI), so a test that
+          # writes several rows needs more than the default 5 s.
+          bun test --preload "$NEON_PRELOAD" --timeout 30000 \
             packages/escrow/test/infrastructure/postgres-store.test.ts \
             packages/escrow/test/infrastructure/seller-spend.test.ts \
             --reporter=junit --reporter-outfile=live.xml

@@ -1,4 +1,4 @@
-import { listLedger } from "@epitropos/escrow";
+import { listLedger, parsePrev } from "@epitropos/escrow";
 import { after } from "next/server";
 import { app, reconcileThenSettle } from "../../../server/composition-root.ts";
 import { ledgerJson } from "../../../server/ledger-view.ts";
@@ -7,9 +7,11 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  const cursor = new URL(req.url).searchParams.get("cursor");
+  const q = new URL(req.url).searchParams;
+  const pos = { cursor: q.get("cursor"), prev: parsePrev(q.get("prev")) };
   // After the response, so a reconcile run never holds up a poll.
   after(reconcileThenSettle);
   const { deps, builders } = app();
-  return Response.json(ledgerJson(await listLedger({ store: deps.store, builders }, cursor)));
+  const page = await listLedger({ store: deps.store, builders }, pos.cursor);
+  return Response.json(ledgerJson(page, pos));
 }

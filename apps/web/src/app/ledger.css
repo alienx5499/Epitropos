@@ -162,6 +162,9 @@ table.ledger .num {
   color: var(--mid);
 }
 .ledger-next {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
   margin-top: 1.5rem;
 }
 /* Status: the last check against Hedera on one pinned sheet, its verdict as a stamp. */
@@ -199,6 +202,10 @@ table.ledger .num {
 .status-note {
   color: var(--mid);
   font-size: 0.9rem;
+}
+.ledger-page-no {
+  font-family: var(--display);
+  color: var(--mid);
 }
 @keyframes jar-in {
   from {

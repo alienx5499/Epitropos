@@ -3,7 +3,7 @@ import { type LedgerEntry, listLedger, MemoryEscrowStore, newEscrow } from "@epi
 import { parseAccountId, parsePaymentId, tinybar } from "@epitropos/shared-kernel";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LedgerTable } from "../src/components/ledger-table.tsx";
-import { ledgerViewModel } from "../src/server/ledger-view.ts";
+import { ledgerJson, ledgerViewModel } from "../src/server/ledger-view.ts";
 
 const t0 = new Date("2026-12-06T09:00:00Z");
 const row = (n: number, payer: string, kind: LedgerEntry["kind"] = "fee_income"): LedgerEntry => ({
@@ -25,8 +25,11 @@ describe("ledger page", () => {
     const vm = ledgerViewModel(page, rate);
     const html = renderToStaticMarkup(<LedgerTable vm={vm} />);
     expect(html.match(/<tr/g)?.length).toBe(51);
-    expect(vm.nextHref).toStartWith("/ledger?cursor=");
+    expect(vm.olderHref).toStartWith("/ledger?cursor=");
+    expect(vm.newerHref).toBeNull();
     expect(html).toContain('href="/ledger?cursor=');
+    expect(html).toContain("Page 1");
+    expect(html).not.toContain("Newer");
   });
 
   test("outside income ignores builder payers and lists only outside accounts", async () => {
@@ -42,7 +45,7 @@ describe("ledger page", () => {
     expect(vm.totals.outsideIncome).toEqual({ hbar: "0.3", usd: "0.01" });
     expect(vm.totals.net.hbar).toBe("0.59");
     expect(vm.outsidePayers).toEqual(["0.0.9001"]);
-    expect(vm.nextHref).toBe(null);
+    expect(vm.olderHref).toBe(null);
   });
 
   test("net is income minus Hedera fees minus inference, and receipts add a verify link", async () => {
@@ -67,6 +70,24 @@ describe("ledger page", () => {
     expect(renderToStaticMarkup(<LedgerTable vm={ledgerViewModel(page, rate)} />)).not.toContain(
       "Verify on Bitcoin",
     );
+  });
+
+  test("page 3 links back to page 2 by its stack and the API reports the same cursors", async () => {
+    const store = new MemoryEscrowStore();
+    for (let n = 0; n < 120; n++) await store.appendLedger(row(n, "0.0.100"));
+    const deps = { store, builders: new Set<string>() };
+    const p1 = await listLedger(deps, null);
+    const p2 = await listLedger(deps, p1.next);
+    const pos = { cursor: p2.next, prev: [p1.next as string] };
+    const p3 = await listLedger(deps, pos.cursor);
+    const vm = ledgerViewModel(p3, rate, false, pos);
+    expect(vm.page).toBe(3);
+    expect(vm.olderHref).toBeNull();
+    expect(vm.newerHref).toBe(`/ledger?cursor=${encodeURIComponent(p1.next as string)}`);
+    expect(renderToStaticMarkup(<LedgerTable vm={vm} />)).toContain("Page 3");
+    const json = ledgerJson(p3, pos);
+    expect(json).toMatchObject({ page: 3, nextCursor: null, prevCursor: p1.next });
+    expect(ledgerJson(p2, { cursor: p1.next, prev: [] }).prevQuery).toBe("");
   });
 
   test("a net loss shows with a minus sign", async () => {

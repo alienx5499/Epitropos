@@ -5,6 +5,7 @@ export * from "./check-log-entry.ts";
 export * from "./count-payers.ts";
 export * from "./errors.ts";
 export * from "./get-escrow.ts";
+export * from "./ledger-nav.ts";
 export * from "./list-ledger.ts";
 export * from "./open-escrow.ts";
 export * from "./payout.ts";

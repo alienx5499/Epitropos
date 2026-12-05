@@ -1,4 +1,10 @@
-import type { LedgerPage } from "@epitropos/escrow";
+import {
+  FIRST_PAGE,
+  type LedgerPage,
+  type LedgerPos,
+  ledgerNav,
+  ledgerQuery,
+} from "@epitropos/escrow";
 import {
   formatHbar,
   formatUsdPerHbar,
@@ -8,7 +14,21 @@ import {
 } from "@epitropos/shared-kernel";
 
 // Plain JSON for the ledger: tinybars as strings so no amount passes through a float.
-export const ledgerJson = (page: LedgerPage) => ({
+// prevCursor is null on the first two pages: page 2 goes back to the first page, which has no
+// cursor. The ready-made queries say exactly where to go ("" is the first page, null is nowhere).
+export const ledgerJson = (page: LedgerPage, pos: LedgerPos = FIRST_PAGE) => {
+  const nav = ledgerNav(pos, page.next);
+  return {
+    page: nav.page,
+    nextCursor: nav.older?.cursor ?? null,
+    prevCursor: nav.newer?.cursor ?? null,
+    nextQuery: nav.older ? ledgerQuery(nav.older) : null,
+    prevQuery: nav.newer ? ledgerQuery(nav.newer) : null,
+    ...ledgerBody(page),
+  };
+};
+
+const ledgerBody = (page: LedgerPage) => ({
   rows: page.rows.map((r) => ({
     paymentId: r.paymentId,
     at: r.at.toISOString(),
@@ -17,7 +37,6 @@ export const ledgerJson = (page: LedgerPage) => ({
     tinybars: r.amount.minor.toString(),
     txId: r.txId,
   })),
-  next: page.next,
   totals: {
     allIncome: page.totals.allIncome.minor.toString(),
     outsideIncome: page.totals.outsideIncome.minor.toString(),
@@ -41,7 +60,9 @@ export type LedgerViewModel = {
     // The Bitcoin receipt check, for rows that settle an escrow with a receipt; null otherwise.
     verifyHref: string | null;
   }[];
-  readonly nextHref: string | null;
+  readonly page: number;
+  readonly olderHref: string | null;
+  readonly newerHref: string | null;
   readonly totals: {
     allIncome: Amount;
     outsideIncome: Amount;
@@ -63,7 +84,13 @@ export const ledgerViewModel = (
   page: LedgerPage,
   rate: { cents: bigint; hbars: bigint },
   receipts = false,
+  pos: LedgerPos = FIRST_PAGE,
 ): LedgerViewModel => {
+  const nav = ledgerNav(pos, page.next);
+  const href = (p: LedgerPos | null) => {
+    const q = p ? ledgerQuery(p) : "";
+    return p ? (q ? `/ledger?${q}` : "/ledger") : null;
+  };
   const amount = (minor: bigint): Amount => ({
     hbar: signedHbar(minor),
     usd: usdOfTinybars(minor, rate.cents, rate.hbars),
@@ -83,7 +110,9 @@ export const ledgerViewModel = (
           ? `/api/receipt/${encodeURIComponent(r.paymentId)}`
           : null,
     })),
-    nextHref: page.next ? `/ledger?cursor=${encodeURIComponent(page.next)}` : null,
+    page: nav.page,
+    olderHref: href(nav.older),
+    newerHref: href(nav.newer),
     totals: {
       allIncome: amount(t.allIncome.minor),
       outsideIncome: amount(t.outsideIncome.minor),

@@ -1,4 +1,10 @@
-import { countOutsidePayers, listLedger, payersNote } from "@epitropos/escrow";
+import {
+  countOutsidePayers,
+  type LedgerPos,
+  listLedger,
+  parsePrev,
+  payersNote,
+} from "@epitropos/escrow";
 import { hashscanAccount, hashscanTopic } from "@epitropos/shared-kernel";
 import { after } from "next/server";
 import { Sprite } from "../../components/art.tsx";
@@ -15,18 +21,19 @@ export const metadata = { title: "Ledger" };
 export default async function LedgerPage({
   searchParams,
 }: {
-  searchParams: Promise<{ cursor?: string }>;
+  searchParams: Promise<{ cursor?: string; prev?: string }>;
 }) {
-  const { cursor } = await searchParams;
+  const q = await searchParams;
+  const pos: LedgerPos = { cursor: q.cursor ?? null, prev: parsePrev(q.prev) };
   // After the response, like the ledger API: a reconcile run never holds up the render.
   after(reconcileThenSettle);
   const { deps, builders, mirror, escrow, topic, audit } = app();
   const [page, rate, checked] = await Promise.all([
-    listLedger({ store: deps.store, builders }, cursor ?? null),
+    listLedger({ store: deps.store, builders }, pos.cursor),
     mirror.exchangeRate(),
     audit.latest(),
   ]);
-  const vm = ledgerViewModel(page, rate, Boolean(process.env.TACHI_RECEIPTS_ADDRESS));
+  const vm = ledgerViewModel(page, rate, Boolean(process.env.TACHI_RECEIPTS_ADDRESS), pos);
   const t = vm.totals;
   const payers = await countOutsidePayers({ funders: mirror }, vm.outsidePayers);
   return (

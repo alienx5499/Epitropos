@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import { GeistSerif } from "geist/font/serif";
 import type { ReactNode } from "react";
 import { WalletProvider } from "../components/wallet-provider.tsx";
@@ -34,6 +35,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         <WalletProvider>{children}</WalletProvider>
+        {/* Cookieless page views on Vercel Web Analytics. */}
+        <Analytics />
       </body>
     </html>
   );

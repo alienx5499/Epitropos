@@ -12,3 +12,5 @@ contracts/cache/
 .impeccable/
 coverage/
 .vercel
+.env*
+!.env.example

@@ -1,10 +1,12 @@
 export type CreateTx = { transaction_id: string; entity_id: string | null };
 
-export const funderPath = (account: string) =>
-  `/api/v1/transactions?account.id=${account}&transactiontype=CRYPTOCREATEACCOUNT&result=success&order=asc&limit=5`;
+// The account record names its own creation time, so the creating transaction is found directly
+// however many accounts this account has created since.
+export const accountCreatedPath = (account: string) =>
+  `/api/v1/accounts/${account}?transactions=false`;
 
 // The payer of the transaction that created `account`; mirror ids read "0.0.payer-seconds-nanos".
-// A listing can also hold creations that merely credit the account, so entity_id must match.
+// entity_id must match, so a transaction that does not name this account is never read as its creation.
 export const funderFrom = (
   account: string,
   txs: readonly CreateTx[] | undefined,

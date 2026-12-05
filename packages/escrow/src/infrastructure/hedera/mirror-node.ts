@@ -9,7 +9,7 @@ import type {
   TxFeeReader,
 } from "../../application/ports.ts";
 import { TtlCache } from "../cache/ttl-cache.ts";
-import { type CreateTx, funderFrom, funderPath } from "./mirror-funders.ts";
+import { accountCreatedPath, type CreateTx, funderFrom } from "./mirror-funders.ts";
 
 const TESTNET = "https://testnet.mirrornode.hedera.com";
 const PAGE = 100;
@@ -195,7 +195,11 @@ export class MirrorNode
       const funder = await this.funderCache.remember(
         a,
         async () => {
-          const body = await this.get<{ transactions?: CreateTx[] }>(funderPath(a));
+          const acct = await this.get<{ created_timestamp?: string | null }>(accountCreatedPath(a));
+          if (!acct?.created_timestamp) return null;
+          const body = await this.get<{ transactions?: CreateTx[] }>(
+            mirrorTxPath(acct.created_timestamp),
+          );
           return funderFrom(a, body?.transactions);
         },
         (f) => (f === null ? FUNDER_MISS_MS : null),

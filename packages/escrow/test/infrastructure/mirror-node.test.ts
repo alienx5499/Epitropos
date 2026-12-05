@@ -303,26 +303,55 @@ describe("MirrorNode.createdWithMemo", () => {
 });
 
 describe("MirrorNode.funders", () => {
-  const create = (account: string, payer: string) => ({
-    transactions: [{ transaction_id: `${payer}-1796210730-1`, entity_id: account }],
+  // A fake mirror: each account's creation time, and the transaction at each timestamp.
+  type Creation = { account: string; payer: string; at: string };
+  const mirror = (creations: Creation[], records = creations) =>
+    fakeFetch((url) => {
+      const account = url.pathname.match(/\/accounts\/(.+)$/)?.[1];
+      if (account) {
+        const c = records.find((r) => r.account === account);
+        return c ? { account, created_timestamp: c.at } : undefined;
+      }
+      const at = url.searchParams.get("timestamp");
+      const c = creations.find((r) => r.at === at);
+      return {
+        transactions: c
+          ? [{ transaction_id: `${c.payer}-${c.at.replace(".", "-")}`, entity_id: c.account }]
+          : [],
+      };
+    });
+
+  test("a heavy creator's own funder is found, however many accounts it created", async () => {
+    const own = { account: "0.0.50", payer: "0.0.7", at: "1796200000.000000001" };
+    const children = Array.from({ length: 30 }, (_, i) => ({
+      account: `0.0.${3000 + i}`,
+      payer: "0.0.50",
+      at: `17962100${String(i).padStart(2, "0")}.000000001`,
+    }));
+    const f = mirror([own, ...children]);
+    const out = await new MirrorNode(ESCROW, f.fn).funders(["0.0.50", "0.0.3029"]);
+    expect(out.get("0.0.50")).toBe("0.0.7");
+    expect(out.get("0.0.3029")).toBe("0.0.50");
+    expect(f.urls.every((u) => !u.searchParams.has("account.id"))).toBe(true);
   });
 
-  test("reads the creating transaction's payer and caches it", async () => {
-    const f = fakeFetch((url) => {
-      const account = url.searchParams.get("account.id") ?? "";
-      expect(url.searchParams.get("transactiontype")).toBe("CRYPTOCREATEACCOUNT");
-      return account === "0.0.2002" ? { transactions: [] } : create(account, "0.0.50");
-    });
+  test("a normal account reads its creator's payer, and the answer is cached", async () => {
+    const f = mirror([{ account: "0.0.2001", payer: "0.0.50", at: "1796210730.000000001" }]);
     const node = new MirrorNode(ESCROW, f.fn);
-    const out = await node.funders(["0.0.2001", "0.0.2002"]);
-    expect([...out]).toEqual([["0.0.2001", "0.0.50"]]);
+    expect([...(await node.funders(["0.0.2001"]))]).toEqual([["0.0.2001", "0.0.50"]]);
     await node.funders(["0.0.2001"]);
     expect(f.urls).toHaveLength(2);
+    expect(f.urls[0]?.searchParams.get("transactions")).toBe("false");
   });
 
-  test("a creation that only credits the account is not its funder", async () => {
-    const f = fakeFetch(() => create("0.0.9999", "0.0.50"));
-    expect((await new MirrorNode(ESCROW, f.fn).funders(["0.0.2001"])).size).toBe(0);
+  test("a missing creation leaves the account out, so it counts as unverified", async () => {
+    const record = { account: "0.0.2002", payer: "0.0.50", at: "1796210730.000000001" };
+    const noTx = mirror([], [record]);
+    expect((await new MirrorNode(ESCROW, noTx.fn).funders(["0.0.2002"])).size).toBe(0);
+    const noAccount = mirror([]);
+    expect((await new MirrorNode(ESCROW, noAccount.fn).funders(["0.0.2002"])).size).toBe(0);
+    const other = mirror([{ ...record, account: "0.0.9999" }], [record]);
+    expect((await new MirrorNode(ESCROW, other.fn).funders(["0.0.2002"])).size).toBe(0);
   });
 });
 

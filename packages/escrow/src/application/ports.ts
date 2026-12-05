@@ -145,8 +145,8 @@ export interface AuditStore {
 }
 
 export interface AccountFunders {
-  // The wallet that created and funded each account. Accounts whose funder is not known are left
-  // out of the map.
+  // The wallet that created and funded each account. Accounts whose creation could not be found
+  // are left out of the map and count as unverified.
   funders(accounts: readonly string[]): Promise<Map<string, string>>;
 }
 

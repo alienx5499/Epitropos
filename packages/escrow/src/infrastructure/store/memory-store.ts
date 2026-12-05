@@ -9,6 +9,7 @@ import {
   type LedgerTotals,
   totals,
 } from "../../domain/ledger.ts";
+import { SELLER_CAP_WINDOW_HOURS } from "../../domain/policy.ts";
 import { owesReceipt } from "../../domain/receipt.ts";
 import type { SellerReputation } from "../../domain/reputation.ts";
 
@@ -18,9 +19,13 @@ const rowKey = (r: LedgerEntry) => `${r.paymentId}|${r.kind}`;
 const orderKey = (r: LedgerEntry) => `${r.at.toISOString()}|${r.paymentId}|${r.kind}`;
 
 export class MemoryEscrowStore implements EscrowStore {
+  // The clock only times the seller cap's window; tests pass their own to move past it.
+  constructor(private readonly now: () => number = Date.now) {}
+
   private readonly escrows = new Map<PaymentId, Escrow>();
   private readonly ledger = new Map<string, LedgerEntry>();
   private readonly reserved = new Map<string, bigint>();
+  private readonly windowStart = new Map<string, number>();
   // Escrows already counted in `reserved`, like the cap_reserved column.
   private readonly capReserved = new Set<PaymentId>();
   private readonly reputation = new Map<string, StoredReputation>();
@@ -82,8 +87,10 @@ export class MemoryEscrowStore implements EscrowStore {
     if (this.escrows.get(e.paymentId)?.version !== expectedVersion) {
       throw new StaleWrite(e.paymentId);
     }
-    const reserved = (this.reserved.get(e.seller) ?? 0n) + e.price.minor;
+    // No await between the read and the write, so two racing claims cannot both fit.
+    const reserved = this.reservedNow(e.seller) + e.price.minor;
     if (reserved > cap.minor) return false;
+    if (!this.windowOpen(e.seller)) this.windowStart.set(e.seller, this.now());
     this.reserved.set(e.seller, reserved);
     this.capReserved.add(e.paymentId);
     this.escrows.delete(e.paymentId);
@@ -91,11 +98,25 @@ export class MemoryEscrowStore implements EscrowStore {
     return true;
   }
 
+  private windowOpen(seller: string): boolean {
+    const opened = this.windowStart.get(seller);
+    return opened !== undefined && this.now() - opened < SELLER_CAP_WINDOW_HOURS * 3_600_000;
+  }
+
+  private reservedNow(seller: string): bigint {
+    return this.windowOpen(seller) ? (this.reserved.get(seller) ?? 0n) : 0n;
+  }
+
+  async sellerReserved(seller: string): Promise<bigint> {
+    return this.reservedNow(seller);
+  }
+
   // The migration's cap backfill: adds paid out and in-flight HBAR escrows not yet counted.
   backfillSellerSpend(): void {
     for (const e of this.escrows.values()) {
       const inFlight = e.state === "cancelling" || e.state === "paid_out";
       if (!inFlight || e.price.asset !== "HBAR" || this.capReserved.has(e.paymentId)) continue;
+      if (!this.windowOpen(e.seller)) this.windowStart.set(e.seller, this.now());
       this.reserved.set(e.seller, (this.reserved.get(e.seller) ?? 0n) + e.price.minor);
       this.capReserved.add(e.paymentId);
     }
@@ -108,7 +129,7 @@ export class MemoryEscrowStore implements EscrowStore {
   // shortcut: sorts the whole ledger per page, fine for a local store, the Postgres store seeks an index.
   private sortedLedger(): LedgerRow[] {
     return [...this.ledger.values()]
-      .sort((a, b) => (orderKey(a) < orderKey(b) ? -1 : orderKey(a) > orderKey(b) ? 1 : 0))
+      .sort((a, b) => (orderKey(a) > orderKey(b) ? -1 : orderKey(a) < orderKey(b) ? 1 : 0))
       .map((r) => ({ ...r, receipted: Boolean(this.escrows.get(r.paymentId)?.txs.receipt) }));
   }
 
@@ -117,7 +138,7 @@ export class MemoryEscrowStore implements EscrowStore {
     limit: number,
   ): Promise<{ rows: LedgerRow[]; next: string | null }> {
     const sorted = this.sortedLedger();
-    const rest = cursor === null ? sorted : sorted.filter((r) => orderKey(r) > cursor);
+    const rest = cursor === null ? sorted : sorted.filter((r) => orderKey(r) < cursor);
     const rows = rest.slice(0, limit);
     const last = rows.at(-1);
     return { rows, next: rest.length > limit && last ? orderKey(last) : null };

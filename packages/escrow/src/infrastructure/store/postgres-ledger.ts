@@ -1,8 +1,7 @@
 import { type AccountId, type PaymentId, tinybar } from "@epitropos/shared-kernel";
 import type { LedgerEntry, LedgerRow, LedgerTotals } from "../../domain/ledger.ts";
+import { date } from "./pg-values.ts";
 import type { Sql } from "./postgres-store.ts";
-
-const date = (v: unknown): Date => (v instanceof Date ? v : new Date(String(v)));
 
 const ledgerFromRow = (r: Record<string, unknown>): LedgerEntry => ({
   paymentId: String(r.payment_id) as PaymentId,
@@ -23,7 +22,7 @@ export const appendLedger = async (sql: Sql, table: string, r: LedgerEntry): Pro
   );
 };
 
-// Keyset pagination on (at, payment_id, kind): cost stays flat however deep the page is.
+// Keyset pagination on (at, payment_id, kind), newest first: cost stays flat however deep the page is.
 export const readLedgerPage = async (
   sql: Sql,
   tables: { ledger: string; escrows: string },
@@ -31,12 +30,12 @@ export const readLedgerPage = async (
   limit: number,
 ): Promise<{ rows: LedgerRow[]; next: string | null }> => {
   const [at, id, kind] = cursor ? cursor.split("|") : [null, null, null];
-  const where = cursor ? "WHERE (l.at, l.payment_id, l.kind) > ($1::timestamptz, $2, $3)" : "";
+  const where = cursor ? "WHERE (l.at, l.payment_id, l.kind) < ($1::timestamptz, $2, $3)" : "";
   const params = cursor ? [at, id, kind, limit + 1] : [limit + 1];
   // One join on the primary key, so the receipt flag costs no query per row.
   const rows = await sql(
     `SELECT l.*, e.txs ? 'receipt' AS receipted FROM ${tables.ledger} l LEFT JOIN ${tables.escrows} e
-     USING (payment_id) ${where} ORDER BY l.at, l.payment_id, l.kind LIMIT $${params.length}`,
+     USING (payment_id) ${where} ORDER BY l.at DESC, l.payment_id DESC, l.kind DESC LIMIT $${params.length}`,
     params,
   );
   const page = rows
@@ -55,7 +54,7 @@ export const readLedgerRowsAt = async (
 ): Promise<LedgerRow[]> => {
   const rows = await sql(
     `SELECT l.*, e.txs ? 'receipt' AS receipted FROM ${tables.ledger} l LEFT JOIN ${tables.escrows} e
-     USING (payment_id) ORDER BY l.at, l.payment_id, l.kind LIMIT $1 OFFSET $2`,
+     USING (payment_id) ORDER BY l.at DESC, l.payment_id DESC, l.kind DESC LIMIT $1 OFFSET $2`,
     [limit, offset],
   );
   return rows.map((r) => ({ ...ledgerFromRow(r), receipted: r.receipted === true }));

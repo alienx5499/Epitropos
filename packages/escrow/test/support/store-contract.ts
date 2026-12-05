@@ -12,7 +12,7 @@ import {
 
 const t0 = new Date("2026-12-05T09:00:00Z");
 const pid = (n: number) => parsePaymentId(`0.0.123@1796210730.${n}`);
-const escrowFor = (n: number): Escrow =>
+export const escrowFor = (n: number): Escrow =>
   newEscrow(
     { paymentId: pid(n), payer: parseAccountId("0.0.9001"), amount: tinybar(500_000_000n) },
     "rates.epitropos.eth",
@@ -96,17 +96,17 @@ export const escrowStoreContract = (name: string, make: () => EscrowStore): void
       expect(await store.listCreatedBetween(at(0), at(9), 1)).toHaveLength(1);
     });
 
-    test("ledgerPage walks 5 rows two at a time, ending with a null cursor", async () => {
+    test("ledgerPage walks 5 rows two at a time, newest first, ending with a null cursor", async () => {
       const store = make();
       for (const n of [3, 1, 5, 2, 4]) await store.appendLedger(ledgerRow(n, n));
       const a = await store.ledgerPage(null, 2);
-      expect(a.rows.map((r) => r.paymentId)).toEqual([pid(1), pid(2)]);
+      expect(a.rows.map((r) => r.paymentId)).toEqual([pid(5), pid(4)]);
       expect(a.next).not.toBe(null);
       const b = await store.ledgerPage(a.next, 2);
-      expect(b.rows.map((r) => r.paymentId)).toEqual([pid(3), pid(4)]);
+      expect(b.rows.map((r) => r.paymentId)).toEqual([pid(3), pid(2)]);
       expect(b.next).not.toBe(null);
       const c = await store.ledgerPage(b.next, 2);
-      expect(c.rows.map((r) => r.paymentId)).toEqual([pid(5)]);
+      expect(c.rows.map((r) => r.paymentId)).toEqual([pid(1)]);
       expect(c.next).toBe(null);
     });
 
@@ -114,8 +114,8 @@ export const escrowStoreContract = (name: string, make: () => EscrowStore): void
       const store = make();
       for (const n of [3, 1, 5, 2, 4]) await store.appendLedger(ledgerRow(n, n));
       expect(await store.ledgerCount()).toBe(5);
-      expect((await store.ledgerRowsAt(0, 2)).map((r) => r.paymentId)).toEqual([pid(1), pid(2)]);
-      expect((await store.ledgerRowsAt(4, 2)).map((r) => r.paymentId)).toEqual([pid(5)]);
+      expect((await store.ledgerRowsAt(0, 2)).map((r) => r.paymentId)).toEqual([pid(5), pid(4)]);
+      expect((await store.ledgerRowsAt(4, 2)).map((r) => r.paymentId)).toEqual([pid(1)]);
       expect(await store.ledgerRowsAt(10, 2)).toEqual([]);
     });
 
@@ -130,7 +130,7 @@ export const escrowStoreContract = (name: string, make: () => EscrowStore): void
       for (const n of [1, 2, 3]) await store.appendLedger(ledgerRow(n, 0));
       const a = await store.ledgerPage(null, 2);
       const b = await store.ledgerPage(a.next, 2);
-      expect([...a.rows, ...b.rows].map((r) => r.paymentId)).toEqual([pid(1), pid(2), pid(3)]);
+      expect([...a.rows, ...b.rows].map((r) => r.paymentId)).toEqual([pid(3), pid(2), pid(1)]);
     });
 
     test("appendLedger twice for the same payment and kind keeps one row", async () => {

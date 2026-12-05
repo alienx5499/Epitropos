@@ -4,14 +4,13 @@ import type { EscrowStore } from "../../src/application/ports.ts";
 import type { DriftReport } from "../../src/domain/drift.ts";
 import { FINAL_STATES, transition } from "../../src/domain/escrow.ts";
 import { PostgresAuditStore } from "../../src/infrastructure/store/audit-store.ts";
+import { fromRow, toParams } from "../../src/infrastructure/store/escrow-row.ts";
 import { MemoryEscrowStore } from "../../src/infrastructure/store/memory-store.ts";
 import { migrate } from "../../src/infrastructure/store/migrate.ts";
 import {
-  fromRow,
   neonSql,
   PostgresEscrowStore,
   type Sql,
-  toParams,
 } from "../../src/infrastructure/store/postgres-store.ts";
 import { pid, stored } from "../support/escrows.ts";
 import { escrowStoreContract } from "../support/store-contract.ts";

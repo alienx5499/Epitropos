@@ -1,4 +1,5 @@
 import { REPUTATION_KEY } from "@epitropos/escrow";
+import { dnsName } from "@epitropos/escrow/infrastructure/ens";
 import {
   decodeFunctionResult,
   encodeFunctionData,
@@ -7,12 +8,11 @@ import {
   keccak256,
   type PublicClient,
   stringToHex,
-  toHex,
   zeroAddress,
 } from "viem";
-import { labelhash, normalize, packetToBytes } from "viem/ens";
+import { labelhash, normalize } from "viem/ens";
 import { PAYMENT_PREFERENCE_KEY, paymentPreference } from "./ens-payment.ts";
-import { type NameRecords, PARENT } from "./ens-records.ts";
+import { type NameRecords, PARENT, PROMISE_KEY } from "./ens-records.ts";
 import {
   ALL_ROLES,
   factoryAbi,
@@ -50,7 +50,6 @@ export type PublishInput = {
 };
 export type PlannedTx = { n: number; what: string; to: Hex; gas: bigint | null };
 
-const dns = (name: string): Hex => toHex(packetToBytes(normalize(name)));
 const label = (name: string) => name.split(".")[0] as string;
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
@@ -59,7 +58,7 @@ const textCalls = (n: NameRecords): Hex[] =>
     encodeFunctionData({
       abi: resolverAbi,
       functionName: "setText",
-      args: [dns(n.name), t.key, t.value],
+      args: [dnsName(n.name), t.key, t.value],
     }),
   );
 
@@ -250,7 +249,7 @@ export const publish = async (d: PublishInput): Promise<PlannedTx[]> => {
     const preference = encodeFunctionData({
       abi: resolverAbi,
       functionName: "setData",
-      args: [dns(name), PAYMENT_PREFERENCE_KEY, paymentPreference(s.asset)],
+      args: [dnsName(name), PAYMENT_PREFERENCE_KEY, paymentPreference(s.asset)],
     });
     await tx(
       `write ${s.records.texts.length} text records and ${PAYMENT_PREFERENCE_KEY} of ${name}`,
@@ -281,7 +280,7 @@ export const publish = async (d: PublishInput): Promise<PlannedTx[]> => {
 // Reads back through the public resolver path, so a broken link shows up here and not in the demo.
 const verify = async (d: PublishInput, sellerResolvers: Map<string, Hex>) => {
   for (const [name, resolver] of sellerResolvers) {
-    const v = await d.rpc.getEnsText({ name: normalize(name), key: "eth.epitropos.promise" });
+    const v = await d.rpc.getEnsText({ name: normalize(name), key: PROMISE_KEY });
     d.log(`read back ${name} promise = ${v ?? "(empty)"}`);
     const granted = await d.rpc
       .readContract({

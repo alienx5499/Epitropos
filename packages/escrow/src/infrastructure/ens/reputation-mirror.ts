@@ -1,4 +1,4 @@
-import { safeErrorText } from "@epitropos/shared-kernel";
+import { ESCROW_ENS_NAME, safeErrorText } from "@epitropos/shared-kernel";
 import {
   createPublicClient,
   createWalletClient,
@@ -6,17 +6,17 @@ import {
   type Hex,
   http,
   parseAbi,
-  toHex,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
-import { normalize, packetToBytes } from "viem/ens";
+import { normalize } from "viem/ens";
 import type { ReputationMirror } from "../../application/reputation-writer.ts";
 import {
   encodeReputation,
   REPUTATION_KEY,
   type SellerReputation,
 } from "../../domain/reputation.ts";
+import { dnsName } from "./dns-name.ts";
 
 // Sends setText for one name to the resolver `to`.
 export type TextWriter = (to: Hex, name: string, key: string, value: string) => Promise<void>;
@@ -32,7 +32,7 @@ export type MirrorConfig = {
   readonly now?: () => number;
 };
 
-const PARENT_SUFFIX = ".epitropos.eth";
+const PARENT_SUFFIX = `.${ESCROW_ENS_NAME}`;
 const MIN_INTERVAL_MS = 60_000;
 
 // Mirror writes are agent transactions, so only allowlisted epitropos.eth subnames are written,
@@ -160,7 +160,7 @@ export const viemTextWriter = (rpcUrl: string, privateKey: Hex): TextWriter => {
       data: encodeFunctionData({
         abi: setTextAbi,
         functionName: "setText",
-        args: [toHex(packetToBytes(name)), key, value],
+        args: [dnsName(name), key, value],
       }),
     });
     const receipt = await pub.waitForTransactionReceipt({ hash, timeout: 60_000 });

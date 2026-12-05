@@ -77,7 +77,9 @@ describe("createProtectedFetch", () => {
     });
     const r = await pf("weather.epitropos.eth");
     expect(r.verdict).toBe("cancelled_by_agent");
-    expect(r.refundNote).not.toBeNull();
+    // The judge refunds at once; only a fail waits for the schedule's expiry.
+    expect(r.refundNote).toContain("refunds it now");
+    expect(r.refundNote).not.toContain("at expiry");
   });
 
   test.each([["held"], ["refunded"]] as const)(

@@ -26,7 +26,8 @@ const REFUND_NOTE = "the scheduled refund returns your payment by itself at expi
 const NOTES: Readonly<Record<Verdict, string | null>> = {
   pass: null,
   fail: REFUND_NOTE,
-  cancelled_by_agent: REFUND_NOTE,
+  cancelled_by_agent:
+    "the AI judge cancelled the payment and refunds it now; the scheduled refund is the backstop",
   held: `held for a person to approve; unless approved, ${REFUND_NOTE}`,
   refunded: "your payment was refunded",
   unknown: null,

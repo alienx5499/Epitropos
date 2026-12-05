@@ -71,10 +71,10 @@ describe("ledger page", () => {
     expect(vm.totals.net.hbar).toBe("0.5800");
     const html = renderToStaticMarkup(<LedgerTable vm={vm} />);
     // Row 4 settles an escrow with no receipt yet, so it gets no link.
-    expect(html.match(/Verify on Bitcoin/g)?.length).toBe(1);
+    expect(html.match(/Verify receipt/g)?.length).toBe(1);
     expect(html).toContain('href="/api/receipt/0.0.123%401796210730.1"');
     expect(renderToStaticMarkup(<LedgerTable vm={ledgerViewModel(page, rate)} />)).not.toContain(
-      "Verify on Bitcoin",
+      "Verify receipt",
     );
   });
 

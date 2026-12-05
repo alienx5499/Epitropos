@@ -77,7 +77,7 @@ export function EscrowSteps({
               ) : null}
               {s.verify ? (
                 <a className="step-verify" href={s.verify.href} target="_blank" rel="noreferrer">
-                  Verify on Bitcoin
+                  Verify receipt
                 </a>
               ) : null}
             </div>

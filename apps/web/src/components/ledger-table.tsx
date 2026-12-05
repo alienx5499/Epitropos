@@ -36,7 +36,7 @@ export function LedgerTable({ vm }: { vm: LedgerViewModel }) {
                   </a>
                   {r.verifyHref ? (
                     <a className="verify" href={r.verifyHref} target="_blank" rel="noreferrer">
-                      Verify on Bitcoin
+                      Verify receipt
                     </a>
                   ) : null}
                 </td>

@@ -3,6 +3,8 @@ import {
   add,
   feeOf,
   formatHbar,
+  formatHbarRounded,
+  formatSignedHbar,
   formatUsdPerHbar,
   parseMinor,
   sub,
@@ -99,5 +101,21 @@ describe("usdOfTinybars", () => {
     // 15 HBAR at 152728 cents per 30000 HBAR is 76.36 cents.
     expect(usdOfTinybars(1_500_000_000n, 152728n, 30000n)).toBe("0.76");
     expect(usdOfTinybars(-1_500_000_000n, 152728n, 30000n)).toBe("-0.76");
+  });
+});
+
+describe("formatHbarRounded", () => {
+  test("pads and rounds to four places by default, half away from zero", () => {
+    expect(formatHbarRounded(1_020_000_000n)).toBe("10.2000");
+    expect(formatHbarRounded(1_431_157_728n)).toBe("14.3116");
+    expect(formatHbarRounded(-419_326_746n)).toBe("-4.1933");
+    expect(formatHbarRounded(120_000n)).toBe("0.0012");
+    expect(formatHbarRounded(4_000n)).toBe("0.0000");
+    expect(formatHbarRounded(1_999_950n, 2)).toBe("0.02");
+  });
+
+  test("formatSignedHbar keeps every tinybar and the sign", () => {
+    expect(formatSignedHbar(-419_326_746n)).toBe("-4.19326746");
+    expect(formatSignedHbar(30_000_000n)).toBe("0.3");
   });
 });

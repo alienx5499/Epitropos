@@ -47,6 +47,20 @@ export const formatHbar = (m: Money): string => {
   return frac === "" ? whole.toString() : `${whole}.${frac}`;
 };
 
+// Exact, with a sign: net and costs can be negative, which tinybar() refuses.
+export const formatSignedHbar = (minor: bigint): string =>
+  `${minor < 0n ? "-" : ""}${formatHbar(tinybar(minor < 0n ? -minor : minor))}`;
+
+// Rounded to a fixed number of places (half away from zero), so figures side by side line up.
+export const formatHbarRounded = (minor: bigint, places = 4): string => {
+  const step = 10n ** BigInt(8 - places);
+  const abs = minor < 0n ? -minor : minor;
+  const rounded = (abs + step / 2n) / step;
+  const unit = 10n ** BigInt(places);
+  const text = `${rounded / unit}.${(rounded % unit).toString().padStart(places, "0")}`;
+  return minor < 0n && rounded !== 0n ? `-${text}` : text;
+};
+
 // USD per HBAR to six places, from the integer ratio the mirror node publishes.
 export const formatUsdPerHbar = (cents: bigint, hbars: bigint): string => {
   const micros = (cents * 10_000n) / hbars;

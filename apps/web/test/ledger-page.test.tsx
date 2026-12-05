@@ -47,9 +47,9 @@ describe("ledger page", () => {
       await listLedgerPage({ store, builders: new Set(["0.0.100"]) }, 1),
       rate,
     );
-    expect(vm.totals.allIncome).toEqual({ hbar: "0.6", usd: "0.03" });
-    expect(vm.totals.outsideIncome).toEqual({ hbar: "0.3", usd: "0.01" });
-    expect(vm.totals.net.hbar).toBe("0.59");
+    expect(vm.totals.allIncome).toEqual({ hbar: "0.6000", exact: "0.6", usd: "0.03" });
+    expect(vm.totals.outsideIncome).toEqual({ hbar: "0.3000", exact: "0.3", usd: "0.01" });
+    expect(vm.totals.net.hbar).toBe("0.5900");
     expect(vm.outsidePayers).toEqual(["0.0.9001"]);
     expect(vm.olderHref).toBe(null);
   });
@@ -67,8 +67,8 @@ describe("ledger page", () => {
     await store.appendLedger({ ...row(3, "0.0.100", "cost"), kind: "inference_cost" });
     const page = await listLedgerPage({ store, builders: new Set() }, 1);
     const vm = ledgerViewModel(page, rate, true);
-    expect(vm.totals.inferenceCosts.hbar).toBe("0.01");
-    expect(vm.totals.net.hbar).toBe("0.58");
+    expect(vm.totals.inferenceCosts.hbar).toBe("0.0100");
+    expect(vm.totals.net.hbar).toBe("0.5800");
     const html = renderToStaticMarkup(<LedgerTable vm={vm} />);
     // Row 4 settles an escrow with no receipt yet, so it gets no link.
     expect(html.match(/Verify on Bitcoin/g)?.length).toBe(1);
@@ -115,7 +115,7 @@ describe("ledger page", () => {
     const store = new MemoryEscrowStore();
     await store.appendLedger(row(1, "0.0.100", "cost"));
     const vm = ledgerViewModel(await listLedgerPage({ store, builders: new Set() }, 1), rate);
-    expect(vm.totals.net.hbar).toBe("-0.01");
+    expect(vm.totals.net.hbar).toBe("-0.0100");
   });
   test("the size picker links each size to its first page and marks the current one", async () => {
     const store = new MemoryEscrowStore();

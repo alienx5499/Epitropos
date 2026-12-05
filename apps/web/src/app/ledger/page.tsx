@@ -59,7 +59,8 @@ export default async function LedgerPage({
           <div className="total total-outside">
             <p className="total-label">Outside income</p>
             <p className="total-hbar">
-              {t.outsideIncome.hbar} <span className="unit">HBAR</span>
+              <span title={`${t.outsideIncome.exact} HBAR`}>{t.outsideIncome.hbar}</span>{" "}
+              <span className="unit">HBAR</span>
             </p>
             <p className="total-usd">${t.outsideIncome.usd}</p>
             <p className="total-note">{payersNote(payers)}</p>
@@ -68,28 +69,32 @@ export default async function LedgerPage({
           <div className="total">
             <p className="total-label">All income</p>
             <p className="total-hbar">
-              {t.allIncome.hbar} <span className="unit">HBAR</span>
+              <span title={`${t.allIncome.exact} HBAR`}>{t.allIncome.hbar}</span>{" "}
+              <span className="unit">HBAR</span>
             </p>
             <p className="total-usd">${t.allIncome.usd}</p>
           </div>
           <div className="total">
             <p className="total-label">Hedera fees paid</p>
             <p className="total-hbar">
-              {t.costs.hbar} <span className="unit">HBAR</span>
+              <span title={`${t.costs.exact} HBAR`}>{t.costs.hbar}</span>{" "}
+              <span className="unit">HBAR</span>
             </p>
             <p className="total-usd">${t.costs.usd}</p>
           </div>
           <div className="total">
             <p className="total-label">Inference paid</p>
             <p className="total-hbar">
-              {t.inferenceCosts.hbar} <span className="unit">HBAR</span>
+              <span title={`${t.inferenceCosts.exact} HBAR`}>{t.inferenceCosts.hbar}</span>{" "}
+              <span className="unit">HBAR</span>
             </p>
             <p className="total-usd">${t.inferenceCosts.usd}</p>
           </div>
           <div className="total">
             <p className="total-label">Net</p>
             <p className="total-hbar">
-              {t.net.hbar} <span className="unit">HBAR</span>
+              <span title={`${t.net.exact} HBAR`}>{t.net.hbar}</span>{" "}
+              <span className="unit">HBAR</span>
             </p>
             <p className="total-usd">${t.net.usd}</p>
           </div>

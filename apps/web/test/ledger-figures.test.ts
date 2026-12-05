@@ -21,8 +21,8 @@ const json: LedgerJson = {
 
 test("totals are shown in HBAR and a loss keeps its minus sign", () => {
   const f = ledgerFigures(json);
-  expect(f.totals.map((t) => t.hbar)).toEqual(["0.9", "0.9", "1", "0.05", "-0.1"]);
-  expect(signedHbar("0")).toBe("0");
+  expect(f.totals.map((t) => t.hbar)).toEqual(["0.9000", "0.9000", "1.0000", "0.0500", "-0.1000"]);
+  expect(signedHbar("0")).toBe("0.0000");
 });
 
 test("only the newest three entries are listed, each with its HashScan link", () => {
@@ -31,7 +31,7 @@ test("only the newest three entries are listed, each with its HashScan link", ()
   expect(f.latest[0]).toMatchObject({
     time: "2026-12-06 09:00:01 UTC",
     kind: "fee income",
-    hbar: "0.3",
+    hbar: "0.3000",
   });
   expect(f.latest[0]?.href).toContain("0.0.1");
 });
@@ -42,5 +42,5 @@ test("an empty ledger gives zero totals and no entries", () => {
     totals: { allIncome: "0", outsideIncome: "0", costs: "0", inferenceCosts: "0", net: "0" },
   });
   expect(f.latest).toEqual([]);
-  expect(f.totals.every((t) => t.hbar === "0")).toBe(true);
+  expect(f.totals.every((t) => t.hbar === "0.0000")).toBe(true);
 });

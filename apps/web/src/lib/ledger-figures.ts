@@ -1,4 +1,4 @@
-import { formatHbar, hashscanTx, tinybar } from "@epitropos/shared-kernel";
+import { formatHbarRounded, hashscanTx } from "@epitropos/shared-kernel";
 
 // What /api/ledger returns: tinybars as strings so no amount passes through a float.
 export type LedgerJson = {
@@ -19,11 +19,8 @@ export type LedgerJson = {
   };
 };
 
-// Net can be negative, which tinybar() refuses, so the sign is handled here.
-export const signedHbar = (minor: string): string => {
-  const n = BigInt(minor);
-  return `${n < 0n ? "-" : ""}${formatHbar(tinybar(n < 0n ? -n : n))}`;
-};
+// Rounded to four places so the strip figures line up; the API keeps exact tinybars.
+export const signedHbar = (minor: string): string => formatHbarRounded(BigInt(minor));
 
 export type LedgerFigures = {
   totals: { label: string; hbar: string }[];

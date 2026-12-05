@@ -27,7 +27,9 @@ export function LedgerTable({ vm }: { vm: LedgerViewModel }) {
                   </span>
                 </td>
                 <td className="figure">{r.payer}</td>
-                <td className="figure num">{r.hbar}</td>
+                <td className="figure num" title={`${r.exact} HBAR`}>
+                  {r.hbar}
+                </td>
                 <td>
                   <a className="figure" href={r.txHref} target="_blank" rel="noreferrer">
                     {r.txId}

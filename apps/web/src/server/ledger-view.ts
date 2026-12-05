@@ -12,6 +12,8 @@ import {
 } from "@epitropos/escrow";
 import {
   formatHbar,
+  formatHbarRounded,
+  formatSignedHbar,
   formatUsdPerHbar,
   hashscanTx,
   tinybar,
@@ -52,7 +54,8 @@ const ledgerBody = (page: LedgerPage) => ({
   },
 });
 
-type Amount = { hbar: string; usd: string };
+// hbar is rounded for display; exact keeps every tinybar for the hover title.
+type Amount = { hbar: string; exact: string; usd: string };
 export type LedgerViewModel = {
   readonly rows: readonly {
     key: string;
@@ -60,6 +63,7 @@ export type LedgerViewModel = {
     kind: string;
     payer: string;
     hbar: string;
+    exact: string;
     txId: string;
     txHref: string;
     // The Bitcoin receipt check, for rows that settle an escrow with a receipt; null otherwise.
@@ -82,10 +86,6 @@ export type LedgerViewModel = {
   readonly hbarUsd: string;
 };
 
-// Net can be negative, which tinybar() refuses, so the sign is handled here.
-const signedHbar = (minor: bigint) =>
-  `${minor < 0n ? "-" : ""}${formatHbar(tinybar(minor < 0n ? -minor : minor))}`;
-
 const SETTLES: readonly string[] = ["fee_income", "payout", "refund"];
 
 export const ledgerViewModel = (
@@ -100,7 +100,8 @@ export const ledgerViewModel = (
   };
   const size = page.size;
   const amount = (minor: bigint): Amount => ({
-    hbar: signedHbar(minor),
+    hbar: formatHbarRounded(minor),
+    exact: formatSignedHbar(minor),
     usd: usdOfTinybars(minor, rate.cents, rate.hbars),
   });
   const t = page.totals;
@@ -110,7 +111,8 @@ export const ledgerViewModel = (
       at: r.at.toISOString().replace("T", " ").slice(0, 19),
       kind: r.kind.replace("_", " "),
       payer: r.payer,
-      hbar: formatHbar(r.amount),
+      hbar: formatHbarRounded(r.amount.minor),
+      exact: formatHbar(r.amount),
       txId: r.txId,
       txHref: hashscanTx(r.txId),
       verifyHref:

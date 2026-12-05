@@ -11,10 +11,14 @@ export const metadata = {
     "Protect an x402 call with the escrow from the SDK, the MCP server or the command line.",
 };
 
-const MCP_URL = "https://epitropos.0xprabal.com/api/mcp";
+// Follows the deployment so a preview or self-hosted copy shows its own MCP address.
+const MCP_URL = process.env.APP_URL
+  ? new URL("/api/mcp", process.env.APP_URL).href
+  : "https://epitropos.0xprabal.com/api/mcp";
 
 const SDK_CODE = `# the SDK is not on npm yet, so install it from a clone of the repo
 git clone ${REPO_URL} epitropos
+(cd epitropos/packages/sdk && bun install)
 bun add ./epitropos/packages/sdk @x402/hedera @hiero-ledger/sdk
 
 import { createProtectedFetch } from "@epitropos/sdk";
@@ -145,9 +149,9 @@ export default function IntegratePage() {
               ))}
             </dl>
             <p className="fee-line">
-              The escrow keeps {Number(FEE_BPS) / 100}% of the price, with a floor of{" "}
-              {hbar(MIN_FEE_TINYBARS)} HBAR per check. The seller pays it out of the price. You pay
-              the price.
+              The escrow keeps {Number(FEE_BPS) / 100}% of the price, at least{" "}
+              {hbar(MIN_FEE_TINYBARS)} HBAR, on every check. On a pass the seller is paid the rest;
+              on a fail or a judge cancel, the rest comes back to you. You pay the price.
             </p>
           </div>
         </section>

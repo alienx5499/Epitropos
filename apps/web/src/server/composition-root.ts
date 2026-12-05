@@ -35,19 +35,24 @@ import {
   parseKey,
   SellerClient,
   TachiReceipts,
-  TtlCache,
   tachiKey,
   tachiProbe,
   tachiReceiptReader,
   tachiRpc,
   x402OrgFacilitator,
 } from "@epitropos/escrow/infrastructure";
-import { Permanent, parseAccountId, required, SystemClock } from "@epitropos/shared-kernel";
+import {
+  Permanent,
+  parseAccountId,
+  required,
+  SystemClock,
+  TtlCache,
+} from "@epitropos/shared-kernel";
 import { auditRunner } from "./audit.ts";
 import { bearerMatches } from "./cron-auth.ts";
 import { demoRunner } from "./demo.ts";
 import { demoBuyer } from "./demo-buyer.ts";
-import { demoSellers, directory, quoteDirectory } from "./directory.ts";
+import { demoSellers, directory, mirroredSellers, quoteDirectory } from "./directory.ts";
 import type { PaidCallDeps } from "./paid-call.ts";
 import { type Step, throttledSteps } from "./reconcile.ts";
 import { healersOf, recoveries } from "./recoveries.ts";
@@ -150,7 +155,8 @@ const build = () => {
     gateway: x402OrgFacilitator(escrow),
     seller: new SellerClient({ allowLocal }),
     agent: agent(),
-    policy: RELEASE_POLICY,
+    // Our own sellers pay out to our own account, so they carry no cap a flood could exhaust.
+    policy: { ...RELEASE_POLICY, uncappedSellers: mirroredSellers() },
     reputationMirror: ensMirror ?? undefined,
   };
   // Parsed like every other account id, so a checksummed id pasted from HashPack still matches the

@@ -9,6 +9,7 @@ import {
   type PromiseParse,
   parsePromise,
   RELEASE_POLICY,
+  type ReleasePolicy,
   type SellerPromise,
   type SettledPayment,
 } from "@epitropos/escrow";
@@ -82,7 +83,7 @@ class SlowClock extends FakeRefundClock {
   }
 }
 
-const setup = (o: { json?: string; delayMs?: number } = {}) => {
+const setup = (o: { json?: string; delayMs?: number; policy?: ReleasePolicy } = {}) => {
   const gateway = new FakeGateway();
   const directory = new FakePromiseDirectory(new Map([[NAME, parsed(o.json ?? promiseJson())]]));
   const seller = new FakeSeller(
@@ -105,7 +106,7 @@ const setup = (o: { json?: string; delayMs?: number } = {}) => {
     gateway,
     seller,
     retryBaseMs: 0,
-    policy: RELEASE_POLICY,
+    policy: o.policy ?? RELEASE_POLICY,
   };
   return { deps, gateway, seller, directory };
 };
@@ -209,5 +210,56 @@ describe("verdictHeader", () => {
   test("a failed check reports fail, and an unjudged escrow its state", () => {
     expect(verdictHeader(at("failed", "fail"))).toBe("fail");
     expect(verdictHeader(at("opened", null))).toBe("opened");
+  });
+});
+
+describe("the seller's daily cap", () => {
+  test("a seller at its cap is refused with 429 before any quote or payment", async () => {
+    const { deps, gateway } = setup({
+      policy: { ...RELEASE_POLICY, sellerCap: tinybar(400_000_000n) },
+    });
+    const quote = await paidCall(deps, NAME, null, RESOURCE);
+    expect(quote.status).toBe(429);
+    expect(await quote.json()).toMatchObject({ error: "seller_daily_limit" });
+    const paid = await paidCall(deps, NAME, "signed", RESOURCE);
+    expect(paid.status).toBe(429);
+    expect(gateway.required).toBe(0);
+    expect(gateway.settled).toBe(0);
+  });
+
+  test("the cap is read under the promise's normalised name, the key payouts reserve under", async () => {
+    const typed = "Rates.Epitropos.ETH";
+    const { deps } = setup();
+    const directory = new FakePromiseDirectory(
+      new Map([
+        [
+          typed,
+          parsePromise(typed, {
+            context: null,
+            endpoint: "https://rates.example/rate",
+            promise: promiseJson(),
+          }),
+        ],
+      ]),
+    );
+    const store = new MemoryEscrowStore();
+    const asked: string[] = [];
+    store.sellerReserved = async (seller) => {
+      asked.push(seller);
+      return 0n;
+    };
+    await paidCall({ ...deps, directory, store }, typed, null, RESOURCE);
+    expect(asked).toEqual([NAME]);
+  });
+
+  test("one of our own sellers is never capped", async () => {
+    const { deps } = setup({
+      policy: {
+        ...RELEASE_POLICY,
+        sellerCap: tinybar(400_000_000n),
+        uncappedSellers: new Set([NAME]),
+      },
+    });
+    expect((await paidCall(deps, NAME, null, RESOURCE)).status).toBe(402);
   });
 });

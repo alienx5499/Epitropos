@@ -1,4 +1,5 @@
 import {
+  capFor,
   type Escrow,
   type OpenEscrowDeps,
   openEscrow,
@@ -49,6 +50,16 @@ export const paidCall = async (
   }
   const p = parsed.promise;
   const ens = ms(t0);
+  // A seller at its daily cap would only be held and refunded, so the call is refused before the
+  // buyer is quoted or pays: no money moves and no escrow is made. Our own sellers have no cap.
+  // Keyed by the promise's normalised name, the same key the payout claim reserves under.
+  const cap = capFor(deps.policy, p.name);
+  if (cap && (await deps.store.sellerReserved(p.name)) + p.price.minor > cap.minor) {
+    return Response.json(
+      { error: "seller_daily_limit", detail: "this seller has reached its daily limit; try later" },
+      { status: 429, headers: { "Retry-After": "3600" } },
+    );
+  }
   if (!paymentHeader) {
     const r = await deps.gateway.paymentRequired(p, resource);
     return Response.json(r.body, { status: r.status, headers: r.headers });

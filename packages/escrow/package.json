@@ -7,7 +7,6 @@
     ".": "./src/index.ts",
     "./infrastructure": "./src/infrastructure/index.ts",
     "./infrastructure/ens": "./src/infrastructure/ens/index.ts",
-    "./infrastructure/x402-buyer": "./src/infrastructure/x402/x402-buyer.ts",
     "./migrate": "./src/infrastructure/store/migrate.ts"
   },
   "dependencies": {

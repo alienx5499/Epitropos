@@ -12,7 +12,7 @@ import { ShoreFriends } from "./shore-friends.tsx";
 export function SiteHeader({
   current,
 }: {
-  current: "demo" | "ledger" | "integrate" | "sellers" | "status";
+  current?: "demo" | "ledger" | "integrate" | "sellers" | "status";
 }) {
   return (
     <header className="masthead">

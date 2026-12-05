@@ -80,3 +80,24 @@
     gap: 0.25rem;
   }
 }
+
+/* The 404 page: one centred column under the drained hourglass. */
+.not-found {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 4rem 1.5rem 5rem;
+  text-align: center;
+}
+.not-found-art {
+  width: min(10rem, 40vw);
+  height: auto;
+}
+.not-found-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5rem;
+}

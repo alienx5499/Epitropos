@@ -138,8 +138,10 @@ table.ledger td.figure {
 table.ledger tbody tr {
   transition: background-color 160ms var(--ease);
 }
-table.ledger tbody tr:hover {
-  background: var(--paper-2);
+@media (hover: hover) and (pointer: fine) {
+  table.ledger tbody tr:hover {
+    background: var(--paper-2);
+  }
 }
 table.ledger .num {
   text-align: right;

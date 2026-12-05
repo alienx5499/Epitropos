@@ -501,9 +501,11 @@
 .logo-chip img[src*="x402"] {
   height: 0.8rem;
 }
-.logo-chip:hover {
-  box-shadow: 3px 4px 0 var(--shadow);
-  animation: wobble 0.35s ease-in-out;
+@media (hover: hover) and (pointer: fine) {
+  .logo-chip:hover {
+    box-shadow: 3px 4px 0 var(--shadow);
+    animation: wobble 0.35s ease-in-out;
+  }
 }
 .logo-chip:active {
   animation: none;

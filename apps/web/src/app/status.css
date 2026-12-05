@@ -45,16 +45,27 @@ a.status-badge {
 a.status-badge::after {
   display: none;
 }
-a.status-badge:is(:hover, :focus-visible) {
+a.status-badge:focus-visible {
   translate: 0 -1px;
+}
+@media (hover: hover) and (pointer: fine) {
+  a.status-badge:hover {
+    translate: 0 -1px;
+  }
 }
 .badge-go {
   color: var(--mid);
   font-weight: 600;
 }
-a.status-badge:is(:hover, :focus-visible) .badge-go {
+a.status-badge:focus-visible .badge-go {
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+@media (hover: hover) and (pointer: fine) {
+  a.status-badge:hover .badge-go {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
 }
 
 /* Status page: banner, component list, drift sheet, footer note. */

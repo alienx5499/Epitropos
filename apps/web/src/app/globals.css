@@ -138,12 +138,41 @@ a {
   transition: clip-path 0.45s cubic-bezier(0.65, 0, 0.35, 1);
   pointer-events: none;
 }
-:is(a:not(.button, .brand, .skip-link, .step-link, .logo-chip), .wallet-disconnect):is(
-  :hover,
-  :focus-visible
-)::after,
-.step-link:is(:hover, :focus-visible) .step-link-id::after {
+:is(
+  a:not(.button, .brand, .skip-link, .step-link, .logo-chip),
+  .wallet-disconnect
+):focus-visible::after,
+.step-link:focus-visible .step-link-id::after {
   clip-path: inset(0 0 0 0);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(a:not(.button, .brand, .skip-link, .step-link, .logo-chip), .wallet-disconnect):hover::after,
+  .step-link:hover .step-link-id::after {
+    clip-path: inset(0 0 0 0);
+  }
+}
+/* Links inside running text read as links at rest: coloured, with a plain underline that gives
+   way to the pen stroke on hover or focus. Navigation and footer links keep the pen stroke only. */
+main :is(p, li, dd, td, figcaption) a:not(.button) {
+  color: var(--mid);
+  font-weight: 600;
+}
+main :is(p, li, dd, td, figcaption) a:not(.button)::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 -0.12em;
+  height: 1.5px;
+  background: currentColor;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+main :is(p, li, dd, td, figcaption) a:not(.button):focus-visible::before {
+  opacity: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  main :is(p, li, dd, td, figcaption) a:not(.button):hover::before {
+    opacity: 0;
+  }
 }
 :focus-visible {
   outline: 3px solid var(--mid);
@@ -205,9 +234,11 @@ button {
     box-shadow 0.15s ease,
     background-color 0.15s ease;
 }
-.button:hover:not(:disabled) {
-  box-shadow: 4px 5px 0 var(--shadow);
-  animation: wobble 0.35s ease-in-out;
+@media (hover: hover) and (pointer: fine) {
+  .button:hover:not(:disabled) {
+    box-shadow: 4px 5px 0 var(--shadow);
+    animation: wobble 0.35s ease-in-out;
+  }
 }
 .button:active:not(:disabled) {
   animation: none;
@@ -223,8 +254,10 @@ button {
   background: var(--paper);
   color: var(--ink);
 }
-.button-ghost:hover:not(:disabled) {
-  background: var(--paper-2);
+@media (hover: hover) and (pointer: fine) {
+  .button-ghost:hover:not(:disabled) {
+    background: var(--paper-2);
+  }
 }
 .button-small {
   min-height: 2.25rem;

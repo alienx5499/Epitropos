@@ -162,8 +162,10 @@
   border-left: 0;
   border-radius: 0 6px 16px 0 / 0 16px 6px 0;
 }
-.payer-option:hover {
-  background: var(--paper-2);
+@media (hover: hover) and (pointer: fine) {
+  .payer-option:hover {
+    background: var(--paper-2);
+  }
 }
 .payer-option input {
   position: absolute;
@@ -197,10 +199,12 @@
     box-shadow 0.15s ease,
     background-color 0.15s ease;
 }
-.choice:hover:not(:disabled) {
-  background: var(--paper-2);
-  box-shadow: 4px 5px 0 var(--shadow);
-  animation: wobble 0.35s ease-in-out;
+@media (hover: hover) and (pointer: fine) {
+  .choice:hover:not(:disabled) {
+    background: var(--paper-2);
+    box-shadow: 4px 5px 0 var(--shadow);
+    animation: wobble 0.35s ease-in-out;
+  }
 }
 .choice:active:not(:disabled),
 .choice[aria-pressed="true"] {
@@ -744,8 +748,10 @@
     scale 260ms var(--ease),
     background-color 260ms var(--ease);
 }
-.map-spot:hover::before {
-  scale: 1.35;
+@media (hover: hover) and (pointer: fine) {
+  .map-spot:hover::before {
+    scale: 1.35;
+  }
 }
 .map-spot[aria-pressed="true"]::before {
   background: var(--ink);
@@ -776,9 +782,11 @@
     color 200ms var(--ease),
     translate 200ms var(--ease);
 }
-.map-parts button:hover {
-  color: var(--ink);
-  translate: 0.25rem 0;
+@media (hover: hover) and (pointer: fine) {
+  .map-parts button:hover {
+    color: var(--ink);
+    translate: 0.25rem 0;
+  }
 }
 .map-parts li[data-open] button {
   color: var(--ink);

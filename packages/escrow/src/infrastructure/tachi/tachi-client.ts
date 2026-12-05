@@ -1,4 +1,4 @@
-import { Permanent, safeErrorText, Transient } from "@epitropos/shared-kernel";
+import { Permanent, safeErrorText, sleep, Transient } from "@epitropos/shared-kernel";
 import { schnorr } from "@noble/curves/secp256k1";
 import {
   buildCallTx,
@@ -65,8 +65,6 @@ const rpcCall = async <T>(work: () => Promise<T>): Promise<T> => {
     throw classify(err);
   }
 };
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // The receipt endpoint rejects until the tx is in a block, so poll it up to the deadline.
 const waitForReceipt = async (rpc: TachiRpc, hash: string, o: SendOptions): Promise<EVMReceipt> => {

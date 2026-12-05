@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import type { Anchor, OnChainReceipt, ReceiptReader } from "@epitropos/escrow";
 import { RECEIPT_ONCHAIN } from "@epitropos/escrow";
-import type { Anchor, OnChainReceipt, ReceiptReader } from "@epitropos/escrow/infrastructure";
 import { Transient } from "@epitropos/shared-kernel";
 import { UNAVAILABLE, type VerifyDeps, verifyReceipt } from "../src/server/receipt-verify.ts";
 

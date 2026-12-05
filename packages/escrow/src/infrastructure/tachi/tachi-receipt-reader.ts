@@ -1,25 +1,10 @@
 import type { PaymentId } from "@epitropos/shared-kernel";
 import { TachiClient } from "@tachibtc/tachi-sdk-ts";
 import { decodeFunctionResult, encodeFunctionData, type Hex, keccak256, stringToBytes } from "viem";
+import type { Anchor, OnChainReceipt, ReceiptReader } from "../../application/ports.ts";
 import type { VerdictReceipt } from "../../domain/receipt.ts";
 import { classify, type TachiRpc } from "./tachi-client.ts";
 import { RECEIPTS_ABI, VERDICT_CODES } from "./tachi-receipts.ts";
-
-export type OnChainReceipt = {
-  readonly digest: string;
-  readonly decisionHash: string;
-  readonly verdict: VerdictReceipt["verdict"];
-};
-
-// Bitcoin timestamp Tachi anchored a transaction to.
-export type Anchor = { readonly btcHeight: number; readonly btcTimestamp: number };
-
-export type ReceiptReader = {
-  // Null when the contract holds no receipt for the id.
-  read(paymentId: PaymentId): Promise<OnChainReceipt | null>;
-  // Null when the node has no proof for the tx yet; never throws.
-  anchor(txHash: string): Promise<Anchor | null>;
-};
 
 const VERDICT_NAMES = Object.fromEntries(
   Object.entries(VERDICT_CODES).map(([name, code]) => [code, name]),

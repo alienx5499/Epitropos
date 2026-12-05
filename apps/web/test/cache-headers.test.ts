@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { EscrowView } from "@epitropos/escrow";
-import type { OnChainReceipt, ReceiptReader } from "@epitropos/escrow/infrastructure";
+import type { EscrowView, OnChainReceipt, ReceiptReader } from "@epitropos/escrow";
 import { Transient } from "@epitropos/shared-kernel";
 import * as sellers from "../src/app/sellers/page.tsx";
 import {

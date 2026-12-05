@@ -1,5 +1,4 @@
-import { RECEIPT_ONCHAIN } from "@epitropos/escrow";
-import type { ReceiptReader } from "@epitropos/escrow/infrastructure";
+import { RECEIPT_ONCHAIN, type ReceiptReader } from "@epitropos/escrow";
 import {
   parsePaymentId,
   safeErrorText,

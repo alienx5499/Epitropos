@@ -1,4 +1,4 @@
-import type { PaymentId } from "@epitropos/shared-kernel";
+import { assetLabel, type PaymentId } from "@epitropos/shared-kernel";
 import type { EVMLog } from "@tachibtc/tachi-sdk-ts";
 import {
   decodeEventLog,
@@ -44,7 +44,7 @@ export const encodeReceipt = (r: VerdictReceipt): string =>
     reasons: r.reasons,
     outcome: r.outcome,
     price: r.price.minor.toString(),
-    asset: r.price.asset === "HBAR" ? "HBAR" : r.price.asset.hts,
+    asset: assetLabel(r.price.asset),
     logTx: r.logTx,
     settleTx: r.settleTx,
   });

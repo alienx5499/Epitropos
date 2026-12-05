@@ -2,7 +2,8 @@
 .hg {
   --left: 1;
   --hg-top: calc(49.5% - var(--left) * 32%);
-  --hg-pile: calc(70.5% + var(--left) * 23.5%);
+  /* The pile line starts at the inner floor (89%), so the heap shows from the first second. */
+  --hg-pile: calc(70.5% + var(--left) * 18.5%);
   display: block;
   aspect-ratio: 1202 / 1296;
 }
@@ -11,7 +12,9 @@
   position: relative;
 }
 .hg picture,
-.hg-glass {
+.hg-glass,
+.hg-front,
+.hg-back {
   position: absolute;
   inset: 0;
   display: block;
@@ -25,17 +28,33 @@
 .hg-glass {
   transform-origin: 50% 48.8%;
   transform: perspective(60em) rotateX(var(--hg-turn, 0deg));
-  backface-visibility: visible;
+  transform-style: preserve-3d;
+}
+/* Two faces like a card: the running glass in front, the full glass on the back. Edge-on in the
+   middle of a turn neither shows, and the glass lands on the full face, upright. */
+.hg-front,
+.hg-back {
+  backface-visibility: hidden;
+}
+/* Flipped on the same pin axis as the glass, so the two flips cancel exactly and the pins and
+   frame land where they started instead of shifting. */
+.hg-back {
+  transform-origin: 50% 48.8%;
+  transform: rotateX(180deg);
 }
 /* The drained glass shows above the sand line in the top bulb and from the pile's top down. */
+/* The edges are shaped like sand: the top surface dips where it drains through the neck, and
+   the pile below is a mound that rises as it grows. */
 .hg .hg-drained img {
   clip-path: polygon(
     15% 0,
     85% 0,
     85% var(--hg-top),
+    50% calc(var(--hg-top) + 3.5%),
     15% var(--hg-top),
-    15% var(--hg-pile),
-    85% var(--hg-pile),
+    15% calc(var(--hg-pile) + 5%),
+    50% var(--hg-pile),
+    85% calc(var(--hg-pile) + 5%),
     85% 100%,
     15% 100%
   );
@@ -45,7 +64,8 @@
   left: 49.1%;
   top: 49.5%;
   width: 1.8%;
-  height: calc(var(--hg-pile) - 49.5%);
+  /* Never past the inner floor of the glass, even while the pile is still flat. */
+  height: calc(min(var(--hg-pile), 89%) - 49.5%);
   opacity: 0;
 }
 .hg-stream line {
@@ -82,7 +102,7 @@
   .hg[data-tick] .hg-drained img {
     transition: clip-path 1s linear;
   }
-  .hg[data-tick] .hg-glass {
+  .hg[data-tick]:not([data-loop]) .hg-glass {
     animation: settle 500ms var(--ease);
   }
   .hg[data-tick][data-turning] .hg-glass {

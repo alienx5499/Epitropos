@@ -1,6 +1,8 @@
 // The hero hourglass runs one refund window, turns over, and starts again. Given the time since
 // it first started, this says which round it is in, how much sand is left and whether it is turning.
-export const TURN_MS = 2600;
+// The glass turns over in 2 s (hourglass.css); the phase ends just after it lands, so the sand
+// drops onto the neck of the upper bulb almost at once instead of hanging upside down.
+export const TURN_MS = 2300;
 
 export const windowPhase = (
   elapsedMs: number,

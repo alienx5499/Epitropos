@@ -93,7 +93,6 @@
 }
 .not-found-art {
   width: min(10rem, 40vw);
-  height: auto;
 }
 .not-found-links {
   display: flex;

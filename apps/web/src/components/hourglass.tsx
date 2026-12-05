@@ -12,6 +12,7 @@ export function Hourglass({
   running = false,
   turning = false,
   tick = false,
+  loop = false,
   className,
 }: {
   left?: number;
@@ -20,6 +21,8 @@ export function Hourglass({
   running?: boolean;
   turning?: boolean;
   tick?: boolean;
+  // A glass that turns over and starts again; it must not fade in on each new round.
+  loop?: boolean;
   className?: string;
 }) {
   const style = left === undefined ? undefined : ({ "--left": left } as CSSProperties);
@@ -30,21 +33,30 @@ export function Hourglass({
       data-running={running || undefined}
       data-turning={turning || undefined}
       data-tick={tick || undefined}
+      data-loop={loop || undefined}
       style={style}
       aria-hidden="true"
     >
       <span className="hg-glass">
-        <Sprite name="hg-full" vw={vw} />
-        <Sprite name="hg-empty" vw={vw} className="hg-drained" />
-        <svg
-          className="hg-stream"
-          viewBox="0 0 4 100"
-          preserveAspectRatio="none"
-          focusable="false"
-          aria-hidden="true"
-        >
-          <line x1="2" y1="0" x2="2" y2="100" />
-        </svg>
+        <span className="hg-front">
+          <Sprite name="hg-full" vw={vw} />
+          <Sprite name="hg-empty" vw={vw} className="hg-drained" />
+          <svg
+            className="hg-stream"
+            viewBox="0 0 4 100"
+            preserveAspectRatio="none"
+            focusable="false"
+            aria-hidden="true"
+          >
+            <line x1="2" y1="0" x2="2" y2="100" />
+          </svg>
+        </span>
+        {/* The back face is the full glass, so a turn lands on it upright, never mirrored. */}
+        {loop ? (
+          <span className="hg-back">
+            <Sprite name="hg-full" vw={vw} />
+          </span>
+        ) : null}
       </span>
       <Sprite name="hg-posts" vw={vw} className="hg-posts" />
     </span>

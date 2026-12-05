@@ -1,15 +1,15 @@
-import { Sprite } from "../components/art.tsx";
+import { HeroClock } from "../components/hero-clock.tsx";
 import { SiteFooter, SiteHeader } from "../components/site-chrome.tsx";
 
 export const metadata = { title: "Page not found" };
 
-// Any unknown URL: the drained hourglass, and the three places a visitor most likely wanted.
+// Any unknown URL: the hourglass running and turning over, and the places a visitor most likely wanted.
 export default function NotFound() {
   return (
     <>
       <SiteHeader />
       <main id="main" className="not-found">
-        <Sprite name="hg-empty" vw={18} className="not-found-art" />
+        <HeroClock windowSec={12} className="not-found-art" mount="stand" vw={18} />
         <h1>Nothing is held here</h1>
         <p>
           This page does not exist. If you were following a payment, its escrow page is linked from

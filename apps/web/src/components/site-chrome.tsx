@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
+import { REPO_URL } from "../lib/repo.ts";
 import { Sprite } from "./art.tsx";
 import { BeachProps } from "./beach-props.tsx";
 import { ConnectHashpack } from "./connect-hashpack.tsx";
@@ -8,9 +9,7 @@ import { FooterClouds } from "./footer-clouds.tsx";
 import { Gulls } from "./gull.tsx";
 import { ShoreFriends } from "./shore-friends.tsx";
 
-const REPO = process.env.NEXT_PUBLIC_REPO_URL;
-
-export function SiteHeader({ current }: { current: "demo" | "ledger" }) {
+export function SiteHeader({ current }: { current: "demo" | "ledger" | "integrate" | "sellers" }) {
   return (
     <header className="masthead">
       <a href="/" className="brand" aria-label="Epitropos, home">
@@ -26,6 +25,16 @@ export function SiteHeader({ current }: { current: "demo" | "ledger" }) {
         </a>
         <a href="/#map" className="hide-narrow">
           Map
+        </a>
+        <a href="/integrate" aria-current={current === "integrate" ? "page" : undefined}>
+          Integrate
+        </a>
+        <a
+          href="/sellers"
+          className="hide-narrow"
+          aria-current={current === "sellers" ? "page" : undefined}
+        >
+          Sellers
         </a>
         <a href="/ledger" aria-current={current === "ledger" ? "page" : undefined}>
           Ledger
@@ -164,17 +173,15 @@ export function SiteFooter() {
               <nav aria-label="Footer">
                 <a href="/#demo">Try it</a>
                 <a href="/#how">How it works</a>
+                <a href="/integrate">Integrate</a>
+                <a href="/sellers">Sellers</a>
                 <a href="/ledger">Ledger</a>
-                {REPO ? (
-                  <>
-                    <a href={REPO} target="_blank" rel="noreferrer">
-                      Source
-                    </a>
-                    <a href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer">
-                      MIT licence
-                    </a>
-                  </>
-                ) : null}
+                <a href={REPO_URL} target="_blank" rel="noreferrer">
+                  Source
+                </a>
+                <a href={`${REPO_URL}/blob/main/LICENSE`} target="_blank" rel="noreferrer">
+                  MIT licence
+                </a>
               </nav>
             </div>
             <section className="built-with" aria-labelledby="built-title">

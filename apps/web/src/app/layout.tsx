@@ -8,6 +8,7 @@ import "./hourglass.css";
 import "./scenes.css";
 import "./home.css";
 import "./ledger.css";
+import "./pages.css";
 import "./loader.css";
 
 const description =

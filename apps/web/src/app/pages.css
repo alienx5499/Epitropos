@@ -1,0 +1,76 @@
+/* The integrate and sellers pages. */
+.section .wrap > .code-card {
+  max-width: 52rem;
+}
+.tool-list {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+.tool-list code {
+  margin-right: 0.5rem;
+  color: var(--mid);
+  font-weight: 600;
+}
+.verdicts {
+  max-width: 52rem;
+}
+.verdicts div {
+  display: grid;
+  grid-template-columns: 11.5em minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.625rem 0;
+  border-top: 1px dashed var(--rule);
+}
+.verdicts div:first-child {
+  border-top: 0;
+}
+.verdicts dt {
+  overflow-wrap: anywhere;
+}
+.fee-line {
+  max-width: var(--measure);
+  margin-top: 1.5rem;
+  font-weight: 500;
+}
+.demo-more {
+  margin-top: 1.5rem;
+  font-size: 0.95rem;
+}
+.seller-list {
+  display: grid;
+  gap: 2rem;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 900px) {
+  .seller-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.seller {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+}
+.seller h2 {
+  padding-right: 6rem;
+  font-size: 1.4rem;
+  overflow-wrap: anywhere;
+}
+.seller .stamp {
+  position: absolute;
+  top: 1.5rem;
+  right: 1.25rem;
+}
+.seller .stamp[data-pruned] {
+  color: var(--rose);
+}
+@media (max-width: 640px) {
+  .verdicts div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+}

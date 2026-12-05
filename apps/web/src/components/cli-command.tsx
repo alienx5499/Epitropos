@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { REPO_URL } from "../lib/repo.ts";
 import { shellTokens } from "../lib/shell-tokens.ts";
-
-const REPO = process.env.NEXT_PUBLIC_REPO_URL || "<repo url>";
 
 // A visitor without a wallet buys with their own testnet key on their own machine; the payment
 // still lands here and counts as outside income.
@@ -14,7 +13,7 @@ export function CliCommand({ seller }: { seller: string }) {
 
   // One step per line, joined with shell line breaks, so the card reads without wrapping.
   const lines = [
-    `git clone ${REPO} epitropos &&`,
+    `git clone ${REPO_URL} epitropos &&`,
     "cd epitropos && bun install &&",
     "BUYER_ACCOUNT_ID=0.0.<yours>",
     "BUYER_PRIVATE_KEY=<your ECDSA key>",

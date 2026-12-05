@@ -1,8 +1,14 @@
-import { hbarPayingFetch } from "@epitropos/escrow/infrastructure/x402-buyer";
-import { hashscanTx } from "@epitropos/shared-kernel";
 import type { ClientHederaSigner } from "@x402/hedera";
 import { type EndpointSource, sellerUrlResolver } from "./endpoint.ts";
 import { CallFailedError } from "./errors.ts";
+import { hbarPayingFetch } from "./x402-buyer.ts";
+
+// Same rule as shared-kernel's hashscanTx (a test pins them): "0.0.1@123.456" -> "0.0.1-123-456".
+export const hashscanTx = (txId: string): string => {
+  const [account, time] = txId.split("@");
+  const key = time ? `${account}-${time.replace(".", "-")}` : txId;
+  return `https://hashscan.io/testnet/transaction/${key}`;
+};
 
 export type Verdict = "pass" | "fail" | "cancelled_by_agent" | "held" | "refunded" | "unknown";
 

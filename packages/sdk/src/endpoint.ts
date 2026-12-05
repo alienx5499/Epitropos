@@ -1,7 +1,5 @@
-import { viemTextReader } from "@epitropos/escrow/infrastructure";
+import { type TextReader, viemTextReader } from "./ens-text.ts";
 import { EndpointNotFoundError } from "./errors.ts";
-
-export type TextReader = (name: string, key: string) => Promise<string | null>;
 
 export type EndpointSource = {
   readonly endpoint?: string;
@@ -11,6 +9,7 @@ export type EndpointSource = {
 };
 
 export const ESCROW_ENS_NAME = "epitropos.eth";
+// The SDK is installed outside this repo, so it keeps its own copy; a test pins it to shared-kernel.
 export const ENDPOINT_KEY = "agent-endpoint[web]";
 
 const textReaderFor = (src: EndpointSource): TextReader => {

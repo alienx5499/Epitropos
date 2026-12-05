@@ -1,4 +1,5 @@
-export { checkEndpoint, ENDPOINT_KEY, ESCROW_ENS_NAME, type TextReader } from "./endpoint.ts";
+export { checkEndpoint, ENDPOINT_KEY, ESCROW_ENS_NAME } from "./endpoint.ts";
+export { type TextReader, viemTextReader } from "./ens-text.ts";
 export { CallFailedError, EndpointNotFoundError } from "./errors.ts";
 export {
   createProtectedFetch,
@@ -7,3 +8,4 @@ export {
   type Verdict,
 } from "./protected-fetch.ts";
 export { type Quote, quote } from "./quote.ts";
+export { hbarPayingFetch, hbarX402Client } from "./x402-buyer.ts";

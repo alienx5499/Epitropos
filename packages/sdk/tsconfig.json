@@ -6,6 +6,5 @@
     "emitDeclarationOnly": false,
     "rewriteRelativeImportExtensions": true
   },
-  "include": ["src"],
-  "references": [{ "path": "../shared-kernel" }, { "path": "../escrow" }]
+  "include": ["src"]
 }

@@ -14,7 +14,7 @@ export type RetryOptions = {
   readonly isRetryable?: (e: unknown) => boolean;
 };
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const withRetry = async <T>(fn: () => Promise<T>, o: RetryOptions): Promise<T> => {
   const retryable = o.isRetryable ?? ((e: unknown) => e instanceof Transient);

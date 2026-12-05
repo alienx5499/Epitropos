@@ -1,6 +1,13 @@
 export type Asset = "HBAR" | { readonly hts: string; readonly decimals: 6 };
 export type Money = { readonly minor: bigint; readonly asset: Asset };
 
+// "HBAR" or the token id: how an asset is stored, compared and shown.
+export const assetLabel = (a: Asset): string => (a === "HBAR" ? "HBAR" : a.hts);
+// Every HTS token Epitropos accepts is a 6-decimal stablecoin.
+export const htsAsset = (token: string): Asset => ({ hts: token, decimals: 6 });
+export const assetFromLabel = (label: string): Asset =>
+  label === "HBAR" ? "HBAR" : htsAsset(label);
+
 const TINYBARS_PER_HBAR = 100_000_000n;
 const BPS_DENOMINATOR = 10_000n;
 
@@ -16,7 +23,7 @@ export const tinybar = (n: bigint): Money => ({ minor: nonNegative(n), asset: "H
 
 export const usdc6 = (token: string, n: bigint): Money => ({
   minor: nonNegative(n),
-  asset: { hts: token, decimals: 6 },
+  asset: htsAsset(token),
 });
 
 // Minor units only: a decimal point here would mean a float slipped in upstream.

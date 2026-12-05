@@ -10,6 +10,7 @@ export const demoSellers = () => ({
   good: process.env.DEMO_GOOD_SELLER || "weather.epitropos.eth",
   stale: process.env.DEMO_STALE_SELLER || "stale.epitropos.eth",
   sus: process.env.DEMO_SUS_SELLER || "sus.epitropos.eth",
+  silent: process.env.DEMO_SILENT_SELLER || "silent.epitropos.eth",
 });
 
 const rpcUrl = (): string => {
@@ -56,7 +57,9 @@ export const quoteDirectory = (reputations: ReputationSource): EnsResolver => {
     { allowLocal: allowLocal() },
     reputations,
     mirroredSellers(),
-    new Set([demoSellers().stale, demoSellers().sus].map((n) => n.toLowerCase())),
+    new Set(
+      [demoSellers().stale, demoSellers().sus, demoSellers().silent].map((n) => n.toLowerCase()),
+    ),
   );
   return quoting;
 };

@@ -23,9 +23,10 @@ const hbarPrice = (p: LivePromise) =>
 
 export default async function Home() {
   const sellers = demoSellers();
-  const [live, stale, sus] = await Promise.all([
+  const [live, stale, silent, sus] = await Promise.all([
     readPromise(sellers.good),
     readPromise(sellers.stale),
+    readPromise(sellers.silent),
     readPromise(sellers.sus),
   ]);
   const windowSec = "terms" in live ? live.refundAfterSec : null;
@@ -138,6 +139,7 @@ export default async function Home() {
               sellers={[
                 { kind: "good", name: sellers.good, priceTinybars: hbarPrice(live) },
                 { kind: "stale", name: sellers.stale, priceTinybars: hbarPrice(stale) },
+                { kind: "silent", name: sellers.silent, priceTinybars: hbarPrice(silent) },
                 { kind: "sus", name: sellers.sus, priceTinybars: hbarPrice(sus) },
               ]}
             />

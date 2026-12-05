@@ -1,5 +1,5 @@
 // Demo seller: /rate-sus answers with a fresh stamp on an inflated rate. /rate answers with the live HBAR/USD rate, /rate-cached with the rate taken at
-// boot, whose asOf grows older every second. Run: bun apps/seller/src/main.ts
+// boot, whose asOf grows older every second, /rate-silent never answers in time. Run: bun apps/seller/src/main.ts
 import { rateSource } from "./rate.ts";
 
 const MIRROR = "https://testnet.mirrornode.hedera.com/api/v1/network/exchangerate";
@@ -26,6 +26,11 @@ const server = Bun.serve({
     if (path === "/rate") return Response.json(await rates.live());
     if (path === "/rate-sus") return Response.json(await rates.sus());
     if (path === "/rate-cached") return Response.json(await rates.cached());
+    // Silent: answers long after the promised 3 s, like a seller that has gone down.
+    if (path === "/rate-silent") {
+      await Bun.sleep(15_000);
+      return Response.json({ error: "seller_unavailable" }, { status: 503 });
+    }
     return new Response("not found", { status: 404 });
   },
 });

@@ -15,7 +15,12 @@ const setup = () => {
         verdict: "pass",
       } satisfies DemoResult;
     },
-    { good: "weather.epitropos.eth", stale: "stale.epitropos.eth", sus: "sus.epitropos.eth" },
+    {
+      good: "weather.epitropos.eth",
+      stale: "stale.epitropos.eth",
+      sus: "sus.epitropos.eth",
+      silent: "silent.epitropos.eth",
+    },
     ORIGIN,
     () => now,
   );
@@ -36,6 +41,12 @@ describe("demoRunner", () => {
     const { run, paid } = setup();
     await run("sus");
     expect(paid.map((p) => p.name)).toEqual(["sus.epitropos.eth"]);
+  });
+
+  test("silent pays the seller that never answers in time", async () => {
+    const { run, paid } = setup();
+    await run("silent");
+    expect(paid.map((p) => p.name)).toEqual(["silent.epitropos.eth"]);
   });
 
   test("every payment goes to the configured origin, never one from the request", async () => {

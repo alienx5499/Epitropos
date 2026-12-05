@@ -1,0 +1,15 @@
+{
+  "label": "silent",
+  "path": "/rate-silent",
+  "context": "HBAR to USD rate from a seller that has gone silent: it takes the call and never answers within the promised 3 seconds. Same promise as weather.epitropos.eth; it exists to show a payment to an unresponsive seller coming home by itself. Quote it and track the escrow over MCP: see agent-endpoint[mcp] on epitropos.eth.",
+  "promise": {
+    "v": 1,
+    "asset": "0.0.0",
+    "price": "1500000000",
+    "fields": ["hbarUsd", "asOf"],
+    "freshField": "asOf",
+    "maxAgeSec": 60,
+    "maxLatencyMs": 3000,
+    "refundAfterSec": 180
+  }
+}

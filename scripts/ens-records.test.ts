@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { parsePromise } from "@epitropos/escrow";
 import { buildRecords, escrowRecords, PROMISE_KEY } from "./ens-records.ts";
+import silent from "./promises/silent.json";
 import stale from "./promises/stale.json";
 import sus from "./promises/sus.json";
 import weather from "./promises/weather.json";
@@ -26,7 +27,7 @@ describe("buildRecords", () => {
   });
 
   test("every promise file parses with the same rules the escrow applies", () => {
-    for (const file of [weather, stale, sus]) {
+    for (const file of [weather, stale, sus, silent]) {
       const r = buildRecords(file, env);
       const get = (k: string) => r.texts.find((t) => t.key === k)?.value ?? null;
       const out = parsePromise(r.name, {
@@ -36,6 +37,11 @@ describe("buildRecords", () => {
       });
       expect(out.ok).toBe(true);
     }
+  });
+
+  test("the silent seller points at the route that never answers in time", () => {
+    const endpoint = buildRecords(silent, env).texts[1]?.value;
+    expect(endpoint).toEndWith("/seller/rate-silent");
   });
 
   test("the stale seller points at the cached route", () => {

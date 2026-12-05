@@ -8,6 +8,7 @@ export * from "./list-ledger.ts";
 export * from "./open-escrow.ts";
 export * from "./payout.ts";
 export * from "./ports.ts";
+export * from "./rebuild-plan.ts";
 export * from "./reconcile-refunds.ts";
 export * from "./record-receipts.ts";
 export * from "./recover-agent-cancels.ts";

@@ -194,6 +194,18 @@ if (live) {
     expect(await audits.lastAudit()).toEqual(report("2026-12-07T11:00:00.000Z"));
   }, 30_000);
 
+  test("a rebuilt row is written once and not replayed into reputation, against a live database", async () => {
+    const prefix = `htest${Date.now() % 1e8}_`;
+    made.push(prefix);
+    await migrate(sql, prefix);
+    const store = new PostgresEscrowStore(sql, prefix);
+    const e = await stored(new MemoryEscrowStore(), 1, "refunded_late");
+    expect(await store.insertHistoric(e)).toBe(true);
+    expect(await store.insertHistoric({ ...e, state: "paid_out" })).toBe(false);
+    expect((await store.get(e.paymentId))?.state).toBe("refunded_late");
+    expect(await store.listUnreputed(10)).toEqual([]);
+  }, 30_000);
+
   // One DROP for every throwaway table: a round trip per table to Neon outran the 5 s hook limit.
   afterAll(async () => {
     if (made.length === 0) return;

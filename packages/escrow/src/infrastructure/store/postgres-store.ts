@@ -122,6 +122,18 @@ export class PostgresEscrowStore implements EscrowStore {
     return { inserted: false, escrow: existing };
   }
 
+  // For rows rebuilt from the chain: inserted only if absent, and already counted in reputation
+  // and the seller cap in the same statement, so a lost row's history is never counted twice.
+  async insertHistoric(e: Escrow): Promise<boolean> {
+    const rows = await this.sql(
+      `INSERT INTO ${this.escrows} (${COLUMNS}, reputed, cap_reserved)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18, true, true)
+       ON CONFLICT (payment_id) DO NOTHING RETURNING payment_id`,
+      toParams(e),
+    );
+    return rows.length > 0;
+  }
+
   async get(id: PaymentId): Promise<Escrow | null> {
     const rows = await this.sql(`SELECT ${COLUMNS} FROM ${this.escrows} WHERE payment_id = $1`, [
       id,

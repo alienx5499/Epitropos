@@ -7,7 +7,7 @@ import {
   listLedgerPage,
   type PageSize,
 } from "@epitropos/escrow";
-import { TtlCache } from "@epitropos/escrow/infrastructure";
+import { TtlCache } from "@epitropos/shared-kernel";
 import { app } from "./composition-root.ts";
 import { cursorKey, pageKey } from "./ledger-keys.ts";
 

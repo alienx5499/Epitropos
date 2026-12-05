@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@epitropos/escrow": "workspace:*",
+    "@epitropos/sdk": "workspace:*",
     "@epitropos/shared-kernel": "workspace:*",
     "@hashgraph/hedera-wallet-connect": "2.1.3",
     "@hiero-ledger/proto": "2.32.0",

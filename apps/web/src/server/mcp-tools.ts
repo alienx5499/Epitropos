@@ -7,6 +7,7 @@ import {
   type SellerPromise,
 } from "@epitropos/escrow";
 import {
+  assetLabel,
   hashscanSchedule,
   hashscanTx,
   type PaymentId,
@@ -29,8 +30,6 @@ export type McpToolDeps = {
 export type ToolResult = { readonly ok: boolean; readonly data: Record<string, unknown> };
 
 const MAX_OUTSIDE_PAYERS = 20;
-
-const asset = (p: SellerPromise) => (p.price.asset === "HBAR" ? "HBAR" : p.price.asset.hts);
 
 // The promise detail is the parser's fixed text; the resolver never puts RPC errors in it.
 const lookup = async (
@@ -63,7 +62,7 @@ export const readPromise = async (deps: McpToolDeps, name: string): Promise<Tool
       endpoint: p.endpoint.toString(),
       payTo: p.payTo,
       price: p.price.minor.toString(),
-      asset: asset(p),
+      asset: assetLabel(p.price.asset),
       fields: p.fields,
       freshField: p.freshField,
       maxAgeSec: p.maxAgeSec,
@@ -84,7 +83,7 @@ export const quoteCall = async (deps: McpToolDeps, seller: string): Promise<Tool
       seller: p.name,
       price: p.price.minor.toString(),
       priceText: priceText(p.price),
-      asset: asset(p),
+      asset: assetLabel(p.price.asset),
       refundAfterSec: p.refundAfterSec,
       payUrl: `${deps.origin}/api/call/${encodeURIComponent(p.name)}`,
       note: "GET payUrl with your own x402 client: it answers 402 with the payment terms, and your client signs and pays; this tool moves no money.",

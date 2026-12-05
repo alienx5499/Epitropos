@@ -1,11 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { FixedClock, must } from "@epitropos/testing";
 import { REPUTATION_KEY } from "../../src/domain/reputation.ts";
-import {
-  EnsResolver,
-  PROMISE_KEYS,
-  viemTextReader,
-} from "../../src/infrastructure/ens/ens-resolver.ts";
+import { EnsResolver, PROMISE_KEYS } from "../../src/infrastructure/ens/ens-resolver.ts";
 import { ensRecords as records } from "../support/promise.ts";
 
 const setup = (delayMs = 0, failFirst = false) => {
@@ -147,25 +143,5 @@ describe("EnsResolver", () => {
       "rates.epitropos.eth",
     ]);
     expect(local.get("rates.epitropos.eth")?.ok).toBe(true);
-  });
-});
-
-describe("viemTextReader", () => {
-  test("a failing RPC is asked once per call, not retried", async () => {
-    let hits = 0;
-    const srv = Bun.serve({
-      port: 0,
-      fetch: () => {
-        hits++;
-        return new Response("down", { status: 503 });
-      },
-    });
-    try {
-      const read = viemTextReader(`http://127.0.0.1:${srv.port}`);
-      await expect(read("rates.epitropos.eth", "agent-context")).rejects.toThrow();
-      expect(hits).toBe(1);
-    } finally {
-      srv.stop(true);
-    }
   });
 });

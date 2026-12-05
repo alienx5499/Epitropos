@@ -39,6 +39,7 @@
       "name": "@epitropos/web",
       "dependencies": {
         "@epitropos/escrow": "workspace:*",
+        "@epitropos/sdk": "workspace:*",
         "@epitropos/shared-kernel": "workspace:*",
         "@hashgraph/hedera-wallet-connect": "2.1.3",
         "@hiero-ledger/proto": "2.32.0",
@@ -86,13 +87,17 @@
       "name": "@epitropos/sdk",
       "version": "0.1.0",
       "dependencies": {
-        "@epitropos/escrow": "workspace:*",
-        "@epitropos/shared-kernel": "workspace:*",
+        "@x402/core": "2.32.0",
+        "@x402/fetch": "2.32.0",
         "@x402/hedera": "2.32.0",
+        "viem": "2.58.8",
       },
     },
     "packages/shared-kernel": {
       "name": "@epitropos/shared-kernel",
+      "dependencies": {
+        "@noble/hashes": "1.8.0",
+      },
     },
     "packages/testing": {
       "name": "@epitropos/testing",

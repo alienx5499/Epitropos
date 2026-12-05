@@ -1,6 +1,6 @@
 // Loaded only in the browser, and only after a visitor presses Connect, so the WalletConnect,
 // Hedera SDK and x402 code stay out of the first page load.
-import { hbarPayingFetch } from "@epitropos/escrow/infrastructure/x402-buyer";
+import { hbarPayingFetch } from "@epitropos/sdk/x402";
 // The dApp side only: the package root also pulls in its wallet side, Reown AppKit and ethers.
 import { DAppConnector } from "@hashgraph/hedera-wallet-connect/dist/lib/dapp/index.js";
 import {

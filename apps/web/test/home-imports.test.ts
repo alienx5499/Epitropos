@@ -1,3 +1,5 @@
+// Preload shared-kernel so Bun.build resolves its transitive @noble/hashes subpath inside isolated `bun test` runs.
+import "@epitropos/shared-kernel";
 import { expect, test } from "bun:test";
 
 const HEAVY = [

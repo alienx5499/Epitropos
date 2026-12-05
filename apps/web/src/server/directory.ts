@@ -1,5 +1,6 @@
 import type { ReputationSource } from "@epitropos/escrow";
-import { EnsResolver, viemTextReader } from "@epitropos/escrow/infrastructure/ens";
+import { EnsResolver } from "@epitropos/escrow/infrastructure/ens";
+import { viemTextReader } from "@epitropos/sdk";
 import { SystemClock } from "@epitropos/shared-kernel";
 
 // Kept apart from the composition root so the home page loads viem only, not the Hedera SDK,

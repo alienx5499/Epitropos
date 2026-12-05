@@ -1,6 +1,10 @@
-import { type Clock, safeErrorText } from "@epitropos/shared-kernel";
-import { createPublicClient, http } from "viem";
-import { sepolia } from "viem/chains";
+import {
+  type Clock,
+  CONTEXT_KEY,
+  ENDPOINT_KEY,
+  PROMISE_KEY,
+  safeErrorText,
+} from "@epitropos/shared-kernel";
 import { normalize } from "viem/ens";
 import type { PromiseDirectory } from "../../application/ports.ts";
 import type { ReputationSource, StoredReputation } from "../../application/reputation-writer.ts";
@@ -13,11 +17,7 @@ import {
   withEffectiveStatus,
 } from "../../domain/reputation.ts";
 
-export const PROMISE_KEYS = [
-  "agent-context",
-  "agent-endpoint[web]",
-  "eth.epitropos.promise",
-] as const;
+export const PROMISE_KEYS = [CONTEXT_KEY, ENDPOINT_KEY, PROMISE_KEY] as const;
 
 export type TextReader = (name: string, key: string) => Promise<string | null>;
 
@@ -53,21 +53,6 @@ const READ_FAILED: PromiseParse = {
   ok: false,
   reason: "missing_record",
   detail: "ens read failed",
-};
-
-// Reads go through the Universal Resolver; multicall batching folds same-tick reads into one call.
-// No retries: viem's default 3 retries turn the 4 s budget into 17 s while an RPC hangs.
-export const viemTextReader = (
-  rpcUrl: string,
-  universalResolverAddress?: `0x${string}`,
-): TextReader => {
-  const client = createPublicClient({
-    chain: sepolia,
-    transport: http(rpcUrl, { timeout: 4000, retryCount: 0 }),
-    batch: { multicall: true },
-  });
-  return async (name, key) =>
-    (await client.getEnsText({ name, key, universalResolverAddress })) ?? null;
 };
 
 // The name as the store keys it, or "" when it is not a valid ENS name.

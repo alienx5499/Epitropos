@@ -1,9 +1,8 @@
+import { hbarX402Client } from "@epitropos/sdk/x402";
 import { PrivateKey } from "@hiero-ledger/sdk";
-import { x402Client } from "@x402/core/client";
 import { encodePaymentSignatureHeader } from "@x402/core/http";
 import type { PaymentRequired } from "@x402/core/types";
 import { createClientHederaSigner } from "@x402/hedera";
-import { ExactHederaScheme } from "@x402/hedera/exact/client";
 import type { DemoPay } from "./demo.ts";
 import { type PaidCallDeps, paidCall } from "./paid-call.ts";
 
@@ -18,12 +17,7 @@ export const demoBuyer = (
   const signer = createClientHederaSigner(buyerId, PrivateKey.fromStringECDSA(buyerKey), {
     network: "hedera:testnet",
   });
-  const client = new x402Client().register("hedera:testnet", new ExactHederaScheme(signer));
-  client.setSpendControls({
-    allowedAssets: [
-      { network: "hedera:testnet", asset: "0.0.0", maxAmountPerPayment: maxTinybars },
-    ],
-  });
+  const client = hbarX402Client(signer, maxTinybars);
   return async (name, origin) => {
     const resource = `${origin}/api/call/${encodeURIComponent(name)}`;
     const required = await paidCall(deps, name, null, resource);

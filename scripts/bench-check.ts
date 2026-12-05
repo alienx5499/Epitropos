@@ -2,11 +2,9 @@
 // RUN_LIVE=1 bun --env-file=<path to .env> scripts/bench-check.ts --base https://<app> --good 20 --stale 10
 // Prints p50, p95, min and max of what the buyer waits and of the route's own Server-Timing parts.
 import { parseArgs } from "node:util";
+import { hbarPayingFetch } from "@epitropos/sdk";
 import { PrivateKey } from "@hiero-ledger/sdk";
-import { x402Client } from "@x402/core/client";
-import { wrapFetchWithPayment } from "@x402/fetch";
 import { createClientHederaSigner } from "@x402/hedera";
-import { ExactHederaScheme } from "@x402/hedera/exact/client";
 import { parseServerTiming, printTable } from "./bench-stats.ts";
 import { need } from "./env.ts";
 
@@ -27,11 +25,7 @@ const signer = createClientHederaSigner(
   PrivateKey.fromStringECDSA(need("BUYER_PRIVATE_KEY")),
   { network: "hedera:testnet" },
 );
-const client = new x402Client().register("hedera:testnet", new ExactHederaScheme(signer));
-client.setSpendControls({
-  allowedAssets: [{ network: "hedera:testnet", asset: "0.0.0", maxAmountPerPayment: "2000000000" }],
-});
-const pay = wrapFetchWithPayment(fetch, client);
+const pay = hbarPayingFetch(signer, "2000000000");
 
 const samples: Record<string, number[]> = {};
 const add = (k: string, v: number) => {

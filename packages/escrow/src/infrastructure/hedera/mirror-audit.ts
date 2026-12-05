@@ -1,9 +1,15 @@
 import type { Money } from "@epitropos/shared-kernel";
 import type { ChainAudit } from "../../application/ports.ts";
 import type { IncomingTransfer } from "../../domain/drift.ts";
-import { eachCapped, fromStamp, type MirrorNode, mirrorTxPath, sdkTxId } from "./mirror-node.ts";
+import {
+  eachCapped,
+  fromStamp,
+  type MirrorNode,
+  mirrorTxPath,
+  sdkTxId,
+  windowPath,
+} from "./mirror-node.ts";
 
-const PAGE = 100;
 // A day of payments at demo volume fits in a few pages; more waits for the next run.
 const AUDIT_PAGES = 10;
 
@@ -47,18 +53,12 @@ export class MirrorAudit implements ChainAudit {
   ) {}
 
   async incoming(q: { from: Date; until: Date }) {
-    const params = new URLSearchParams({
-      "account.id": this.escrowAccount,
-      type: "credit",
-      transactiontype: "CRYPTOTRANSFER",
-      result: "success",
-      order: "asc",
-      limit: String(PAGE),
-    });
-    params.append("timestamp", `gte:${Math.floor(q.from.getTime() / 1000)}`);
-    params.append("timestamp", `lte:${Math.ceil(q.until.getTime() / 1000)}`);
     const transfers: IncomingTransfer[] = [];
-    let path: string | null = `/api/v1/transactions?${params}`;
+    let path: string | null = windowPath(
+      this.escrowAccount,
+      { type: "credit", transactiontype: "CRYPTOTRANSFER" },
+      q,
+    );
     for (let page = 0; path && page < AUDIT_PAGES; page++) {
       const body: Page<"transactions", MirrorCredit> | null = await this.mirror.get(path);
       for (const t of body?.transactions ?? []) transfers.push(...creditsOf(t, this.escrowAccount));

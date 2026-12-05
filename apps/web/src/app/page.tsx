@@ -3,6 +3,7 @@ import { DemoPanel } from "../components/demo-panel.tsx";
 import { HeroStage } from "../components/hero-stage.tsx";
 import { HowItWorks } from "../components/how-it-works.tsx";
 import { LedgerStrip } from "../components/ledger-strip.tsx";
+import { PromiseRecord } from "../components/promise-record.tsx";
 import { SiteFooter, SiteHeader } from "../components/site-chrome.tsx";
 import { SystemMap } from "../components/system-map.tsx";
 import { demoSellers } from "../server/directory.ts";
@@ -179,47 +180,7 @@ export default async function Home() {
                 <span className="promise-name">{sellers.good}</span>
                 <code>eth.epitropos.promise</code>
               </figcaption>
-              {"terms" in live ? (
-                <>
-                  {live.reputation?.status === "pruned" ? (
-                    <span className="stamp" data-pruned>
-                      Pruned
-                    </span>
-                  ) : (
-                    <span className="stamp">Read live</span>
-                  )}
-                  <dl className="terms">
-                    {live.terms.map(([term, meaning]) => (
-                      <div key={term}>
-                        <dt>{term}</dt>
-                        <dd>{meaning}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  {live.reputation ? (
-                    <p className="promise-standing">
-                      {live.reputation.passes} passed, {live.reputation.fails} failed,{" "}
-                      {live.reputation.cancels} cancelled
-                    </p>
-                  ) : null}
-                  <p className="promise-read">
-                    Read from ENS on Sepolia at {live.readAt.toISOString().slice(11, 19)} UTC
-                  </p>
-                </>
-              ) : (
-                <>
-                  {live.pruned ? (
-                    <span className="stamp" data-pruned>
-                      Pruned
-                    </span>
-                  ) : null}
-                  <p className="promise-read">
-                    {live.pruned
-                      ? `Not shown: ${live.error}.`
-                      : `Could not read the record right now (${live.error}).`}
-                  </p>
-                </>
-              )}
+              <PromiseRecord live={live} showRead />
             </figure>
           </div>
         </section>

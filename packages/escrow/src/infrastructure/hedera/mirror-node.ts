@@ -85,6 +85,24 @@ export const sdkTxId = (id: string) => {
   return `${account}@${secs}.${nanos}`;
 };
 
+// The account's successful transactions of one kind inside a time window, oldest first.
+export const windowPath = (
+  account: string,
+  filter: Record<string, string>,
+  q: { from: Date; until: Date },
+) => {
+  const params = new URLSearchParams({
+    "account.id": account,
+    ...filter,
+    result: "success",
+    order: "asc",
+    limit: String(PAGE),
+  });
+  params.append("timestamp", `gte:${Math.floor(q.from.getTime() / 1000)}`);
+  params.append("timestamp", `lte:${Math.ceil(q.until.getTime() / 1000)}`);
+  return `/api/v1/transactions?${params}`;
+};
+
 export class MirrorNode
   implements
     ScheduleStatusReader,
@@ -213,17 +231,11 @@ export class MirrorNode
   // a fake payout by sending the escrow a transfer with the right memo.
   async sentWithMemo(q: PayoutQuery): Promise<string | null> {
     const want = Buffer.from(q.memo).toString("base64");
-    const params = new URLSearchParams({
-      "account.id": this.escrowAccount,
-      type: "debit",
-      transactiontype: "CRYPTOTRANSFER",
-      result: "success",
-      order: "asc",
-      limit: String(PAGE),
-    });
-    params.append("timestamp", `gte:${Math.floor(q.from.getTime() / 1000)}`);
-    params.append("timestamp", `lte:${Math.ceil(q.until.getTime() / 1000)}`);
-    let path: string | null = `/api/v1/transactions?${params}`;
+    let path: string | null = windowPath(
+      this.escrowAccount,
+      { type: "debit", transactiontype: "CRYPTOTRANSFER" },
+      q,
+    );
     for (let page = 0; path && page < MEMO_PAGES; page++) {
       const body: { transactions?: MirrorTransfer[]; links?: { next: string | null } } | null =
         await this.get(path);
@@ -239,16 +251,11 @@ export class MirrorNode
   // Lists the escrow's own successful schedule creates in the window, then reads each schedule's
   // memo; a window holds a few creates, one per payment opened in it.
   async createdWithMemo(q: { memo: string; from: Date; until: Date }): Promise<string | null> {
-    const params = new URLSearchParams({
-      "account.id": this.escrowAccount,
-      transactiontype: "SCHEDULECREATE",
-      result: "success",
-      order: "asc",
-      limit: String(PAGE),
-    });
-    params.append("timestamp", `gte:${Math.floor(q.from.getTime() / 1000)}`);
-    params.append("timestamp", `lte:${Math.ceil(q.until.getTime() / 1000)}`);
-    let path: string | null = `/api/v1/transactions?${params}`;
+    let path: string | null = windowPath(
+      this.escrowAccount,
+      { transactiontype: "SCHEDULECREATE" },
+      q,
+    );
     for (let page = 0; path && page < MEMO_PAGES; page++) {
       const body: {
         transactions?: { transaction_id: string; entity_id: string | null }[];

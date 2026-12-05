@@ -1,3 +1,4 @@
+import { PromiseRecord } from "../../components/promise-record.tsx";
 import { SiteFooter, SiteHeader } from "../../components/site-chrome.tsx";
 import { demoSellers, mirroredSellers } from "../../server/directory.ts";
 import { readPromise } from "../../server/read-promise.ts";
@@ -45,42 +46,7 @@ export default async function SellersPage() {
                       {name}
                     </a>
                   </h2>
-                  {"terms" in live ? (
-                    <>
-                      {live.reputation?.status === "pruned" ? (
-                        <span className="stamp" data-pruned>
-                          Pruned
-                        </span>
-                      ) : null}
-                      <dl className="terms">
-                        {live.terms.map(([term, meaning]) => (
-                          <div key={term}>
-                            <dt>{term}</dt>
-                            <dd>{meaning}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                      {live.reputation ? (
-                        <p className="promise-standing">
-                          {live.reputation.passes} passed, {live.reputation.fails} failed,{" "}
-                          {live.reputation.cancels} cancelled
-                        </p>
-                      ) : null}
-                    </>
-                  ) : (
-                    <>
-                      {live.pruned ? (
-                        <span className="stamp" data-pruned>
-                          Pruned
-                        </span>
-                      ) : null}
-                      <p className="promise-read">
-                        {live.pruned
-                          ? `Not shown: ${live.error}.`
-                          : `Could not read the record right now (${live.error}).`}
-                      </p>
-                    </>
-                  )}
+                  <PromiseRecord live={live} />
                   {demoNames.has(name.toLowerCase()) ? (
                     <p className="promise-read">
                       Demo seller.

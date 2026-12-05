@@ -1,5 +1,6 @@
 import { type Money, safeErrorText, Transient, tinybar } from "@epitropos/shared-kernel";
 import type {
+  AccountFunders,
   EscrowBalance,
   PayoutHistory,
   PayoutQuery,
@@ -7,10 +8,14 @@ import type {
   ScheduleStatusReader,
   TxFeeReader,
 } from "../../application/ports.ts";
+import { TtlCache } from "../cache/ttl-cache.ts";
+import { type CreateTx, funderFrom, funderPath } from "./mirror-funders.ts";
 
 const TESTNET = "https://testnet.mirrornode.hedera.com";
 const PAGE = 100;
 const FEE_CONCURRENCY = 5;
+// An account's creator never changes; "not found" may only be mirror lag, so it expires.
+const FUNDER_MISS_MS = 5 * 60_000;
 
 type Status = { executedAt: Date | null; deleted: boolean; txId: string | null };
 type MirrorSchedule = {
@@ -76,8 +81,16 @@ export const sdkTxId = (id: string) => {
 };
 
 export class MirrorNode
-  implements ScheduleStatusReader, ScheduleHistory, TxFeeReader, PayoutHistory, EscrowBalance
+  implements
+    ScheduleStatusReader,
+    ScheduleHistory,
+    TxFeeReader,
+    PayoutHistory,
+    EscrowBalance,
+    AccountFunders
 {
+  private readonly funderCache = new TtlCache<string, string | null>({ ttlMs: null, max: 10_000 });
+
   private readonly timeoutMs: number;
   private readonly base: string;
 
@@ -156,6 +169,22 @@ export class MirrorNode
       const body = await this.get<{ transactions?: MirrorTx[] }>(mirrorTxPath(id));
       const tx = body?.transactions?.[0];
       if (tx) out.set(id, tinybar(BigInt(tx.charged_tx_fee)));
+    });
+    return out;
+  }
+
+  async funders(accounts: readonly string[]): Promise<Map<string, string>> {
+    const out = new Map<string, string>();
+    await eachCapped(accounts, async (a) => {
+      const funder = await this.funderCache.remember(
+        a,
+        async () => {
+          const body = await this.get<{ transactions?: CreateTx[] }>(funderPath(a));
+          return funderFrom(a, body?.transactions);
+        },
+        (f) => (f === null ? FUNDER_MISS_MS : null),
+      );
+      if (funder) out.set(a, funder);
     });
     return out;
   }

@@ -144,6 +144,12 @@ export interface AuditStore {
   lastAudit(): Promise<DriftReport | null>;
 }
 
+export interface AccountFunders {
+  // The wallet that created and funded each account. Accounts whose funder is not known are left
+  // out of the map.
+  funders(accounts: readonly string[]): Promise<Map<string, string>>;
+}
+
 export interface EscrowStore extends ReputationStore {
   insertIfAbsent(e: Escrow): Promise<{ inserted: boolean; escrow: Escrow }>;
   get(id: PaymentId): Promise<Escrow | null>;

@@ -1,4 +1,4 @@
-import { listLedger } from "@epitropos/escrow";
+import { countOutsidePayers, listLedger, payersNote } from "@epitropos/escrow";
 import { hashscanAccount, hashscanTopic } from "@epitropos/shared-kernel";
 import { after } from "next/server";
 import { Sprite } from "../../components/art.tsx";
@@ -28,6 +28,7 @@ export default async function LedgerPage({
   ]);
   const vm = ledgerViewModel(page, rate, Boolean(process.env.TACHI_RECEIPTS_ADDRESS));
   const t = vm.totals;
+  const payers = await countOutsidePayers({ funders: mirror }, vm.outsidePayers);
   return (
     <>
       <SiteHeader current="ledger" />
@@ -61,11 +62,7 @@ export default async function LedgerPage({
               {t.outsideIncome.hbar} <span className="unit">HBAR</span>
             </p>
             <p className="total-usd">${t.outsideIncome.usd}</p>
-            <p className="total-note">
-              {vm.outsidePayers.length > 0
-                ? `From ${vm.outsidePayers.join(", ")}`
-                : "No outside payer yet"}
-            </p>
+            <p className="total-note">{payersNote(payers)}</p>
             <Sprite name="jar" vw={26} className="ledger-jar" priority />
           </div>
           <div className="total">

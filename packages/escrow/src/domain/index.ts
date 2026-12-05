@@ -4,6 +4,7 @@ export * from "./drift.ts";
 export * from "./escrow.ts";
 export * from "./fee.ts";
 export * from "./ledger.ts";
+export * from "./payers.ts";
 export * from "./policy.ts";
 export * from "./promise.ts";
 export * from "./receipt.ts";

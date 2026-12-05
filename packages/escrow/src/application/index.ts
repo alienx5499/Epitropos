@@ -2,6 +2,7 @@ export * from "./agent-cancel.ts";
 export * from "./agent-judge.ts";
 export * from "./audit-drift.ts";
 export * from "./check-log-entry.ts";
+export * from "./count-payers.ts";
 export * from "./errors.ts";
 export * from "./get-escrow.ts";
 export * from "./list-ledger.ts";

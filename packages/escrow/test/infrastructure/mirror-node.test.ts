@@ -301,3 +301,27 @@ describe("MirrorNode.createdWithMemo", () => {
     await expect(new MirrorNode(ESCROW, endless.fn).createdWithMemo(q)).rejects.toThrow(Transient);
   });
 });
+
+describe("MirrorNode.funders", () => {
+  const create = (account: string, payer: string) => ({
+    transactions: [{ transaction_id: `${payer}-1796210730-1`, entity_id: account }],
+  });
+
+  test("reads the creating transaction's payer and caches it", async () => {
+    const f = fakeFetch((url) => {
+      const account = url.searchParams.get("account.id") ?? "";
+      expect(url.searchParams.get("transactiontype")).toBe("CRYPTOCREATEACCOUNT");
+      return account === "0.0.2002" ? { transactions: [] } : create(account, "0.0.50");
+    });
+    const node = new MirrorNode(ESCROW, f.fn);
+    const out = await node.funders(["0.0.2001", "0.0.2002"]);
+    expect([...out]).toEqual([["0.0.2001", "0.0.50"]]);
+    await node.funders(["0.0.2001"]);
+    expect(f.urls).toHaveLength(2);
+  });
+
+  test("a creation that only credits the account is not its funder", async () => {
+    const f = fakeFetch(() => create("0.0.9999", "0.0.50"));
+    expect((await new MirrorNode(ESCROW, f.fn).funders(["0.0.2001"])).size).toBe(0);
+  });
+});

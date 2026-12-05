@@ -11,13 +11,13 @@ import { buyer, pid, stored } from "../support/escrows.ts";
 import { promise } from "../support/promise.ts";
 
 describe("the judge cancels a suspicious payment", () => {
-  test("deletes the schedule, then refunds the buyer in full with a clear memo", async () => {
+  test("deletes the schedule, then refunds the buyer the price less the check fee with a clear memo", async () => {
     const d = setup("cancel");
     await stored(d.store, 1, "clock_running");
     const e = await run(d);
     expect(d.order).toEqual(["cancel", "pay"]);
     expect(d.payouts.paid).toEqual([
-      { to: buyer, amount: tinybar(500_000_000n), memo: agentCancelMemo(pid(1)) },
+      { to: buyer, amount: tinybar(475_000_000n), memo: agentCancelMemo(pid(1)) },
     ]);
     expect(e.state).toBe("cancelled_by_agent");
     expect(e.txs.cancel).toBe("0.0.1@2.1");
@@ -25,18 +25,20 @@ describe("the judge cancels a suspicious payment", () => {
     expect(e.decision?.verdict).toBe("cancel");
   });
 
-  test("books the refund and the inference cost, and no fee income", async () => {
+  test("books the check fee, the refund and the inference cost", async () => {
     const d = setup("cancel", 10_000);
     await stored(d.store, 1, "clock_running");
     await run(d);
     const rows = (await d.store.ledgerPage(null, 10)).rows;
     const byKind = new Map(rows.map((r) => [r.kind, r]));
-    expect([...byKind.keys()].sort()).toEqual(["inference_cost", "refund"]);
-    expect(must(byKind.get("refund")).amount.minor).toBe(500_000_000n);
+    expect([...byKind.keys()].sort()).toEqual(["fee_income", "inference_cost", "refund"]);
+    expect(must(byKind.get("fee_income")).amount.minor).toBe(25_000_000n);
+    expect(must(byKind.get("refund")).amount.minor).toBe(475_000_000n);
     // One cent at 5 cents per HBAR is 0.2 HBAR.
     expect(must(byKind.get("inference_cost")).amount.minor).toBe(20_000_000n);
     const totals = await d.store.ledgerTotals(new Set());
-    expect(totals.net.minor).toBe(-20_000_000n);
+    // The 0.25 HBAR fee covers the 0.2 HBAR the judge cost.
+    expect(totals.net.minor).toBe(5_000_000n);
   });
 
   test("writes the decision, its hash and both tx ids to the check log", async () => {
@@ -46,7 +48,7 @@ describe("the judge cancels a suspicious payment", () => {
     const entry = must(d.checkLog.entries[0]);
     expect(d.checkLog.entries).toHaveLength(1);
     expect(entry.verdict).toBe("pass");
-    expect(entry.fee.minor).toBe(0n);
+    expect(entry.fee.minor).toBe(25_000_000n);
     expect(entry.agent).toMatchObject({
       cancelTx: "0.0.1@2.1",
       refundTx: "0.0.1@3.1",

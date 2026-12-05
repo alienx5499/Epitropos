@@ -166,9 +166,12 @@ export interface EscrowStore extends ReputationStore {
   // not written yet.
   listUnreceipted(limit: number): Promise<Escrow[]>;
   // Like save, and also reserves e.price against the seller's cap in the same atomic step. The
-  // reserved total counts every payout ever claimed for that seller, in flight or paid. Returns
-  // false and changes nothing when it would pass the cap; throws StaleWrite like save.
+  // reserved total counts the payouts claimed for that seller in the current window, in flight or
+  // paid; a window older than SELLER_CAP_WINDOW_HOURS starts over. Returns false and changes
+  // nothing when it would pass the cap; throws StaleWrite like save.
   saveWithinSellerCap(e: Escrow, expectedVersion: number, cap: Money): Promise<boolean>;
+  // What the seller's current window has reserved so far, in tinybars; zero once it has expired.
+  sellerReserved(seller: string): Promise<bigint>;
   // Keeps one row per payment id and kind.
   appendLedger(row: LedgerEntry): Promise<void>;
   ledgerPage(
@@ -182,3 +185,20 @@ export interface EscrowStore extends ReputationStore {
   // Totals over every row, computed where the rows live rather than by loading them all.
   ledgerTotals(builders: ReadonlySet<string>): Promise<LedgerTotals>;
 }
+
+// Reads Bitcoin-anchored verdict receipts back from the chain.
+export type OnChainReceipt = {
+  readonly digest: string;
+  readonly decisionHash: string;
+  readonly verdict: VerdictReceipt["verdict"];
+};
+
+// Bitcoin timestamp Tachi anchored a transaction to.
+export type Anchor = { readonly btcHeight: number; readonly btcTimestamp: number };
+
+export type ReceiptReader = {
+  // Null when the contract holds no receipt for the id.
+  read(paymentId: PaymentId): Promise<OnChainReceipt | null>;
+  // Null when the node has no proof for the tx yet; never throws.
+  anchor(txHash: string): Promise<Anchor | null>;
+};

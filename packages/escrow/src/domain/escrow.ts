@@ -2,19 +2,22 @@ import type { AccountId, Money, PaymentId } from "@epitropos/shared-kernel";
 import type { CheckMeasure, Verdict } from "./check.ts";
 import type { AgentDecision } from "./decision.ts";
 
-export type EscrowState =
-  | "opened"
-  | "clock_running"
-  | "passed"
-  | "cancelling"
-  | "awaiting_approval"
-  | "agent_cancelling"
-  | "cancelled_by_agent"
-  | "paid_out"
-  | "failed"
-  | "refunded"
-  | "refunded_late"
-  | "refunded_direct";
+// Every state an escrow can be in; the store's CHECK constraint is kept to this list by a test.
+export const ESCROW_STATES = [
+  "opened",
+  "clock_running",
+  "passed",
+  "cancelling",
+  "awaiting_approval",
+  "agent_cancelling",
+  "cancelled_by_agent",
+  "paid_out",
+  "failed",
+  "refunded",
+  "refunded_late",
+  "refunded_direct",
+] as const;
+export type EscrowState = (typeof ESCROW_STATES)[number];
 
 export type TxKind = "payment" | "schedule" | "cancel" | "payout" | "refund" | "log" | "receipt";
 

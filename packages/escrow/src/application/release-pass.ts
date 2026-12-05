@@ -1,9 +1,10 @@
 import { type Escrow, transition } from "../domain/escrow.ts";
-import { guardDecision, needsApproval, type ReleasePolicy } from "../domain/policy.ts";
+import { capFor, guardDecision, needsApproval, type ReleasePolicy } from "../domain/policy.ts";
 import type { SellerPromise } from "../domain/promise.ts";
 import { cancelByAgent } from "./agent-cancel.ts";
 import type { AgentDeps } from "./agent-judge.ts";
-import { claim, reread, type SettlePassDeps, settlePass } from "./settle-pass.ts";
+import { claim, reread } from "./optimistic-save.ts";
+import { type SettlePassDeps, settlePass } from "./settle-pass.ts";
 
 // The policy is wired on its own, so the threshold and the cap hold with or without the judge.
 export type ReleaseDeps = SettlePassDeps & {
@@ -30,5 +31,5 @@ export const releasePass = async (
     return held ?? reread(deps.store, e.paymentId);
   }
   // The cap is enforced inside the claim, so two racing passes cannot both fit under it.
-  return settlePass(deps, e.paymentId, p.payTo, deps.policy.sellerCap);
+  return settlePass(deps, e.paymentId, p.payTo, capFor(deps.policy, e.seller));
 };

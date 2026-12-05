@@ -7,10 +7,10 @@ import {
   withRetry,
 } from "@epitropos/shared-kernel";
 import { amend, type Escrow, newEscrow, transition } from "../domain/escrow.ts";
+import { refundShare } from "../domain/fee.ts";
 import type { SellerPromise } from "../domain/promise.ts";
-import { StaleWrite } from "./errors.ts";
+import { claim, reread } from "./optimistic-save.ts";
 import type { EscrowBalance, EscrowStore, Payouts, RefundClock, SettledPayment } from "./ports.ts";
-import { claim, reread } from "./settle-pass.ts";
 
 export type OpenEscrowDeps = {
   readonly store: EscrowStore;
@@ -26,15 +26,8 @@ const RESERVE = tinybar(100_000_000n);
 
 export const refundMemo = (e: Escrow) => `epitropos:refund:${e.paymentId}`;
 
-const saveOrReread = async (store: EscrowStore, next: Escrow, from: Escrow): Promise<Escrow> => {
-  try {
-    await store.save(next, from.version);
-    return next;
-  } catch (e) {
-    if (!(e instanceof StaleWrite)) throw e;
-    return (await store.get(next.paymentId)) ?? next;
-  }
-};
+const saveOrReread = async (store: EscrowStore, next: Escrow, from: Escrow): Promise<Escrow> =>
+  (await claim(store, next, from)) ?? (await store.get(next.paymentId)) ?? next;
 
 // Claimed before paying, so two callers can never both send it; recovery skips a claimed escrow.
 // `sent` is a refund the mirror already shows for this escrow; it is booked instead of sent again.
@@ -76,7 +69,9 @@ export const startClock = async (deps: OpenEscrowDeps, escrow: Escrow): Promise<
         deps.refundClock.start({
           paymentId: escrow.paymentId,
           buyer: escrow.buyer,
-          amount: escrow.price,
+          // The schedule returns the price less the check fee, so a refund that fires by itself
+          // still leaves Epitropos its fee.
+          amount: refundShare(escrow.price).buyer,
           expiresAt,
         }),
       { attempts: 3, baseMs: deps.retryBaseMs ?? 250, maxMs: 2000 },

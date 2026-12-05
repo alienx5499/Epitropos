@@ -1,4 +1,4 @@
-import type { PaymentId } from "@epitropos/shared-kernel";
+import { assetLabel, type PaymentId } from "@epitropos/shared-kernel";
 import type { Verdict } from "../domain/check.ts";
 import { type Escrow, type EscrowState, FINAL_STATES, type TxKind } from "../domain/escrow.ts";
 import type { EscrowStore } from "./ports.ts";
@@ -49,7 +49,7 @@ export const toView = (e: Escrow, receiptContract: string | null = null): Escrow
   buyer: e.buyer,
   seller: e.seller,
   price: e.price.minor.toString(),
-  asset: e.price.asset === "HBAR" ? "HBAR" : e.price.asset.hts,
+  asset: assetLabel(e.price.asset),
   scheduleId: e.scheduleId,
   expiresAt: e.expiresAt?.toISOString() ?? null,
   verdict: e.verdict,

@@ -5,9 +5,20 @@ import { canCancel, type Escrow } from "./escrow.ts";
 export type ReleasePolicy = {
   // A payment above this is never auto-paid; it waits for a person.
   readonly approvalThreshold: Money;
-  // The most one seller may be paid, counting payments already claimed, without a person.
+  // The most one seller may be paid in one window, counting payments already claimed, without a
+  // person. The window opens with the seller's first claim and lasts SELLER_CAP_WINDOW_HOURS.
   readonly sellerCap: Money;
+  // Epitropos's own sellers, lower case. Their payouts go to its own account, so there is no one
+  // to protect and a flood of calls can never lock them.
+  readonly uncappedSellers?: ReadonlySet<string>;
 };
+
+// A cap over all time would stop paying a busy seller for good; one per day keeps the guard.
+export const SELLER_CAP_WINDOW_HOURS = 24;
+
+// The cap a seller's payouts are held to, or null for one of Epitropos's own sellers.
+export const capFor = (policy: ReleasePolicy, seller: string): Money | null =>
+  policy.uncappedSellers?.has(seller.toLowerCase()) ? null : policy.sellerCap;
 
 export const RELEASE_POLICY: ReleasePolicy = {
   approvalThreshold: tinybar(5_000_000_000n),

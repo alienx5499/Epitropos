@@ -1,10 +1,14 @@
 import { type AccountId, type Money, type PaymentId, tinybar } from "@epitropos/shared-kernel";
 
+// Every kind of ledger row; the store's CHECK constraint is kept to this list by a test.
+export const LEDGER_KINDS = ["fee_income", "refund", "payout", "cost", "inference_cost"] as const;
+export type LedgerKind = (typeof LEDGER_KINDS)[number];
+
 export type LedgerEntry = {
   readonly paymentId: PaymentId;
   readonly at: Date;
   readonly payer: AccountId;
-  readonly kind: "fee_income" | "refund" | "payout" | "cost" | "inference_cost";
+  readonly kind: LedgerKind;
   readonly amount: Money;
   readonly txId: string;
 };

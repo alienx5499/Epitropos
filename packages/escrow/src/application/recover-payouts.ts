@@ -1,8 +1,8 @@
 import { type Clock, safeErrorText } from "@epitropos/shared-kernel";
 import { amend, type Escrow } from "../domain/escrow.ts";
 import { splitPayment } from "../domain/fee.ts";
-import { StaleWrite } from "./errors.ts";
 import { sentBefore } from "./mirror-sent.ts";
+import { claim } from "./optimistic-save.ts";
 import { finishPayout, payoutMemo } from "./payout.ts";
 import type { EscrowStore, PayoutHistory, Payouts, ScheduleStatusReader } from "./ports.ts";
 import type { ReputationMirror } from "./reputation-writer.ts";
@@ -29,20 +29,8 @@ const due = (e: Escrow, now: Date) =>
   (e.payoutTriedAt === null || waited(e.payoutTriedAt, now));
 
 // Records the attempt before paying; a lost race means another run owns this escrow.
-export const claimAttempt = async (
-  store: EscrowStore,
-  e: Escrow,
-  now: Date,
-): Promise<Escrow | null> => {
-  const next = amend(e, { payoutTriedAt: now });
-  try {
-    await store.save(next, e.version);
-    return next;
-  } catch (err) {
-    if (err instanceof StaleWrite) return null;
-    throw err;
-  }
-};
+export const claimAttempt = (store: EscrowStore, e: Escrow, now: Date): Promise<Escrow | null> =>
+  claim(store, amend(e, { payoutTriedAt: now }), e);
 
 const recover = async (deps: RecoverPayoutsDeps, e: Escrow): Promise<boolean> => {
   const payTo = e.payTo;

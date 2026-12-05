@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { tinybar } from "@epitropos/shared-kernel";
 import type { AgentDecision } from "../../src/domain/decision.ts";
 import { type Escrow, newEscrow } from "../../src/domain/escrow.ts";
-import { guardDecision, needsApproval, RELEASE_POLICY } from "../../src/domain/policy.ts";
+import { capFor, guardDecision, needsApproval, RELEASE_POLICY } from "../../src/domain/policy.ts";
 import { buyer, pid, t0 } from "../support/escrows.ts";
 
 const decision = (verdict: "trust" | "cancel"): AgentDecision => ({
@@ -57,5 +57,14 @@ describe("needsApproval", () => {
   test("an amount in another asset has no known value and is held", () => {
     const usdc = { minor: 1n, asset: { hts: "0.0.429274", decimals: 6 } } as const;
     expect(needsApproval(RELEASE_POLICY, usdc)).toBe(true);
+  });
+});
+
+describe("capFor", () => {
+  test("our own sellers have no cap, any other seller has the policy's", () => {
+    const policy = { ...RELEASE_POLICY, uncappedSellers: new Set(["weather.epitropos.eth"]) };
+    expect(capFor(policy, "Weather.Epitropos.eth")).toBeNull();
+    expect(capFor(policy, "someone.eth")).toEqual(RELEASE_POLICY.sellerCap);
+    expect(capFor(RELEASE_POLICY, "weather.epitropos.eth")).toEqual(RELEASE_POLICY.sellerCap);
   });
 });

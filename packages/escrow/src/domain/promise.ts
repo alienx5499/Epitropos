@@ -1,10 +1,12 @@
 import {
   type AccountId,
   type Asset,
+  htsAsset,
   type Money,
   parseAccountId,
   parseMinor,
 } from "@epitropos/shared-kernel";
+import { MIN_FEE_TINYBARS } from "./fee.ts";
 
 export type SellerPromise = {
   readonly name: string;
@@ -66,7 +68,7 @@ const parseEndpoint = (raw: string, o: ParseOptions): URL => {
 
 const parseAsset = (v: unknown): Asset => {
   need(typeof v === "string" && /^0\.0\.\d+$/.test(v), "asset must be a token id");
-  return v === HBAR_TOKEN_ID ? "HBAR" : { hts: v as string, decimals: 6 };
+  return v === HBAR_TOKEN_ID ? "HBAR" : htsAsset(v as string);
 };
 
 const build = (
@@ -80,6 +82,12 @@ const build = (
   need(typeof body.price === "string", "price must be a string of minor units");
   const price = parseMinor(asset, body.price as string);
   need(price.minor > 0n, "price must be above zero");
+  // Every check keeps at least the fee floor, so an HBAR price at or under it would leave nothing
+  // to pay the seller or to refund the buyer.
+  need(
+    asset !== "HBAR" || price.minor > MIN_FEE_TINYBARS,
+    `an HBAR price must be above the ${MIN_FEE_TINYBARS} tinybar fee floor`,
+  );
   need(typeof body.payTo === "string", "payTo must be an account id");
   need(
     Array.isArray(body.fields) && body.fields.every((f) => typeof f === "string" && f !== ""),

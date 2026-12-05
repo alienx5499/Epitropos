@@ -30,6 +30,9 @@ CREATE TABLE IF NOT EXISTS __seller_spend (
   seller text PRIMARY KEY,
   reserved bigint NOT NULL
 );
+-- The cap counts per window. Rows from before windows start expired, so the next claim opens a
+-- fresh one; a new seller's row is inserted with its window starting now.
+ALTER TABLE __seller_spend ADD COLUMN IF NOT EXISTS window_start timestamptz NOT NULL DEFAULT '-infinity';
 -- The cap table came after escrows already paid out or mid payout, so they are counted here.
 -- One statement marks the rows it adds, so a rerun adds nothing and a live claim, which marks
 -- its own row, is never counted twice.
@@ -38,8 +41,8 @@ WITH marked AS (
   WHERE NOT cap_reserved AND asset = 'HBAR' AND state IN ('cancelling', 'paid_out')
   RETURNING seller, price
 )
-INSERT INTO __seller_spend (seller, reserved)
-SELECT seller, SUM(price) FROM marked GROUP BY seller
+INSERT INTO __seller_spend (seller, reserved, window_start)
+SELECT seller, SUM(price), now() FROM marked GROUP BY seller
 ON CONFLICT (seller) DO UPDATE SET reserved = __seller_spend.reserved + excluded.reserved;
 CREATE INDEX IF NOT EXISTS __escrows_log_pending ON __escrows (updated_at) WHERE log_pending;
 CREATE INDEX IF NOT EXISTS __escrows_created ON __escrows (created_at);
@@ -69,3 +72,17 @@ CREATE TABLE IF NOT EXISTS __audit (
   at timestamptz NOT NULL,
   report jsonb NOT NULL
 );
+-- Integrity rules for every new write. NOT VALID leaves rows already stored unchecked, so adding
+-- them takes no table scan; each is dropped and added again so a rerun stays harmless.
+ALTER TABLE __escrows DROP CONSTRAINT IF EXISTS __escrows_state_known;
+ALTER TABLE __escrows ADD CONSTRAINT __escrows_state_known CHECK (state IN ('opened', 'clock_running', 'passed', 'cancelling', 'awaiting_approval', 'agent_cancelling', 'cancelled_by_agent', 'paid_out', 'failed', 'refunded', 'refunded_late', 'refunded_direct')) NOT VALID;
+ALTER TABLE __escrows DROP CONSTRAINT IF EXISTS __escrows_amounts;
+ALTER TABLE __escrows ADD CONSTRAINT __escrows_amounts CHECK (price > 0 AND version >= 0 AND asset <> '') NOT VALID;
+ALTER TABLE __ledger DROP CONSTRAINT IF EXISTS __ledger_kind_known;
+ALTER TABLE __ledger ADD CONSTRAINT __ledger_kind_known CHECK (kind IN ('fee_income', 'refund', 'payout', 'cost', 'inference_cost')) NOT VALID;
+ALTER TABLE __ledger DROP CONSTRAINT IF EXISTS __ledger_amount;
+ALTER TABLE __ledger ADD CONSTRAINT __ledger_amount CHECK (amount >= 0) NOT VALID;
+ALTER TABLE __seller_spend DROP CONSTRAINT IF EXISTS __seller_spend_reserved;
+ALTER TABLE __seller_spend ADD CONSTRAINT __seller_spend_reserved CHECK (reserved >= 0) NOT VALID;
+ALTER TABLE __reputation DROP CONSTRAINT IF EXISTS __reputation_version;
+ALTER TABLE __reputation ADD CONSTRAINT __reputation_version CHECK (version >= 0) NOT VALID;

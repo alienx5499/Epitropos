@@ -7,7 +7,8 @@ import {
   withRetry,
 } from "@epitropos/shared-kernel";
 import { amend, canCancel, type Escrow, transition } from "../domain/escrow.ts";
-import { StaleWrite, UnknownEscrow } from "./errors.ts";
+import { StaleWrite } from "./errors.ts";
+import { claim, reread } from "./optimistic-save.ts";
 import { finishPayout } from "./payout.ts";
 import type { EscrowStore, Payouts, RefundClock } from "./ports.ts";
 import type { ReputationMirror } from "./reputation-writer.ts";
@@ -22,27 +23,6 @@ export type SettlePassDeps = {
 };
 
 const GUARD_SEC = 20;
-
-// Saves `next`; if another request moved the escrow first, returns null so the caller stops.
-export const claim = async (
-  store: EscrowStore,
-  next: Escrow,
-  from: Escrow,
-): Promise<Escrow | null> => {
-  try {
-    await store.save(next, from.version);
-    return next;
-  } catch (e) {
-    if (e instanceof StaleWrite) return null;
-    throw e;
-  }
-};
-
-export const reread = async (store: EscrowStore, id: PaymentId): Promise<Escrow> => {
-  const e = await store.get(id);
-  if (!e) throw new UnknownEscrow(id);
-  return e;
-};
 
 // Retried while Hedera is busy and the schedule can still be deleted before it runs on its own.
 export const deleteSchedule = (deps: SettlePassDeps, e: Escrow, scheduleId: string) =>

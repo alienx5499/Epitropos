@@ -73,7 +73,8 @@ describe("runCheck", () => {
     expect(e.state).toBe("failed");
     expect(e.verdict).toEqual({ kind: "fail", reasons: ["stale"] });
     expect(must(deps.checkLog.entries[0]).reasons).toEqual(["stale"]);
-    expect(must(deps.checkLog.entries[0]).fee.minor).toBe(0n);
+    // Every check keeps the fee: 2% of 5 HBAR is under the 0.25 HBAR floor.
+    expect(must(deps.checkLog.entries[0]).fee.minor).toBe(25_000_000n);
   });
 
   test("a failing log still settles and marks the escrow logPending", async () => {

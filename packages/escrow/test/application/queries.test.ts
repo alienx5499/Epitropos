@@ -29,6 +29,7 @@ const readOnly = (store: EscrowStore): EscrowStore => {
     ledgerCount: () => store.ledgerCount(),
     ledgerTotals: (b) => store.ledgerTotals(b),
     saveWithinSellerCap: deny,
+    sellerReserved: deny,
     reputations: (s) => store.reputations(s),
     saveReputation: deny,
     listUnreputed: (l) => store.listUnreputed(l),

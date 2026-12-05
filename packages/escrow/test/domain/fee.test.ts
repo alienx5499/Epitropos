@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { add, tinybar, usdc6 } from "@epitropos/shared-kernel";
-import { FEE_BPS, MIN_FEE_TINYBARS, splitPayment } from "../../src/domain/fee.ts";
+import { FEE_BPS, MIN_FEE_TINYBARS, refundShare, splitPayment } from "../../src/domain/fee.ts";
 
 describe("splitPayment", () => {
   test("rate is two percent and the floor is 0.25 HBAR", () => {
@@ -50,5 +50,24 @@ describe("splitPayment", () => {
       const { fee, seller } = splitPayment(price);
       expect(add(fee, seller)).toEqual(price);
     }
+  });
+});
+
+describe("refundShare", () => {
+  test("a refund from the check returns the price less the same fee a pass keeps", () => {
+    const price = tinybar(1_500_000_000n);
+    expect(refundShare(price)).toEqual({
+      fee: tinybar(30_000_000n),
+      buyer: tinybar(1_470_000_000n),
+    });
+    expect(refundShare(price).fee).toEqual(splitPayment(price).fee);
+  });
+
+  test("the floor applies to refunds too, and never makes the refund negative", () => {
+    expect(refundShare(tinybar(500_000_000n))).toEqual({
+      fee: tinybar(25_000_000n),
+      buyer: tinybar(475_000_000n),
+    });
+    expect(refundShare(tinybar(10_000_000n)).buyer.minor).toBe(0n);
   });
 });

@@ -10,8 +10,9 @@ import {
 import { amend, type Escrow } from "../domain/escrow.ts";
 import { guardDecision } from "../domain/policy.ts";
 import type { SellerPromise } from "../domain/promise.ts";
+import { claim, reread } from "./optimistic-save.ts";
 import type { AnswerJudge, ReferenceRate } from "./ports.ts";
-import { claim, reread, type SettlePassDeps } from "./settle-pass.ts";
+import type { SettlePassDeps } from "./settle-pass.ts";
 
 // Without these the escrow follows the deterministic path alone.
 export type AgentDeps = {

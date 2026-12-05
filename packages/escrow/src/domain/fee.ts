@@ -18,3 +18,11 @@ export const splitPayment = (price: Money): { fee: Money; seller: Money } => {
   const fee = wanted.minor > price.minor ? price : wanted;
   return { fee, seller: sub(price, fee) };
 };
+
+// Every check keeps the fee, whatever the verdict: a refund that comes from the check returns the
+// price less the fee, and the self-firing refund schedule is created for exactly that amount.
+// A refund caused by Epitropos itself (no refund clock could start) still returns the full price.
+export const refundShare = (price: Money): { fee: Money; buyer: Money } => {
+  const { fee, seller } = splitPayment(price);
+  return { fee, buyer: seller };
+};

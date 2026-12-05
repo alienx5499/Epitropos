@@ -10,21 +10,26 @@ export function useHashpack(projectId: string) {
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState<PayErrorKind | null>(null);
 
-  // WalletConnect keeps its session in localStorage under "wc@2:" keys. Only when one exists is the
-  // wallet library loaded on page load, so first-time visitors still get a light page.
+  // WalletConnect keeps its sessions in an IndexedDB database. Only a browser that already has it
+  // loads the wallet library on page load, so first-time visitors still get a light page.
   useEffect(() => {
-    let hasSession = false;
-    try {
-      hasSession = Object.keys(window.localStorage).some((k) => k.startsWith("wc@2:"));
-    } catch {
-      return;
-    }
-    if (!hasSession) return;
     let live = true;
-    // Shown as "connecting" while the saved session loads, so the button never flashes Connect.
-    setConnecting(true);
-    import("./hashpack.ts")
-      .then(({ restoreHashpack }) => restoreHashpack(projectId))
+    const hasSession = async () => {
+      try {
+        const dbs = (await indexedDB.databases?.()) ?? [];
+        return dbs.some((d) => d.name === "WALLET_CONNECT_V2_INDEXED_DB");
+      } catch {
+        return false;
+      }
+    };
+    hasSession()
+      .then((saved) => {
+        if (!saved || !live) return null;
+        // Shown as "connecting" while the saved session loads, so the button never flashes Connect.
+        setConnecting(true);
+        return import("./hashpack.ts");
+      })
+      .then((m) => (m ? m.restoreHashpack(projectId) : null))
       .then((w) => {
         if (live && w) setWallet(w);
       })

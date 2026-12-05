@@ -1,4 +1,4 @@
-import { type Money, Transient, tinybar } from "@epitropos/shared-kernel";
+import { type Money, Transient, TtlCache, tinybar } from "@epitropos/shared-kernel";
 import type {
   AccountFunders,
   EscrowBalance,
@@ -8,7 +8,6 @@ import type {
   ScheduleStatusReader,
   TxFeeReader,
 } from "../../application/ports.ts";
-import { TtlCache } from "../cache/ttl-cache.ts";
 import { accountCreatedPath, type CreateTx, funderFrom } from "./mirror-funders.ts";
 import {
   eachCapped,
@@ -18,6 +17,8 @@ import {
   sdkTxId,
   windowPath,
 } from "./mirror-query.ts";
+
+const SCHEDULE_READS = 5;
 
 const TESTNET = "https://testnet.mirrornode.hedera.com";
 // An account's creator never changes; "not found" may only be mirror lag, so it expires.
@@ -212,11 +213,23 @@ export class MirrorNode
         transactions?: { transaction_id: string; entity_id: string | null }[];
         links?: { next: string | null };
       } | null = await this.get(path);
-      for (const t of body?.transactions ?? []) {
-        if (!t.entity_id || !t.transaction_id.startsWith(`${this.escrowAccount}-`)) continue;
-        const s = await this.get<MirrorSchedule>(`/api/v1/schedules/${t.entity_id}`);
-        if (!s) throw new Transient(`mirror has no schedule ${t.entity_id} yet`);
-        if (s.memo === q.memo && s.creator_account_id === this.escrowAccount) return s.schedule_id;
+      const ids = (body?.transactions ?? []).flatMap((t) =>
+        t.entity_id && t.transaction_id.startsWith(`${this.escrowAccount}-`) ? [t.entity_id] : [],
+      );
+      // A few reads at a time; Promise.all keeps the throw, since a skipped read must never mean "none".
+      for (let i = 0; i < ids.length; i += SCHEDULE_READS) {
+        const batch = ids.slice(i, i + SCHEDULE_READS);
+        const schedules = await Promise.all(
+          batch.map(async (id) => {
+            const s = await this.get<MirrorSchedule>(`/api/v1/schedules/${id}`);
+            if (!s) throw new Transient(`mirror has no schedule ${id} yet`);
+            return s;
+          }),
+        );
+        const hit = schedules.find(
+          (s) => s.memo === q.memo && s.creator_account_id === this.escrowAccount,
+        );
+        if (hit) return hit.schedule_id;
       }
       path = body?.links?.next ?? null;
     }

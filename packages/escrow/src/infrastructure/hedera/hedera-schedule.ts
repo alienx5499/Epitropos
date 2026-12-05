@@ -1,4 +1,10 @@
-import { type AccountId, type Money, type PaymentId, Permanent } from "@epitropos/shared-kernel";
+import {
+  type AccountId,
+  type Money,
+  type PaymentId,
+  Permanent,
+  sleep,
+} from "@epitropos/shared-kernel";
 import {
   type PrivateKey,
   type PublicKey,
@@ -23,8 +29,6 @@ export const buildRefundSchedule = (
     .setExpirationTime(Timestamp.fromDate(i.expiresAt))
     .setAdminKey(adminKey)
     .setScheduleMemo(`epitropos:refund:${i.paymentId}`);
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export class HederaSchedule implements RefundClock {
   constructor(

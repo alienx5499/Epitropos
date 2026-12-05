@@ -1,4 +1,4 @@
-import type { Asset, Money } from "@epitropos/shared-kernel";
+import { assetLabel, type Money } from "@epitropos/shared-kernel";
 import { type Escrow, type EscrowState, FINAL_STATES } from "./escrow.ts";
 
 // A successful transfer that left the escrow account holding more than before.
@@ -45,9 +45,8 @@ type Status = { executedAt: Date | null; deleted: boolean };
 // A payment this close in time, with the same payer and amount, is named as a possible match.
 const NEAR_MS = 180_000;
 
-const assetKey = (a: Asset) => (a === "HBAR" ? "HBAR" : a.hts);
 const sameMoney = (a: Money, b: Money) =>
-  a.minor === b.minor && assetKey(a.asset) === assetKey(b.asset);
+  a.minor === b.minor && assetLabel(a.asset) === assetLabel(b.asset);
 const shown = (m: Money) => `${m.minor} ${m.asset === "HBAR" ? "tinybar" : m.asset.hts}`;
 
 // "0.0.1@12.000000034" and "0.0.1-12-34" name the same transaction.
@@ -77,6 +76,8 @@ export const unmatchedPayments = (
   float: ReadonlySet<string>,
 ): Difference[] => {
   const byTx = new Map(rows.map((e) => [txKey(e.paymentId), e]));
+  const byBuyer = new Map<string, Escrow[]>();
+  for (const e of rows) byBuyer.set(e.buyer, [...(byBuyer.get(e.buyer) ?? []), e]);
   const out: Difference[] = [];
   for (const t of transfers) {
     const row = byTx.get(txKey(t.txId));
@@ -90,12 +91,13 @@ export const unmatchedPayments = (
       continue;
     }
     if (t.senders.some((s) => float.has(s))) continue;
-    const near = rows.find(
-      (e) =>
-        t.senders.includes(e.buyer) &&
-        sameMoney(e.price, t.amount) &&
-        Math.abs(e.createdAt.getTime() - t.at.getTime()) <= NEAR_MS,
-    );
+    const near = t.senders
+      .flatMap((s) => byBuyer.get(s) ?? [])
+      .find(
+        (e) =>
+          sameMoney(e.price, t.amount) &&
+          Math.abs(e.createdAt.getTime() - t.at.getTime()) <= NEAR_MS,
+      );
     const detail = near
       ? `no row has this payment id; ${near.paymentId} has the same payer and amount`
       : `no row has this payment id (${shown(t.amount)} from ${t.senders.join(", ") || "unknown"})`;

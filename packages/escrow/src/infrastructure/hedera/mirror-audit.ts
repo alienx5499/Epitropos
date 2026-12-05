@@ -1,4 +1,4 @@
-import type { Money } from "@epitropos/shared-kernel";
+import { htsAsset, type Money } from "@epitropos/shared-kernel";
 import type { ChainAudit } from "../../application/ports.ts";
 import type { IncomingTransfer } from "../../domain/drift.ts";
 import type { MirrorNode } from "./mirror-node.ts";
@@ -34,7 +34,7 @@ export const creditsOf = (t: MirrorCredit, escrow: string): IncomingTransfer[] =
     ...tokens.flatMap((id) =>
       credit(
         (t.token_transfers ?? []).filter((l) => l.token_id === id),
-        { hts: id, decimals: 6 },
+        htsAsset(id),
       ),
     ),
   ];

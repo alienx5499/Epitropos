@@ -32,9 +32,12 @@ describe("reconcileRefunds", () => {
     expect(must(await deps.store.get(pid(1))).txs.refund).toBe(executed.txId);
     expect(must(await deps.store.get(pid(2))).state).toBe("failed");
     const { rows } = await deps.store.ledgerPage(null, 10);
-    expect(rows.map((r) => [r.kind, r.paymentId])).toEqual([
-      ["refund", pid(1)],
-      ["refund", pid(3)],
+    // Each refund that came from the check also books the fee Epitropos kept.
+    expect(rows.map((r) => [r.kind, r.paymentId, r.amount.minor])).toEqual([
+      ["refund", pid(3), 475_000_000n],
+      ["fee_income", pid(3), 25_000_000n],
+      ["refund", pid(1), 475_000_000n],
+      ["fee_income", pid(1), 25_000_000n],
     ]);
   });
 
@@ -57,7 +60,10 @@ describe("reconcileRefunds", () => {
     expect(e.state).toBe("refunded_late");
     expect(e.txs.refund).toBe(executed.txId);
     expect(must(await deps.store.get(pid(2))).state).toBe("clock_running");
-    expect((await deps.store.ledgerPage(null, 10)).rows.map((r) => r.kind)).toEqual(["refund"]);
+    expect((await deps.store.ledgerPage(null, 10)).rows.map((r) => r.kind).sort()).toEqual([
+      "fee_income",
+      "refund",
+    ]);
   });
 
   test("nothing open makes no status call", async () => {
@@ -123,6 +129,22 @@ describe("reconcileRefunds", () => {
     const e = must(await deps.store.get(pid(1)));
     expect(e.txs.refund).toBe(executed.txId);
     const kinds = (await deps.store.ledgerPage(null, 10)).rows.map((r) => r.kind).sort();
-    expect(kinds).toEqual(["cost", "refund"]);
+    expect(kinds).toEqual(["cost", "fee_income", "refund"]);
+  });
+
+  test("one cost booking that fails does not stop the others, and the error still surfaces", async () => {
+    const deps = setup();
+    for (const n of [1, 2]) {
+      await stored(deps.store, n, "paid_out", {
+        txs: { payment: `0.0.9@${n}.1`, schedule: `0.0.1@${n}.2` },
+      });
+      deps.feeReader.set(`0.0.1@${n}.2`, tinybar(1_000_000n));
+    }
+    const append = deps.store.appendLedger.bind(deps.store);
+    deps.store.appendLedger = (r) =>
+      r.paymentId === pid(1) ? Promise.reject(new Error("db down")) : append(r);
+    await expect(reconcileRefunds(deps)).rejects.toThrow("db down");
+    const { rows } = await deps.store.ledgerPage(null, 10);
+    expect(rows.map((r) => [r.kind, r.paymentId])).toEqual([["cost", pid(2)]]);
   });
 });

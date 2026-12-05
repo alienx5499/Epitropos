@@ -281,6 +281,17 @@ describe("MirrorNode.createdWithMemo", () => {
     expect(p.get("account.id")).toBe(ESCROW);
   });
 
+  test("reads schedules a few at a time and stops at the batch holding the match", async () => {
+    const f = fakeFetch((url) => {
+      const n = Number(url.pathname.split(".").pop());
+      if (isSchedule(url)) return sched(n, n === 2 ? memo : "epitropos:refund:y");
+      return { transactions: [1, 2, 3, 4, 5, 6, 7].map((i) => create(i)) };
+    });
+    expect(await new MirrorNode(ESCROW, f.fn).createdWithMemo(q)).toBe("0.0.2");
+    // One page read, then the first batch of five; creates 6 and 7 are never read.
+    expect(f.urls).toHaveLength(6);
+  });
+
   test("a create someone else paid for is never read", async () => {
     const f = fakeFetch((url) =>
       isSchedule(url) ? sched(3, memo) : { transactions: [create(3, "0.0.6666")] },

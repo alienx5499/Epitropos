@@ -30,7 +30,7 @@ describe("a crash between the schedule delete and the refund", () => {
     d.clock.advance(RECOVER_AFTER_SEC * 1000);
     expect(await recoverAgentCancels(d)).toBe(1);
     expect(d.payouts.paid).toEqual([
-      { to: buyer, amount: tinybar(500_000_000n), memo: agentCancelMemo(pid(1)) },
+      { to: buyer, amount: tinybar(475_000_000n), memo: agentCancelMemo(pid(1)) },
     ]);
     const e = must(await d.store.get(pid(1)));
     expect(e.state).toBe("cancelled_by_agent");
@@ -103,5 +103,14 @@ describe("a crash between the schedule delete and the refund", () => {
     expect(d.refundClock.cancels).toHaveLength(0);
     expect(d.payouts.paid).toHaveLength(0);
     expect(must(await d.store.get(pid(1))).state).toBe("refunded_late");
+  });
+
+  test("every stuck escrow without a recorded delete shares one mirror status read", async () => {
+    const d = setup();
+    await stored(d.store, 1, "agent_cancelling", { payoutTriedAt: now });
+    await stored(d.store, 2, "agent_cancelling", { payoutTriedAt: now });
+    d.clock.advance(RECOVER_AFTER_SEC * 1000);
+    expect(await recoverAgentCancels(d)).toBe(2);
+    expect(d.statusReader.calls).toEqual([["0.0.5001", "0.0.5002"]]);
   });
 });

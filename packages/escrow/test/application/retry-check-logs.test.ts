@@ -59,7 +59,8 @@ describe("retryCheckLogs", () => {
         latencyMs: 420,
         ageSec: 600,
         price: { minor: 500_000_000n, asset: "HBAR" },
-        fee: { minor: 0n, asset: "HBAR" },
+        // Every check keeps the fee, so the entry carries it even for a fail.
+        fee: { minor: 25_000_000n, asset: "HBAR" },
         scheduleId: "0.0.5001",
         at: now,
       },

@@ -1,7 +1,8 @@
 import { type Clock, tinybar } from "@epitropos/shared-kernel";
 import { amend, type Escrow, transition } from "../domain/escrow.ts";
-import { StaleWrite } from "./errors.ts";
+import { claim } from "./optimistic-save.ts";
 import type { EscrowStore, ScheduleStatusReader, TxFeeReader } from "./ports.ts";
+import { bookCheckRefund } from "./refund-booking.ts";
 import { type ReputationMirror, reportVerdict } from "./reputation-writer.ts";
 
 export type ReconcileDeps = {
@@ -23,17 +24,6 @@ const escrowTxIds = (e: Escrow): string[] =>
 
 const needsRefundTx = (e: Escrow) => e.state === "refunded_late" && !e.txs.refund;
 
-// A lost race means another request already moved this escrow; the next run sees it again.
-const trySave = async (store: EscrowStore, next: Escrow, from: Escrow): Promise<boolean> => {
-  try {
-    await store.save(next, from.version);
-    return true;
-  } catch (e) {
-    if (e instanceof StaleWrite) return false;
-    throw e;
-  }
-};
-
 const bookRefund = async (deps: ReconcileDeps, e: Escrow, s: Status): Promise<Escrow | null> => {
   if (!s.executedAt || !s.txId) return null;
   const txs = { ...e.txs, refund: s.txId };
@@ -43,15 +33,9 @@ const bookRefund = async (deps: ReconcileDeps, e: Escrow, s: Status): Promise<Es
       : e.state === "refunded_late"
         ? amend(e, { txs })
         : transition(e, "refunded_late", { txs });
-  if (!(await trySave(deps.store, next, e))) return null;
-  await deps.store.appendLedger({
-    paymentId: e.paymentId,
-    at: s.executedAt,
-    payer: e.buyer,
-    kind: "refund",
-    amount: e.price,
-    txId: s.txId,
-  });
+  // A lost race means another request already moved this escrow; the next run sees it again.
+  if (!(await claim(deps.store, next, e))) return null;
+  await bookCheckRefund(deps.store, e, s.executedAt, s.txId);
   await reportVerdict(deps, next, s.executedAt);
   return next;
 };
@@ -60,7 +44,7 @@ const bookCost = async (deps: ReconcileDeps, e: Escrow, fees: Map<string, bigint
   const ids = escrowTxIds(e);
   if (needsRefundTx(e) || ids.some((id) => !fees.has(id))) return false;
   const total = ids.reduce((sum, id) => sum + (fees.get(id) ?? 0n), 0n);
-  if (!(await trySave(deps.store, amend(e, { costed: true }), e))) return false;
+  if (!(await claim(deps.store, amend(e, { costed: true }), e))) return false;
   await deps.store.appendLedger({
     paymentId: e.paymentId,
     at: deps.clock.now(),
@@ -106,6 +90,10 @@ export const reconcileRefunds = async (deps: ReconcileDeps, limit = 50): Promise
   if (ids.length === 0) return changed;
   const fees = await deps.feeReader.fees(ids);
   const minor = new Map([...fees].map(([id, m]) => [id, m.minor]));
-  for (const e of costable) if (await bookCost(deps, e, minor)) changed++;
+  // Each escrow is claimed by version and writes its own row, so they can book side by side.
+  const booked = await Promise.allSettled(costable.map((e) => bookCost(deps, e, minor)));
+  for (const r of booked) if (r.status === "fulfilled" && r.value) changed++;
+  const failed = booked.find((r) => r.status === "rejected");
+  if (failed) throw failed.reason;
   return changed;
 };

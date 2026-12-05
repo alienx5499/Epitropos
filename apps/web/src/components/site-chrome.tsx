@@ -9,7 +9,11 @@ import { FooterClouds } from "./footer-clouds.tsx";
 import { Gulls } from "./gull.tsx";
 import { ShoreFriends } from "./shore-friends.tsx";
 
-export function SiteHeader({ current }: { current: "demo" | "ledger" | "integrate" | "sellers" }) {
+export function SiteHeader({
+  current,
+}: {
+  current: "demo" | "ledger" | "integrate" | "sellers" | "status";
+}) {
   return (
     <header className="masthead">
       <a href="/" className="brand" aria-label="Epitropos, home">

@@ -5,12 +5,7 @@ import {
   MemoryEscrowStore,
   RELEASE_POLICY,
   type ReceiptLedger,
-  reconcileRefunds,
   recordReceipts,
-  recoverAgentCancels,
-  recoverOpened,
-  recoverPayouts,
-  refundExpiredOpened,
   retryCheckLogs,
   retryReputations,
 } from "@epitropos/escrow";
@@ -22,8 +17,11 @@ import {
   HederaTreasury,
   hederaClient,
   hederaRunner,
+  MemoryAuditStore,
+  MirrorAudit,
   MirrorNode,
   neonSql,
+  PostgresAuditStore,
   PostgresEscrowStore,
   parseKey,
   SellerClient,
@@ -33,14 +31,22 @@ import {
   x402OrgFacilitator,
 } from "@epitropos/escrow/infrastructure";
 import { Permanent, parseAccountId, required, SystemClock } from "@epitropos/shared-kernel";
+import { auditRunner } from "./audit.ts";
+import { bearerMatches } from "./cron-auth.ts";
 import { demoRunner } from "./demo.ts";
 import { demoBuyer } from "./demo-buyer.ts";
 import { demoSellers, quoteDirectory } from "./directory.ts";
 import type { PaidCallDeps } from "./paid-call.ts";
 import { type Step, throttledSteps } from "./reconcile.ts";
+import { healersOf, recoveries } from "./recoveries.ts";
 import { reputationMirror } from "./reputation.ts";
 
 const need = (name: string): string => required(name, process.env[name]);
+
+// A day and an hour, so the daily cron's windows overlap and no payment falls between two runs.
+const AUDIT_WINDOW_MS = 25 * 3_600_000;
+// The audit reads the mirror hardest, so page visits run it at most this often per instance.
+const AUDIT_EVERY_MS = 10 * 60_000;
 
 // Before the topic exists every verdict is still made, and marked logPending until it does.
 const noTopic: CheckLog = {
@@ -98,9 +104,8 @@ const build = () => {
   const client = hederaClient(escrow, key);
   const runner = hederaRunner(client);
   const mirror = new MirrorNode(escrow);
-  const store: EscrowStore = process.env.DATABASE_URL
-    ? new PostgresEscrowStore(neonSql(process.env.DATABASE_URL))
-    : new MemoryEscrowStore();
+  const sql = process.env.DATABASE_URL ? neonSql(process.env.DATABASE_URL) : null;
+  const store: EscrowStore = sql ? new PostgresEscrowStore(sql) : new MemoryEscrowStore();
   // Local sellers on http://localhost are for a laptop demo only, never on a deployment.
   const allowLocal = process.env.ALLOW_LOCAL_SELLERS === "1" && !process.env.VERCEL;
   const topic = process.env.HCS_TOPIC_ID;
@@ -144,6 +149,21 @@ const build = () => {
     );
     return demo(kind);
   };
+  const recover = recoveries(deps, mirror);
+  const audit = auditRunner(
+    {
+      store,
+      chain: new MirrorAudit(escrow, mirror),
+      statusReader: mirror,
+      balance: mirror,
+      clock: SystemClock,
+      // The faucet and the builders' own top-ups keep the fee float, they are not payments.
+      float: new Set(["0.0.2", ...builders]),
+    },
+    sql ? new PostgresAuditStore(sql) : new MemoryAuditStore(),
+    healersOf(recover),
+    AUDIT_WINDOW_MS,
+  );
   return {
     deps,
     mirror,
@@ -153,6 +173,8 @@ const build = () => {
     runDemo,
     receipts: receipts(),
     reputationMirror: ensMirror,
+    recover,
+    audit,
   };
 };
 
@@ -171,79 +193,32 @@ export const reputationSettled = (): Promise<void> =>
 // Pages call this before reading, so refunds Hedera ran by itself show up without a cron job, and
 // a seller whose payout failed after the refund schedule was deleted still gets paid, and check
 // log entries HCS refused earlier are written, and final outcomes get their Signet receipt.
+// The cron route's check; CRON_SECRET stays on the server and an unset one lets nobody in.
+export const cronAuthorized = (header: string | null): boolean =>
+  bearerMatches(process.env.CRON_SECRET, header);
+
+const auditThrottled = throttledSteps(() => [["audit", () => app().audit.run()]], AUDIT_EVERY_MS);
+
 export const reconcileNow = throttledSteps(() => {
-  const { deps, mirror, receipts } = app();
+  const { deps, receipts, recover } = app();
   const steps: Step[] = [
     // First, so an open that stopped half way gets its refund clock before anything else.
-    ["opens", () => recoverOpened(deps, 50)],
+    ["opens", recover.opens],
     // Opens that expired without a clock, which recoverOpened leaves alone, are refunded directly.
-    [
-      "expired opens",
-      () =>
-        refundExpiredOpened(
-          {
-            store: deps.store,
-            payouts: deps.payouts,
-            history: mirror,
-            schedules: mirror,
-            clock: deps.clock,
-          },
-          50,
-        ),
-    ],
-    [
-      "refunds",
-      () =>
-        reconcileRefunds(
-          {
-            store: deps.store,
-            statusReader: mirror,
-            feeReader: mirror,
-            clock: deps.clock,
-            reputationMirror: deps.reputationMirror,
-          },
-          50,
-        ),
-    ],
-    [
-      "payouts",
-      () =>
-        recoverPayouts(
-          {
-            store: deps.store,
-            statusReader: mirror,
-            history: mirror,
-            payouts: deps.payouts,
-            clock: deps.clock,
-            reputationMirror: deps.reputationMirror,
-          },
-          50,
-        ),
-    ],
-    [
-      "agent cancels",
-      () =>
-        recoverAgentCancels(
-          {
-            store: deps.store,
-            refundClock: deps.refundClock,
-            payouts: deps.payouts,
-            history: mirror,
-            statusReader: mirror,
-            clock: deps.clock,
-            reputationMirror: deps.reputationMirror,
-          },
-          50,
-        ),
-    ],
+    ["expired opens", recover.expiredOpens],
+    ["refunds", recover.refunds],
+    ["payouts", recover.payouts],
+    ["agent cancels", recover.agentCancels],
     ["check logs", () => retryCheckLogs({ store: deps.store, checkLog: deps.checkLog }, 5)],
     ["reputation", () => retryReputations(deps, 20)],
   ];
-  // Last, so escrows the steps above just made final get their receipt in the same run.
+  // After the steps above, so escrows they just made final get their receipt in the same run.
   if (receipts) {
     const receiptLedger = receipts.ledger;
     steps.push(["receipts", () => recordReceipts({ store: deps.store, receiptLedger })]);
   }
+  // Last, so it compares what the steps above left behind.
+  steps.push(["audit", auditThrottled]);
   return steps;
 }, 10_000);
 

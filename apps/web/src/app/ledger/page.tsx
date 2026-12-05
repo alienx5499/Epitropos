@@ -6,6 +6,7 @@ import { LedgerTable } from "../../components/ledger-table.tsx";
 import { SiteFooter, SiteHeader } from "../../components/site-chrome.tsx";
 import { app, reconcileThenSettle } from "../../server/composition-root.ts";
 import { ledgerViewModel } from "../../server/ledger-view.ts";
+import { statusLine } from "../../server/status-view.ts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,10 +20,11 @@ export default async function LedgerPage({
   const { cursor } = await searchParams;
   // After the response, like the ledger API: a reconcile run never holds up the render.
   after(reconcileThenSettle);
-  const { deps, builders, mirror, escrow, topic } = app();
-  const [page, rate] = await Promise.all([
+  const { deps, builders, mirror, escrow, topic, audit } = app();
+  const [page, rate, checked] = await Promise.all([
     listLedger({ store: deps.store, builders }, cursor ?? null),
     mirror.exchangeRate(),
+    audit.latest(),
   ]);
   const vm = ledgerViewModel(page, rate, Boolean(process.env.TACHI_RECEIPTS_ADDRESS));
   const t = vm.totals;
@@ -47,6 +49,9 @@ export default async function LedgerPage({
               </>
             ) : null}
             . 1 HBAR is ${vm.hbarUsd} at the current Hedera rate.
+          </p>
+          <p className="ledger-status">
+            <a href="/status">{statusLine(checked, new Date())}</a>
           </p>
         </section>
         <section aria-label="Totals" className="totals">

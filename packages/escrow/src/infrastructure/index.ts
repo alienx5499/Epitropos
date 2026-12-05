@@ -8,6 +8,7 @@ export * from "./hedera/mirror-node.ts";
 export * from "./judge/groq-judge.ts";
 export * from "./rate/coingecko-rate.ts";
 export * from "./seller/seller-client.ts";
+export * from "./store/audit-store.ts";
 export * from "./store/memory-store.ts";
 export * from "./store/postgres-store.ts";
 export * from "./tachi/tachi-client.ts";

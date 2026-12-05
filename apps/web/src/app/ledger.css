@@ -164,6 +164,42 @@ table.ledger .num {
 .ledger-next {
   margin-top: 1.5rem;
 }
+/* Status: the last check against Hedera on one pinned sheet, its verdict as a stamp. */
+.ledger-status {
+  font-size: 0.95rem;
+}
+.status-sheet {
+  display: grid;
+  gap: 1rem;
+  max-width: var(--measure);
+}
+.status-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  font-family: var(--display);
+  font-size: 1.2rem;
+}
+.status-sheet h2 {
+  font-size: 1.05rem;
+}
+.status-list {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.1rem;
+}
+.status-list li a {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.status-kind {
+  font-weight: 600;
+}
+.status-note {
+  color: var(--mid);
+  font-size: 0.9rem;
+}
 @keyframes jar-in {
   from {
     opacity: 0;

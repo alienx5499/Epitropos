@@ -63,3 +63,9 @@ CREATE TABLE IF NOT EXISTS __reputation (
   record text NOT NULL,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+-- The newest drift report, one row overwritten by each audit run.
+CREATE TABLE IF NOT EXISTS __audit (
+  id text PRIMARY KEY,
+  at timestamptz NOT NULL,
+  report jsonb NOT NULL
+);

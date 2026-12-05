@@ -1,7 +1,9 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { type AccountId, tinybar } from "@epitropos/shared-kernel";
 import type { EscrowStore } from "../../src/application/ports.ts";
+import type { DriftReport } from "../../src/domain/drift.ts";
 import { FINAL_STATES, transition } from "../../src/domain/escrow.ts";
+import { PostgresAuditStore } from "../../src/infrastructure/store/audit-store.ts";
 import { MemoryEscrowStore } from "../../src/infrastructure/store/memory-store.ts";
 import { migrate } from "../../src/infrastructure/store/migrate.ts";
 import {
@@ -172,11 +174,33 @@ if (live) {
     made.push(prefix);
     return lazy(prefix);
   });
+  test("the audit store keeps only the newest report against a live database", async () => {
+    const prefix = `atest${Date.now() % 1e8}_`;
+    made.push(prefix);
+    await migrate(sql, prefix);
+    const audits = new PostgresAuditStore(sql, prefix);
+    expect(await audits.lastAudit()).toBe(null);
+    const report = (at: string): DriftReport => ({
+      at,
+      from: at,
+      until: at,
+      differences: [],
+      balance: { mirror: "10", held: "4" },
+      healed: [{ step: "opens", fixed: 1 }],
+      notes: [],
+    });
+    await audits.saveAudit(report("2026-12-07T10:00:00.000Z"));
+    await audits.saveAudit(report("2026-12-07T11:00:00.000Z"));
+    expect(await audits.lastAudit()).toEqual(report("2026-12-07T11:00:00.000Z"));
+  }, 30_000);
+
   // One DROP for every throwaway table: a round trip per table to Neon outran the 5 s hook limit.
   afterAll(async () => {
     if (made.length === 0) return;
     const tables = made
-      .flatMap((p) => ["escrows", "ledger", "seller_spend", "reputation"].map((t) => p + t))
+      .flatMap((p) =>
+        ["escrows", "ledger", "seller_spend", "reputation", "audit"].map((t) => p + t),
+      )
       .join(", ");
     await sql(`DROP TABLE IF EXISTS ${tables}`, []);
   }, 30_000);

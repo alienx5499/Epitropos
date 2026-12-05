@@ -1,7 +1,7 @@
 import type { AccountId, Money, PaymentId } from "@epitropos/shared-kernel";
 import type { FailReason, SellerResponse } from "../domain/check.ts";
 import type { AgentDecision, JudgeInput, RateReading } from "../domain/decision.ts";
-import type { IncomingTransfer } from "../domain/drift.ts";
+import type { DriftReport, IncomingTransfer } from "../domain/drift.ts";
 import type { Escrow, EscrowState } from "../domain/escrow.ts";
 import type { LedgerEntry, LedgerRow, LedgerTotals } from "../domain/ledger.ts";
 import type { PromiseParse, SellerPromise } from "../domain/promise.ts";
@@ -136,6 +136,12 @@ export interface ChainAudit {
   // The mirror's result per transaction ("SUCCESS" or the failure code), null when it has no such
   // transaction. Ids it could not read are left out.
   results(txIds: readonly string[]): Promise<Map<string, string | null>>;
+}
+
+// Keeps only the newest drift report.
+export interface AuditStore {
+  saveAudit(r: DriftReport): Promise<void>;
+  lastAudit(): Promise<DriftReport | null>;
 }
 
 export interface EscrowStore extends ReputationStore {

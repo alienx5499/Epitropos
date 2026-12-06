@@ -46,8 +46,9 @@ Epitropos is down.
 
 ## Fees
 
-The escrow keeps 2% of the price (`FEE_BPS` is 200 basis points), with a floor of 0.25 HBAR per
-check (`MIN_FEE_TINYBARS` is 25,000,000). The seller pays it out of the price; you pay the price.
+The escrow keeps 3% of the price (`FEE_BPS` is 300 basis points), with a floor of 0.5 HBAR
+(`MIN_FEE_TINYBARS` is 50,000,000), and only when the answer passes. The seller pays it out of the
+price; you pay the price. A fail or an AI judge cancel refunds you the full price.
 
 ## Testnet only
 

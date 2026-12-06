@@ -2,7 +2,6 @@ import { FEE_BPS, MIN_FEE_TINYBARS } from "@epitropos/escrow";
 import { CliCommand } from "../../components/cli-command.tsx";
 import { CopyCode } from "../../components/copy-code.tsx";
 import { SiteFooter, SiteHeader } from "../../components/site-chrome.tsx";
-import { REPO_URL } from "../../lib/repo.ts";
 import { demoSellers } from "../../server/directory.ts";
 
 export const metadata = {
@@ -16,10 +15,7 @@ const MCP_URL = process.env.APP_URL
   ? new URL("/api/mcp", process.env.APP_URL).href
   : "https://epitropos.0xprabal.com/api/mcp";
 
-const SDK_CODE = `# the SDK is not on npm yet, so install it from a clone of the repo
-git clone ${REPO_URL} epitropos
-(cd epitropos/packages/sdk && bun install)
-bun add ./epitropos/packages/sdk @x402/hedera @hiero-ledger/sdk
+const SDK_CODE = `bun add @epitropos/sdk @x402/hedera @hiero-ledger/sdk
 
 import { createProtectedFetch } from "@epitropos/sdk";
 import { PrivateKey } from "@hiero-ledger/sdk";
@@ -85,9 +81,8 @@ export default function IntegratePage() {
               <h2 id="sdk-title">SDK</h2>
               <p>
                 <code>createProtectedFetch</code> wraps an x402 call in one function. You bring the
-                signer, so the key stays yours. The package is installed from the repo for now,
-                because it is not on npm yet. Pass <code>maxTinybars</code> to cap what one call may
-                spend; the default is 20 HBAR.
+                signer, so the key stays yours. It is on npm as <code>@epitropos/sdk</code>. Pass{" "}
+                <code>maxTinybars</code> to cap what one call may spend; the default is 20 HBAR.
               </p>
             </div>
             <CopyCode label="TypeScript" code={SDK_CODE} />

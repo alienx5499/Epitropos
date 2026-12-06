@@ -230,12 +230,10 @@ Without `DATABASE_URL` the site keeps escrows in memory.
 
 ### SDK
 
-The SDK is not on npm yet, so install it from a clone:
+Install it from npm ([`@epitropos/sdk`](https://www.npmjs.com/package/@epitropos/sdk)):
 
 ```sh
-git clone https://github.com/alienx5499/Epitropos epitropos
-(cd epitropos/packages/sdk && bun install)
-bun add ./epitropos/packages/sdk @x402/hedera @hiero-ledger/sdk
+bun add @epitropos/sdk @x402/hedera @hiero-ledger/sdk
 ```
 
 ```ts

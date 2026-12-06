@@ -21,7 +21,7 @@ const PARTS = [
     key: "escrow",
     name: "Epitropos escrow",
     at: [49, 43.5],
-    text: "Holds the payment, calls the seller and checks the answer. The promise is checked, then an AI judge reads the answer against an independent price and can pull the money back early. A pass pays the seller and keeps a 2% fee.",
+    text: "Holds the payment, calls the seller and checks the answer. The promise is checked, then an AI judge reads the answer against an independent price and can pull the money back early. A pass pays the seller, less a 3% fee; a fail refunds the full price.",
   },
   {
     key: "refund",

@@ -37,7 +37,7 @@ describe("recoverPayouts", () => {
     await stuck(deps);
     expect(await recoverPayouts(deps)).toBe(1);
     expect(deps.payouts.paid).toEqual([
-      { to: payTo, amount: { minor: 475_000_000n, asset: "HBAR" }, memo: payoutMemo(pid(1)) },
+      { to: payTo, amount: { minor: 450_000_000n, asset: "HBAR" }, memo: payoutMemo(pid(1)) },
     ]);
     const e = must(await deps.store.get(pid(1)));
     expect(e.state).toBe("paid_out");
@@ -64,7 +64,7 @@ describe("recoverPayouts", () => {
       {
         memo: payoutMemo(pid(1)),
         to: payTo,
-        amount: { minor: 475_000_000n, asset: "HBAR" },
+        amount: { minor: 450_000_000n, asset: "HBAR" },
         from: e.createdAt,
         until: new Date(expiry + RECOVER_AFTER_SEC * 1000),
       },

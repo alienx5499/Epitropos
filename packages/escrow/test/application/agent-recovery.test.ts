@@ -30,7 +30,7 @@ describe("a crash between the schedule delete and the refund", () => {
     d.clock.advance(RECOVER_AFTER_SEC * 1000);
     expect(await recoverAgentCancels(d)).toBe(1);
     expect(d.payouts.paid).toEqual([
-      { to: buyer, amount: tinybar(475_000_000n), memo: agentCancelMemo(pid(1)) },
+      { to: buyer, amount: tinybar(500_000_000n), memo: agentCancelMemo(pid(1)) },
     ]);
     const e = must(await d.store.get(pid(1)));
     expect(e.state).toBe("cancelled_by_agent");

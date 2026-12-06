@@ -1,6 +1,5 @@
 import { safeErrorText } from "@epitropos/shared-kernel";
 import { amend, type Escrow, transition } from "../domain/escrow.ts";
-import { refundShare } from "../domain/fee.ts";
 import { agentCancelMemo, finishAgentCancel } from "./agent-cancel.ts";
 import { sentBefore } from "./mirror-sent.ts";
 import type { PayoutHistory, ScheduleStatusReader } from "./ports.ts";
@@ -55,7 +54,7 @@ const recover = async (
   const sent = await sentBefore(
     deps.history,
     e,
-    { memo: agentCancelMemo(e.paymentId), to: e.buyer, amount: refundShare(e.price).buyer },
+    { memo: agentCancelMemo(e.paymentId), to: e.buyer, amount: e.price },
     last,
   );
   const claimed = await claimAttempt(deps.store, e, deps.clock.now());

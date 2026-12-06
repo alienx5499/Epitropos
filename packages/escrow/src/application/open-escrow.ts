@@ -7,7 +7,6 @@ import {
   withRetry,
 } from "@epitropos/shared-kernel";
 import { amend, type Escrow, newEscrow, transition } from "../domain/escrow.ts";
-import { refundShare } from "../domain/fee.ts";
 import type { SellerPromise } from "../domain/promise.ts";
 import { claim, reread } from "./optimistic-save.ts";
 import type { EscrowBalance, EscrowStore, Payouts, RefundClock, SettledPayment } from "./ports.ts";
@@ -69,9 +68,8 @@ export const startClock = async (deps: OpenEscrowDeps, escrow: Escrow): Promise<
         deps.refundClock.start({
           paymentId: escrow.paymentId,
           buyer: escrow.buyer,
-          // The schedule returns the price less the check fee, so a refund that fires by itself
-          // still leaves Epitropos its fee.
-          amount: refundShare(escrow.price).buyer,
+          // A fail costs the buyer nothing: the schedule returns the full price.
+          amount: escrow.price,
           expiresAt,
         }),
       { attempts: 3, baseMs: deps.retryBaseMs ?? 250, maxMs: 2000 },

@@ -41,8 +41,8 @@ describe("openEscrow", () => {
       {
         paymentId: settled.paymentId,
         buyer: settled.payer,
-        // The schedule returns the price less the 0.25 HBAR check fee.
-        amount: tinybar(475_000_000n),
+        // A fail costs the buyer nothing: the schedule returns the full price.
+        amount: tinybar(500_000_000n),
         expiresAt: new Date(now.getTime() + 180_000),
       },
     ]);

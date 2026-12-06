@@ -29,7 +29,7 @@ describe("settlePass", () => {
     expect(deps.payouts.paid).toEqual([
       {
         to: payTo,
-        amount: { minor: 475_000_000n, asset: "HBAR" },
+        amount: { minor: 450_000_000n, asset: "HBAR" },
         memo: `epitropos:payout:${pid(1)}`,
       },
     ]);
@@ -45,9 +45,9 @@ describe("settlePass", () => {
     await settlePass(deps, pid(1), payTo);
     const { rows } = await deps.store.ledgerPage(null, 10);
     const byKind = new Map(rows.map((r) => [r.kind, r]));
-    expect(must(byKind.get("fee_income")).amount.minor).toBe(25_000_000n);
+    expect(must(byKind.get("fee_income")).amount.minor).toBe(50_000_000n);
     expect(must(byKind.get("fee_income")).payer).toBe(buyer);
-    expect(must(byKind.get("payout")).amount.minor).toBe(475_000_000n);
+    expect(must(byKind.get("payout")).amount.minor).toBe(450_000_000n);
   });
 
   test("an already executed refund means no payout and refunded_late", async () => {

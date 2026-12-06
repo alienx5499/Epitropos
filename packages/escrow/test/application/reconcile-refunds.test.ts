@@ -32,12 +32,10 @@ describe("reconcileRefunds", () => {
     expect(must(await deps.store.get(pid(1))).txs.refund).toBe(executed.txId);
     expect(must(await deps.store.get(pid(2))).state).toBe("failed");
     const { rows } = await deps.store.ledgerPage(null, 10);
-    // Each refund that came from the check also books the fee Epitropos kept.
+    // A refund returns the full price; Epitropos earns only on a pass.
     expect(rows.map((r) => [r.kind, r.paymentId, r.amount.minor])).toEqual([
-      ["refund", pid(3), 475_000_000n],
-      ["fee_income", pid(3), 25_000_000n],
-      ["refund", pid(1), 475_000_000n],
-      ["fee_income", pid(1), 25_000_000n],
+      ["refund", pid(3), 500_000_000n],
+      ["refund", pid(1), 500_000_000n],
     ]);
   });
 
@@ -61,7 +59,6 @@ describe("reconcileRefunds", () => {
     expect(e.txs.refund).toBe(executed.txId);
     expect(must(await deps.store.get(pid(2))).state).toBe("clock_running");
     expect((await deps.store.ledgerPage(null, 10)).rows.map((r) => r.kind).sort()).toEqual([
-      "fee_income",
       "refund",
     ]);
   });
@@ -129,7 +126,7 @@ describe("reconcileRefunds", () => {
     const e = must(await deps.store.get(pid(1)));
     expect(e.txs.refund).toBe(executed.txId);
     const kinds = (await deps.store.ledgerPage(null, 10)).rows.map((r) => r.kind).sort();
-    expect(kinds).toEqual(["cost", "fee_income", "refund"]);
+    expect(kinds).toEqual(["cost", "refund"]);
   });
 
   test("one cost booking that fails does not stop the others, and the error still surfaces", async () => {

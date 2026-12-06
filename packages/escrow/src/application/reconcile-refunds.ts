@@ -2,7 +2,7 @@ import { type Clock, tinybar } from "@epitropos/shared-kernel";
 import { amend, type Escrow, transition } from "../domain/escrow.ts";
 import { claim } from "./optimistic-save.ts";
 import type { EscrowStore, ScheduleStatusReader, TxFeeReader } from "./ports.ts";
-import { bookCheckRefund } from "./refund-booking.ts";
+import { bookRefund } from "./refund-booking.ts";
 import { type ReputationMirror, reportVerdict } from "./reputation-writer.ts";
 
 export type ReconcileDeps = {
@@ -24,7 +24,11 @@ const escrowTxIds = (e: Escrow): string[] =>
 
 const needsRefundTx = (e: Escrow) => e.state === "refunded_late" && !e.txs.refund;
 
-const bookRefund = async (deps: ReconcileDeps, e: Escrow, s: Status): Promise<Escrow | null> => {
+const recordExecutedRefund = async (
+  deps: ReconcileDeps,
+  e: Escrow,
+  s: Status,
+): Promise<Escrow | null> => {
   if (!s.executedAt || !s.txId) return null;
   const txs = { ...e.txs, refund: s.txId };
   const next =
@@ -35,7 +39,7 @@ const bookRefund = async (deps: ReconcileDeps, e: Escrow, s: Status): Promise<Es
         : transition(e, "refunded_late", { txs });
   // A lost race means another request already moved this escrow; the next run sees it again.
   if (!(await claim(deps.store, next, e))) return null;
-  await bookCheckRefund(deps.store, e, s.executedAt, s.txId);
+  await bookRefund(deps.store, e, s.executedAt, s.txId);
   await reportVerdict(deps, next, s.executedAt);
   return next;
 };
@@ -76,7 +80,7 @@ export const reconcileRefunds = async (deps: ReconcileDeps, limit = 50): Promise
   const refreshed = new Map<string, Escrow>();
   for (const e of watch) {
     const s = statuses.get(e.scheduleId as string);
-    const next = s ? await bookRefund(deps, e, s) : null;
+    const next = s ? await recordExecutedRefund(deps, e, s) : null;
     if (next) {
       changed++;
       refreshed.set(e.paymentId, next);

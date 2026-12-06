@@ -1,11 +1,11 @@
 import { feeOf, type Money, sub, tinybar } from "@epitropos/shared-kernel";
 
-// Platform fee rate in basis points: 200 is two percent.
-export const FEE_BPS = 200n;
+// The seller's commission on a passed check, in basis points: 300 is three percent.
+export const FEE_BPS = 300n;
 
-// 0.25 HBAR floor per check: covers the Hedera fees one check costs (schedule create,
-// delete or scheduled transfer, payout and log message) at an HBAR price down to about 5 cents.
-export const MIN_FEE_TINYBARS = 25_000_000n;
+// 0.5 HBAR floor: one check costs Epitropos about 0.26 HBAR in Hedera fees whatever the price
+// (the schedule create is most of it), and only passes earn, so a pass also covers a failed check.
+export const MIN_FEE_TINYBARS = 50_000_000n;
 
 export const splitPayment = (price: Money): { fee: Money; seller: Money } => {
   const percent = feeOf(price, FEE_BPS);
@@ -17,12 +17,4 @@ export const splitPayment = (price: Money): { fee: Money; seller: Money } => {
   // A price under the floor never gives the seller a negative share.
   const fee = wanted.minor > price.minor ? price : wanted;
   return { fee, seller: sub(price, fee) };
-};
-
-// Every check keeps the fee, whatever the verdict: a refund that comes from the check returns the
-// price less the fee, and the self-firing refund schedule is created for exactly that amount.
-// A refund caused by Epitropos itself (no refund clock could start) still returns the full price.
-export const refundShare = (price: Money): { fee: Money; buyer: Money } => {
-  const { fee, seller } = splitPayment(price);
-  return { fee, buyer: seller };
 };

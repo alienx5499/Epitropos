@@ -1,30 +1,19 @@
 import type { Escrow } from "../domain/escrow.ts";
-import { refundShare } from "../domain/fee.ts";
 import type { EscrowStore } from "./ports.ts";
 
-// Books a refund that came from the check: the fee Epitropos kept, then what went back to the
-// buyer. The ledger key is (payment, kind), so a retry books neither twice.
-export const bookCheckRefund = async (
+// Books a refund: the buyer gets the full price back and Epitropos keeps nothing, since the fee is
+// the seller's commission on a pass. The ledger key is (payment, kind), so a retry books once.
+export const bookRefund = (
   store: Pick<EscrowStore, "appendLedger">,
   e: Escrow,
   at: Date,
   txId: string,
-): Promise<void> => {
-  const { fee, buyer } = refundShare(e.price);
-  await store.appendLedger({
-    paymentId: e.paymentId,
-    at,
-    payer: e.buyer,
-    kind: "fee_income",
-    amount: fee,
-    txId,
-  });
-  await store.appendLedger({
+): Promise<void> =>
+  store.appendLedger({
     paymentId: e.paymentId,
     at,
     payer: e.buyer,
     kind: "refund",
-    amount: buyer,
+    amount: e.price,
     txId,
   });
-};

@@ -7,6 +7,8 @@ import type { CheckLogEntry } from "./ports.ts";
 export const checkLogEntry = (e: Escrow): CheckLogEntry | null => {
   if (e.verdict === null || e.measured === null) return null;
   const pass = e.verdict.kind === "pass";
+  // The fee is the seller's commission: only a pass the judge let through pays the seller.
+  const paid = pass && e.decision?.verdict !== "cancel";
   return {
     paymentId: e.paymentId,
     seller: e.seller,
@@ -15,8 +17,7 @@ export const checkLogEntry = (e: Escrow): CheckLogEntry | null => {
     latencyMs: e.measured.latencyMs,
     ageSec: e.measured.ageSec,
     price: e.price,
-    // Every check keeps the fee, pass or fail.
-    fee: splitPayment(e.price).fee,
+    fee: paid ? splitPayment(e.price).fee : { ...e.price, minor: 0n },
     scheduleId: e.scheduleId,
     at: e.measured.at,
     ...(e.decision && {

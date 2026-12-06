@@ -88,11 +88,11 @@ describe("parsePromise", () => {
     expect(parsePromise("a.eth", records({ refundAfterSec: 3600 })).ok).toBe(true);
   });
 
-  test("an HBAR price at or under the 0.25 HBAR fee floor is bad_field", () => {
-    // Every check keeps the floor, so nothing would be left to pay the seller or refund the buyer.
-    badField(records({ price: "25000000" }));
+  test("an HBAR price at or under the 0.5 HBAR fee floor is bad_field", () => {
+    // A pass keeps at least the floor, so nothing would be left to pay the seller.
+    badField(records({ price: "50000000" }));
     badField(records({ price: "20000000" }));
-    expect(parsePromise("a.eth", records({ price: "25000001" })).ok).toBe(true);
+    expect(parsePromise("a.eth", records({ price: "50000001" })).ok).toBe(true);
   });
 
   test("a non positive or fractional latency is bad_field", () => {

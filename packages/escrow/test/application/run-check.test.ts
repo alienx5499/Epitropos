@@ -60,7 +60,7 @@ describe("runCheck", () => {
       ageSec: 5,
       scheduleId: "0.0.5001",
     });
-    expect(entry.fee.minor).toBe(25_000_000n);
+    expect(entry.fee.minor).toBe(50_000_000n);
     expect(e.txs.log).toBe("0.0.1@4.1");
     expect(e.logPending).toBe(false);
   });
@@ -73,8 +73,8 @@ describe("runCheck", () => {
     expect(e.state).toBe("failed");
     expect(e.verdict).toEqual({ kind: "fail", reasons: ["stale"] });
     expect(must(deps.checkLog.entries[0]).reasons).toEqual(["stale"]);
-    // Every check keeps the fee: 2% of 5 HBAR is under the 0.25 HBAR floor.
-    expect(must(deps.checkLog.entries[0]).fee.minor).toBe(25_000_000n);
+    // A fail earns no fee: the fee is the seller's commission on a pass.
+    expect(must(deps.checkLog.entries[0]).fee.minor).toBe(0n);
   });
 
   test("a failing log still settles and marks the escrow logPending", async () => {

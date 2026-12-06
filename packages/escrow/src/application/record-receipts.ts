@@ -40,11 +40,10 @@ export const recordReceipts = async (deps: RecordReceiptsDeps, limit = 10): Prom
     );
     return 0;
   }
-  let saved = 0;
-  for (const e of owed) {
+  // Each escrow saves its own row, version checked, so the saves can run side by side.
+  const saves = owed.flatMap((e) => {
     const hash = written.get(e.paymentId);
-    if (hash === undefined) continue;
-    if (await saveReceipt(deps.store, e, hash ?? RECEIPT_ONCHAIN)) saved++;
-  }
-  return saved;
+    return hash === undefined ? [] : [saveReceipt(deps.store, e, hash ?? RECEIPT_ONCHAIN)];
+  });
+  return (await Promise.all(saves)).filter(Boolean).length;
 };

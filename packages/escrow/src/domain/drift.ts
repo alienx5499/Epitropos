@@ -77,7 +77,11 @@ export const unmatchedPayments = (
 ): Difference[] => {
   const byTx = new Map(rows.map((e) => [txKey(e.paymentId), e]));
   const byBuyer = new Map<string, Escrow[]>();
-  for (const e of rows) byBuyer.set(e.buyer, [...(byBuyer.get(e.buyer) ?? []), e]);
+  for (const e of rows) {
+    const bucket = byBuyer.get(e.buyer);
+    if (bucket) bucket.push(e);
+    else byBuyer.set(e.buyer, [e]);
+  }
   const out: Difference[] = [];
   for (const t of transfers) {
     const row = byTx.get(txKey(t.txId));

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { REPO_URL } from "../lib/repo.ts";
 import { shellTokens } from "../lib/shell-tokens.ts";
+import { CodeCard } from "./code-card.tsx";
 import { useCopy } from "./use-copy.ts";
 
 // A visitor without a wallet buys with their own testnet key on their own machine; the payment
@@ -28,35 +29,23 @@ export function CliCommand({ seller }: { seller: string }) {
   const copy = () => copyText(command);
 
   return (
-    <div className="code-card">
-      <div className="code-bar">
-        <span>Terminal</span>
-        <button type="button" className="button button-small" onClick={copy}>
-          <span aria-live="polite">{copied ? "Copied" : "Copy command"}</span>
-        </button>
-      </div>
-      {/* Focusable so a keyboard can scroll a line wider than the card. */}
-      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region */}
-      <pre tabIndex={0}>
-        <code>
-          {lines.map((line, i) => (
-            <span key={line} className="code-line">
-              {i > 0 ? "  " : null}
-              {shellTokens(line).map((t, j) =>
-                t.kind === "space" ? (
-                  t.text
-                ) : (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: tokens of a fixed line never reorder
-                  <span key={j} className={`tok-${t.kind}`}>
-                    {t.text}
-                  </span>
-                ),
-              )}
-              {i < lines.length - 1 ? <span className="tok-op"> \</span> : null}
-            </span>
-          ))}
-        </code>
-      </pre>
-    </div>
+    <CodeCard label="Terminal" copyLabel="Copy command" copied={copied} onCopy={copy}>
+      {lines.map((line, i) => (
+        <span key={line} className="code-line">
+          {i > 0 ? "  " : null}
+          {shellTokens(line).map((t, j) =>
+            t.kind === "space" ? (
+              t.text
+            ) : (
+              // biome-ignore lint/suspicious/noArrayIndexKey: tokens of a fixed line never reorder
+              <span key={j} className={`tok-${t.kind}`}>
+                {t.text}
+              </span>
+            ),
+          )}
+          {i < lines.length - 1 ? <span className="tok-op"> \</span> : null}
+        </span>
+      ))}
+    </CodeCard>
   );
 }

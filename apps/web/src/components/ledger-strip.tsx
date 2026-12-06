@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { type LedgerFigures, type LedgerJson, ledgerFigures } from "../lib/ledger-figures.ts";
+import { LocalTime } from "./local-time.tsx";
 
 type State = { kind: "wait" } | { kind: "failed" } | { kind: "ok"; figures: LedgerFigures };
 
@@ -62,7 +63,10 @@ export function LedgerStrip() {
         <ul className="strip-latest">
           {latest.map((r) => (
             <li key={r.key}>
-              <span className="figure">{r.time}</span>
+              <span className="figure">
+                {/* No seconds, so one entry stays on one line on a phone. */}
+                <LocalTime iso={r.at} date seconds={false} />
+              </span>
               <span className="strip-kind">{r.kind}</span>
               <a
                 className="figure"

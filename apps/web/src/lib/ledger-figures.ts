@@ -24,7 +24,7 @@ export const signedHbar = (minor: string): string => formatHbarRounded(BigInt(mi
 
 export type LedgerFigures = {
   totals: { label: string; hbar: string }[];
-  latest: { key: string; time: string; kind: string; hbar: string; href: string }[];
+  latest: { key: string; at: string; kind: string; hbar: string; href: string }[];
 };
 
 // The five totals and the newest entries, as text for the home page strip.
@@ -38,8 +38,7 @@ export const ledgerFigures = (json: LedgerJson, latest = 3): LedgerFigures => ({
   ],
   latest: json.rows.slice(0, latest).map((r) => ({
     key: `${r.paymentId}|${r.kind}`,
-    // Short enough to keep one entry on one line on a phone; the ledger page has the full time.
-    time: `${r.at.slice(5, 10)} ${r.at.slice(11, 16)} UTC`,
+    at: r.at,
     kind: r.kind.replace("_", " "),
     hbar: signedHbar(r.tinybars),
     href: hashscanTx(r.txId),

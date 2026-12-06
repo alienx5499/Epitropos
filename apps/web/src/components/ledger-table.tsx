@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { LedgerViewModel } from "../server/ledger-view.ts";
+import { LocalTime } from "./local-time.tsx";
 
 export function LedgerTable({ vm }: { vm: LedgerViewModel }) {
   return (
@@ -8,7 +9,7 @@ export function LedgerTable({ vm }: { vm: LedgerViewModel }) {
         <table className="ledger">
           <thead>
             <tr>
-              <th scope="col">When (UTC)</th>
+              <th scope="col">When</th>
               <th scope="col">Kind</th>
               <th scope="col">Payer</th>
               <th scope="col" className="num">
@@ -20,7 +21,9 @@ export function LedgerTable({ vm }: { vm: LedgerViewModel }) {
           <tbody>
             {vm.rows.map((r) => (
               <tr key={r.key}>
-                <td className="figure">{r.at}</td>
+                <td className="figure">
+                  <LocalTime iso={r.at} date />
+                </td>
                 <td>
                   <span className="kind" data-kind={r.kind}>
                     {r.kind}

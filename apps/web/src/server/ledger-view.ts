@@ -107,7 +107,7 @@ export const ledgerViewModel = (
   return {
     rows: page.rows.map((r) => ({
       key: `${r.paymentId}|${r.kind}`,
-      at: r.at.toISOString().replace("T", " ").slice(0, 19),
+      at: r.at.toISOString(),
       kind: r.kind.replace("_", " "),
       payer: r.payer,
       hbar: formatHbarRounded(r.amount.minor),

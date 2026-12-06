@@ -84,6 +84,12 @@ const BUILT_WITH = [
     word: true,
   },
   {
+    name: "Groq",
+    href: "https://groq.com",
+    use: "Inference for the AI judge",
+    logo: "groq-logo.svg",
+  },
+  {
     name: "Neon",
     href: "https://neon.com",
     use: "Escrow store",

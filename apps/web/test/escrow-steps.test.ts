@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { EscrowView } from "@epitropos/escrow";
-import { escrowSteps, localTime, outcome, refundDue } from "../src/lib/escrow-steps.ts";
+import { escrowSteps, outcome, refundDue } from "../src/lib/escrow-steps.ts";
+import { localTime } from "../src/lib/local-time.ts";
 
 const base: EscrowView = {
   paymentId: "0.0.5@1796210730.1",
@@ -174,8 +175,20 @@ describe("judged escrows", () => {
 
 describe("localTime", () => {
   test("shows the clock in the given zone with its UTC offset", () => {
-    expect(localTime("2026-12-04T07:58:11.000Z", "Asia/Kolkata")).toBe("13:28:11 (UTC+05:30)");
-    expect(localTime("2026-12-04T07:58:11.000Z", "UTC")).toBe("07:58:11 (UTC)");
-    expect(localTime("2026-12-04T07:58:11.000Z", "America/New_York")).toBe("02:58:11 (UTC-05:00)");
+    expect(localTime("2026-12-04T07:58:11.000Z", { timeZone: "Asia/Kolkata" })).toBe(
+      "13:28:11 (UTC+05:30)",
+    );
+    expect(localTime("2026-12-04T07:58:11.000Z", { timeZone: "UTC" })).toBe("07:58:11 (UTC)");
+    expect(localTime("2026-12-04T07:58:11.000Z", { timeZone: "America/New_York" })).toBe(
+      "02:58:11 (UTC-05:00)",
+    );
+    // The ledger strip: date, no seconds, still with the offset.
+    expect(
+      localTime("2026-12-04T20:58:11.000Z", {
+        timeZone: "Asia/Kolkata",
+        date: true,
+        seconds: false,
+      }),
+    ).toBe("12-05 02:28 (UTC+05:30)");
   });
 });

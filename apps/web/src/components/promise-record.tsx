@@ -1,4 +1,5 @@
 import type { LivePromise } from "../server/read-promise.ts";
+import { LocalTime } from "./local-time.tsx";
 
 const PrunedStamp = () => (
   <span className="stamp" data-pruned>
@@ -47,7 +48,7 @@ export function PromiseRecord({
       ) : null}
       {showRead ? (
         <p className="promise-read">
-          Read from ENS on Sepolia at {live.readAt.toISOString().slice(11, 19)} UTC
+          Read from ENS on Sepolia at <LocalTime iso={live.readAt.toISOString()} />
         </p>
       ) : null}
     </>

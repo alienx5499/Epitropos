@@ -42,7 +42,10 @@ export class TachiReceiptReader implements ReceiptReader {
   async anchor(txHash: string): Promise<Anchor | null> {
     try {
       const { hat } = await this.rpc.getTransaction(txHash, { hat: true });
-      return hat ? { btcHeight: hat.btc_height, btcTimestamp: hat.btc_timestamp } : null;
+      // A HAT of height 0 means the node has not anchored this block to Bitcoin yet.
+      return hat && hat.btc_height > 0
+        ? { btcHeight: hat.btc_height, btcTimestamp: hat.btc_timestamp }
+        : null;
     } catch {
       // The proof is extra evidence; a verify must not fail because it is missing or slow.
       return null;

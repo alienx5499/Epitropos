@@ -64,4 +64,9 @@ describe("TachiReceiptReader", () => {
     expect(await reader(() => result(word(1), word(0), 1)).anchor("aa")).toBeNull();
     expect(await reader(() => result(word(1), word(0), 1), new Error("x")).anchor("aa")).toBeNull();
   });
+
+  test("anchor treats an empty HAT (height 0) as no anchor yet", async () => {
+    const empty = { btc_height: 0, btc_timestamp: 0 };
+    expect(await reader(() => result(word(1), word(0), 1), empty).anchor("aa")).toBeNull();
+  });
 });

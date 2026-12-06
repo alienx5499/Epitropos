@@ -149,9 +149,9 @@ export default function IntegratePage() {
               ))}
             </dl>
             <p className="fee-line">
-              The escrow keeps {Number(FEE_BPS) / 100}% of the price, at least{" "}
-              {hbar(MIN_FEE_TINYBARS)} HBAR, on every check. On a pass the seller is paid the rest;
-              on a fail or a judge cancel, the rest comes back to you. You pay the price.
+              You pay the price. On a fail or a judge cancel, all of it comes back to you. On a pass
+              the seller is paid the price less a {Number(FEE_BPS) / 100}% fee, at least{" "}
+              {hbar(MIN_FEE_TINYBARS)} HBAR, which Epitropos keeps.
             </p>
           </div>
         </section>

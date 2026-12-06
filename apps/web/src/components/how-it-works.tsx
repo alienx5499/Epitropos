@@ -46,7 +46,7 @@ const BRANCH: readonly [Card, Card] = [
     art: "how-4",
     h: 697,
     title: "Pass: the seller is paid",
-    text: "The judge trusts the answer. The refund schedule is deleted, the seller gets the payment and Epitropos keeps a 2% fee.",
+    text: "The judge trusts the answer. The refund schedule is deleted, the seller gets the payment and Epitropos keeps a 3% fee.",
     alt: "A token rolls along a market stall counter and hops into the seller's pot.",
   },
   {
@@ -55,7 +55,7 @@ const BRANCH: readonly [Card, Card] = [
     h: 698,
     refund: true,
     title: "Fail: it refunds itself",
-    text: "The check fails, or the judge cancels. A judge cancel refunds at once. Otherwise nobody sends anything: at expiry Hedera runs the scheduled transfer and the money, less the check fee, goes home.",
+    text: "The check fails, or the judge cancels. A judge cancel refunds at once. Otherwise nobody sends anything: at expiry Hedera runs the scheduled transfer and all of the money goes home.",
     alt: "The hourglass turns over on its pins and the token rolls back along the causeway to the buyer.",
   },
 ];

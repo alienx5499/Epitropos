@@ -22,6 +22,11 @@ Built for ETHGlobal Agentic Markets.
 - Use it from your agent: https://epitropos.0xprabal.com/integrate
 - Live ledger: https://epitropos.0xprabal.com/ledger
 - Repo: https://github.com/alienx5499/Epitropos
+- Video (3:22, 4K): https://youtu.be/BeOWlPiKXjw
+
+https://github.com/user-attachments/assets/7123ee05-3ff4-4d42-9ed4-62fa21b2c470
+
+Video chapters: [0:51](https://youtu.be/BeOWlPiKXjw?t=51) how it works · [1:24](https://youtu.be/BeOWlPiKXjw?t=84) the whole system · [1:39](https://youtu.be/BeOWlPiKXjw?t=99) live run · [2:03](https://youtu.be/BeOWlPiKXjw?t=123) refunds and the AI judge · [2:17](https://youtu.be/BeOWlPiKXjw?t=137) Hedera log and Bitcoin receipts · [2:30](https://youtu.be/BeOWlPiKXjw?t=150) ENS pruning and the escrow's books
 
 Epitropos runs on Hedera testnet and Sepolia only. Every payment is test HBAR.
 

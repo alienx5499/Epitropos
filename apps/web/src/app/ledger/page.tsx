@@ -2,11 +2,12 @@ import { parsePageNumber, parsePageSize, payersNote } from "@epitropos/escrow";
 import { hashscanAccount, hashscanTopic } from "@epitropos/shared-kernel";
 import { after } from "next/server";
 import { Sprite } from "../../components/art.tsx";
+import { AutoRefresh } from "../../components/auto-refresh.tsx";
 import { LedgerTable } from "../../components/ledger-table.tsx";
 import { SiteFooter, SiteHeader } from "../../components/site-chrome.tsx";
 import { StatusBadge } from "../../components/status-parts.tsx";
 import { app, receiptsLinked, reconcileThenSettle } from "../../server/composition-root.ts";
-import { ledgerByPage } from "../../server/ledger-data.ts";
+import { LEDGER_TTL_MS, ledgerByPage } from "../../server/ledger-data.ts";
 import { ledgerViewModel } from "../../server/ledger-view.ts";
 import { badgeView } from "../../server/status-view.ts";
 
@@ -33,6 +34,7 @@ export default async function LedgerPage({
   return (
     <>
       <SiteHeader current="ledger" />
+      <AutoRefresh everyMs={LEDGER_TTL_MS} />
       <main id="main" className="ledger-page">
         <section className="section-head ledger-head" aria-labelledby="ledger-title">
           <h1 id="ledger-title">Ledger</h1>
